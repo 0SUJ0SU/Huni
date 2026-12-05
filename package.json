@@ -14,18 +14,27 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:vercel": "pnpm db:migrate && next build",
+    "db:setup-role": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/db/migrate/setup-role.ts",
+    "db:migrate": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/db/migrate/run.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check"
   },
   "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
+    "drizzle-orm": "0.45.4",
     "next": "16.5.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
     "@types/node": "24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "0.31.11",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.0",
     "eslint-plugin-react": "7.37.5",
