@@ -20,7 +20,8 @@
     "db:migrate": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/db/migrate/run.ts",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
-    "auth:generate": "node scripts/generate-auth-schema.mjs"
+    "auth:generate": "node scripts/generate-auth-schema.mjs",
+    "email:send-test": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/email/send-test.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.29",
@@ -28,6 +29,7 @@
     "better-auth": "1.7.29",
     "drizzle-orm": "0.45.4",
     "next": "16.5.0",
+    "nodemailer": "10.6.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1"
