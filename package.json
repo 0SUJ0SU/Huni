@@ -19,10 +19,13 @@
     "db:setup-role": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/db/migrate/setup-role.ts",
     "db:migrate": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/db/migrate/run.ts",
     "db:generate": "drizzle-kit generate",
-    "db:check": "drizzle-kit check"
+    "db:check": "drizzle-kit check",
+    "auth:generate": "node scripts/generate-auth-schema.mjs"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.29",
     "@neondatabase/serverless": "1.2.2",
+    "better-auth": "1.7.29",
     "drizzle-orm": "0.45.4",
     "next": "16.5.0",
     "react": "19.3.1",
@@ -34,6 +37,7 @@
     "@types/node": "24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "auth": "1.7.29",
     "drizzle-kit": "0.31.11",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.0",

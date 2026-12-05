@@ -3,6 +3,7 @@ import { Pool } from "@neondatabase/serverless";
 import { drizzle, type NeonDatabase } from "drizzle-orm/neon-serverless";
 import { checkAppRole } from "./boot-guard";
 import { appDatabaseUrl } from "./env";
+import * as huniSchema from "./schema/huni";
 
 /**
  * The app client: connects as app_user, so RLS applies. Only `withOrg()` and
@@ -11,7 +12,7 @@ import { appDatabaseUrl } from "./env";
  * WebSocket, so no `ws` constructor is configured.
  */
 
-export type AppDb = NeonDatabase<Record<string, never>>;
+export type AppDb = NeonDatabase<typeof huniSchema>;
 
 let pool: Pool | undefined;
 let db: AppDb | undefined;
@@ -23,7 +24,7 @@ export function getAppPool(): Pool {
 }
 
 export function getAppDb(): AppDb {
-  db ??= drizzle({ client: getAppPool() });
+  db ??= drizzle({ client: getAppPool(), schema: huniSchema });
   return db;
 }
 

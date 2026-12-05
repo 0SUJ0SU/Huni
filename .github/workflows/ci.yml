@@ -37,6 +37,18 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Check migrations and generated schema
+        run: |
+          pnpm db:check
+          pnpm auth:generate
+          pnpm db:generate
+          if [ -n "$(git status --porcelain -- drizzle src/server/db/schema)" ]; then
+            git status --porcelain -- drizzle src/server/db/schema
+            git diff -- drizzle src/server/db/schema
+            echo "::error title=Ungenerated schema changes::Run pnpm auth:generate and pnpm db:generate, then commit the result."
+            exit 1
+          fi
+
       # The Free plan allows 10 branches per project. Fail with a clear message
       # before branch creation would fail with a vague one.
       - name: Check Neon branch count
