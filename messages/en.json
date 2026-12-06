@@ -6,6 +6,11 @@
     "button": {
       "tryAgain": "Try again",
       "back": "Back"
+    },
+    "a11y": {
+      "unread": "Unread",
+      "loading": "Loading",
+      "showPassword": "Show password"
     }
   },
   "onboarding": {

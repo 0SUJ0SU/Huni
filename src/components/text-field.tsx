@@ -1,0 +1,84 @@
+"use client";
+
+import { CircleAlert, Eye, EyeOff } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { type ComponentProps, type ReactNode, useId, useState } from "react";
+import { cx } from "@/lib/cx";
+import { Icon } from "./icon";
+
+/**
+ * A text field (design system, Text field; spec section 10): a visible label
+ * tied to the input, 52px, radius 14, 16px text so iOS doesn't zoom, at most
+ * one hint line, and an error under the field linked by aria-describedby.
+ * Passwords get a show button that toggles aria-pressed.
+ */
+export type TextFieldProps = Omit<ComponentProps<"input">, "className" | "children" | "id"> & {
+  label: string;
+  hint?: ReactNode;
+  error?: ReactNode;
+  /** Shown under the field, linked like the hint (the live password check). */
+  extra?: ReactNode;
+  id?: string;
+  className?: string;
+};
+
+export function TextField({ label, hint, error, extra, id, className, type = "text", ...input }: TextFieldProps) {
+  const t = useTranslations("common.a11y");
+  const generated = useId();
+  const inputId = id ?? generated;
+  const hintId = `${inputId}-hint`;
+  const errorId = `${inputId}-error`;
+  const extraId = `${inputId}-extra`;
+  const [shown, setShown] = useState(false);
+  const isPassword = type === "password";
+  const describedBy = [hint !== undefined && hintId, extra !== undefined && extraId, error !== undefined && errorId].filter(Boolean).join(" ");
+
+  return (
+    <div className={cx("flex flex-col gap-2", className)}>
+      <label htmlFor={inputId} className="px-1 text-secondary font-medium text-ink-muted">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={inputId}
+          type={isPassword && shown ? "text" : type}
+          aria-invalid={error !== undefined || undefined}
+          aria-describedby={describedBy || undefined}
+          className={cx(
+            "block min-h-field w-full rounded-md bg-surface px-4 py-3.5 text-body text-ink shadow-[inset_0_0_0_1px_var(--control-line)] outline-offset-2 placeholder:text-ink-muted",
+            error !== undefined && "shadow-[inset_0_0_0_2px_var(--danger-text)]",
+            isPassword && "pr-14",
+          )}
+          {...input}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            aria-label={t("showPassword")}
+            aria-pressed={shown}
+            onClick={() => setShown((s) => !s)}
+            className="absolute top-1/2 right-1 flex size-target -translate-y-1/2 items-center justify-center rounded-full text-ink-muted"
+          >
+            <Icon icon={shown ? EyeOff : Eye} />
+          </button>
+        )}
+      </div>
+      {hint !== undefined && (
+        <p id={hintId} className="px-1 text-secondary text-ink-muted">
+          {hint}
+        </p>
+      )}
+      {extra !== undefined && (
+        <div id={extraId} className="px-1">
+          {extra}
+        </div>
+      )}
+      {error !== undefined && (
+        <p id={errorId} className="flex items-start gap-2 px-1 text-secondary font-medium text-danger-text">
+          <Icon icon={CircleAlert} className="mt-0.5 flex-none" size={16} />
+          <span>{error}</span>
+        </p>
+      )}
+    </div>
+  );
+}

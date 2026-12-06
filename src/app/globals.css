@@ -42,6 +42,11 @@
   --text-title--line-height: 2.375rem;
   --text-title--letter-spacing: -0.025em;
   --text-title--font-weight: 700;
+  /* Sub-page titles (back button beside them): 28/34 on the Inbox and other sub-page boards. */
+  --text-title-sub: 1.75rem;
+  --text-title-sub--line-height: 2.125rem;
+  --text-title-sub--letter-spacing: -0.025em;
+  --text-title-sub--font-weight: 700;
   --text-heading: 1.25rem;
   --text-heading--line-height: 1.625rem;
   --text-heading--letter-spacing: -0.025em;
@@ -99,6 +104,8 @@
   --color-focus: var(--focus);
   --color-tabbar-glass: var(--tabbar-glass);
   --color-tabbar-glass-edge: var(--tabbar-glass-edge);
+  --color-segment-track: var(--segment-track);
+  --color-segment-thumb: var(--segment-thumb);
 
   /* Motion eases come from src/motion/tokens.ts (MOTION_CSS). */
   --ease-snappy: var(--motion-snappy-ease);
@@ -124,6 +131,12 @@
 }
 @utility shadow-segment {
   box-shadow: var(--shadow-segment);
+}
+@utility shadow-segment-thumb {
+  box-shadow: var(--segment-thumb-shadow);
+}
+@utility shadow-tabbar {
+  box-shadow: var(--tabbar-shadow);
 }
 
 @layer base {

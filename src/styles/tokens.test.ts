@@ -20,7 +20,7 @@ function block(css: string, selector: string): Record<string, string> {
 }
 
 const norm = (v: string) => v.toLowerCase().replace(/\s+/g, "");
-const light = block(tokensCss, ":root");
+const light = block(tokensCss, ':root,\n[data-theme="light"]');
 const dark = { ...light, ...block(tokensCss, '[data-theme="dark"]') };
 const theme = block(globalsCss, "@theme");
 const themed = (v: string | { light: string; dark: string }) => (typeof v === "string" ? { light: v, dark: v } : v);
@@ -66,5 +66,30 @@ describe("design tokens", () => {
     else expect(weight).toBe(style.fontWeight);
     const tracking = "letterSpacing" in style ? style.letterSpacing : undefined;
     expect(theme[`text-${name}--letter-spacing`]).toBe(tracking);
+  });
+
+  // WCAG relative luminance of a #RRGGBB colour.
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi! + 0.05) / (lo! + 0.05);
+  };
+  const resolve = (vars: Record<string, string>, name: string): string => {
+    const v = vars[name] ?? "";
+    const ref = /^var\(--([\w-]+)\)$/.exec(v);
+    return ref ? resolve(vars, ref[1]!) : v;
+  };
+
+  it.each([
+    ["light", light],
+    ["dark", dark],
+  ] as const)("inactive segment text (ink-2) is at least 4.5:1 on the segment track in %s", (_, vars) => {
+    expect(contrast(resolve(vars, "ink-2"), resolve(vars, "segment-track"))).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -1,11 +1,13 @@
 /*
  * Huni design tokens. Values come from design-tokens.json (the design system's
  * tokens file); tokens.test.ts fails if the two drift apart. Light is on :root,
- * dark on [data-theme="dark"]. Components use these through Tailwind (see
+ * dark on [data-theme="dark"]. [data-theme="light"] repeats light, so a block can
+ * be light inside a dark page (the /dev/components panels). Components use these through Tailwind (see
  * globals.css), never raw colour values.
  */
 
-:root {
+:root,
+[data-theme="light"] {
   color-scheme: light;
 
   /* Colour */
@@ -76,6 +78,14 @@
   /* Glass: the floating tab bar only */
   --tabbar-glass: color-mix(in srgb, var(--surface) 82%, transparent);
   --tabbar-glass-edge: rgba(255,255,255,0.75);
+  /* The TabBar board's bright top edge and hairline ring, light only. */
+  --tabbar-shadow: 0 0 0 0.5px rgba(17,19,21,0.10), inset 0 1px 0 rgba(255,255,255,0.9), 0 8px 24px rgba(16,24,40,0.10);
+
+  /* Segmented control: light has a sunken track with a white thumb; the dark
+     boards swap them (surface track, sunken thumb). */
+  --segment-track: var(--surface-sunken);
+  --segment-thumb: var(--surface);
+  --segment-thumb-shadow: var(--shadow-segment);
 }
 
 [data-theme="dark"] {
@@ -117,4 +127,9 @@
   /* The dark tab bar board uses a step lighter than surface under the glass. */
   --tabbar-glass: rgba(28,29,32,0.82);
   --tabbar-glass-edge: rgba(255,255,255,0.08);
+  --tabbar-shadow: 0 8px 24px rgba(0,0,0,0.5);
+
+  --segment-track: var(--surface);
+  --segment-thumb: var(--surface-sunken);
+  --segment-thumb-shadow: 0 1px 3px rgba(0,0,0,0.5);
 }
