@@ -3,6 +3,12 @@ import type { NextConfig } from "next";
 
 // Vercel sets these; locally and in CI they're absent.
 const release = process.env.VERCEL_GIT_COMMIT_SHA;
+// Releases and source map uploads happen only in Vercel builds, so a local or CI
+// build never creates a Sentry release, even with SENTRY_AUTH_TOKEN set.
+// Sentry's build plugin reads SENTRY_AUTH_TOKEN from the environment on its own,
+// so it's removed outside Vercel rather than just not passed.
+const onVercel = process.env.VERCEL === "1";
+if (!onVercel) delete process.env.SENTRY_AUTH_TOKEN;
 const authToken = process.env.SENTRY_AUTH_TOKEN;
 
 const nextConfig: NextConfig = {
@@ -22,7 +28,7 @@ export default withSentryConfig(nextConfig, {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   authToken,
-  release: { name: release, create: Boolean(release && authToken) },
+  release: { name: release, create: Boolean(onVercel && release && authToken) },
   // Source maps go to Sentry during the Vercel build and are deleted after, never served.
   sourcemaps: { disable: !authToken, deleteSourcemapsAfterUpload: true },
   silent: !process.env.CI,

@@ -1,13 +1,34 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { resolveThemePreference } from "@/theme/resolve";
+import { serverTheme, THEME_SCRIPT } from "@/theme/theme";
+import { bricolage, instrument } from "./fonts";
+import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Huni",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const preference = await resolveThemePreference();
   return (
-    <html lang="en">
+    // The theme script may change data-theme before React hydrates.
+    <html
+      lang="en"
+      data-theme={serverTheme(preference)}
+      data-theme-pref={preference}
+      className={`${bricolage.variable} ${instrument.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

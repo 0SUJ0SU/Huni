@@ -1,0 +1,156 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* Themes switch on <html data-theme>, not on the media query (see src/theme). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Tailwind's own palette, radii, shadows and text sizes are cleared, so only
+ * Huni tokens exist as utilities: bg-surface, text-ink, rounded-xl, text-title.
+ * Spacing keeps Tailwind's numeric scale on the 4px grid (p-4 is space-4, 16px).
+ */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+
+  --spacing: 4px;
+
+  --radius-sm: 12px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-full: 999px;
+
+  /* Type styles from the design system. rem, so text follows the browser's text size. */
+  --text-amount-xl: 2.75rem;
+  --text-amount-xl--line-height: 3rem;
+  --text-amount-xl--letter-spacing: -0.025em;
+  --text-amount-xl--font-weight: 700;
+  --text-value-l: 2.125rem;
+  --text-value-l--line-height: 2.5rem;
+  --text-value-l--letter-spacing: -0.025em;
+  --text-value-l--font-weight: 700;
+  --text-title: 2rem;
+  --text-title--line-height: 2.375rem;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 700;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.625rem;
+  --text-heading--letter-spacing: -0.025em;
+  --text-heading--font-weight: 700;
+  --text-body: 1rem;
+  --text-body--line-height: 1.375rem;
+  --text-section: 1.125rem;
+  --text-section--line-height: 1.5rem;
+  --text-section--font-weight: 600;
+  --text-secondary: 0.875rem;
+  --text-secondary--line-height: 1.25rem;
+  --text-button: 0.9375rem;
+  --text-button--line-height: 1.25rem;
+  --text-button--font-weight: 600;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.125rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 500;
+}
+
+/* Values that change with the theme are read from tokens.css at use time. */
+@theme inline {
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-text: var(--font-instrument), system-ui, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-inset: var(--surface-inset);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-hairline: var(--hairline);
+  --color-control-line: var(--control-line);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-lime: var(--lime);
+  --color-on-lime: var(--on-lime);
+  --color-lime-ink: var(--lime-ink);
+  --color-lime-soft: var(--lime-soft);
+  --color-on-lime-soft: var(--on-lime-soft);
+  --color-hero: var(--hero);
+  --color-on-hero: var(--on-hero);
+  --color-on-hero-muted: var(--on-hero-muted);
+  --color-chart-fill: var(--chart-fill);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-text: var(--warn-text);
+  --color-warn-mark: var(--warn-mark);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-text: var(--danger-text);
+  --color-focus: var(--focus);
+  --color-tabbar-glass: var(--tabbar-glass);
+  --color-tabbar-glass-edge: var(--tabbar-glass-edge);
+
+  --spacing-target: var(--target-min);
+  --spacing-row: var(--row-min);
+  --spacing-button: var(--button);
+  --spacing-field: var(--field);
+  --spacing-tabbar: var(--tabbar-height);
+  --spacing-icon: var(--icon);
+  --spacing-trailing: var(--trailing-slot);
+}
+
+/* Shadows change with the theme, so they're utilities over the tokens. */
+@utility shadow-card {
+  box-shadow: var(--shadow-card);
+}
+@utility shadow-float {
+  box-shadow: var(--shadow-float);
+}
+@utility shadow-segment {
+  box-shadow: var(--shadow-segment);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    /* Every number in Huni is tabular. */
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Dark blocks (hero, lime) carry their own ring colour. */
+  [data-ring="on-hero"] :focus-visible,
+  [data-ring="on-hero"]:focus-visible {
+    outline-color: var(--on-hero);
+  }
+
+  button {
+    cursor: pointer;
+  }
+}

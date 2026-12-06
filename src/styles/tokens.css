@@ -1,0 +1,120 @@
+/*
+ * Huni design tokens. Values come from design-tokens.json (the design system's
+ * tokens file); tokens.test.ts fails if the two drift apart. Light is on :root,
+ * dark on [data-theme="dark"]. Components use these through Tailwind (see
+ * globals.css), never raw colour values.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Colour */
+  --bg: #F3F4F6;
+  --surface: #FFFFFF;
+  --surface-sunken: #E9EBEE;
+  --surface-inset: #F3F4F6;
+  --ink: #111315;
+  --ink-2: #3D4146;
+  --ink-muted: #5E6268;
+  --ink-faint: #8B8F95;
+  --hairline: rgba(17,19,21,0.08);
+  --control-line: rgba(17,19,21,0.14);
+  --action: #111315;
+  --on-action: #FFFFFF;
+  --lime: #9FE870;
+  --on-lime: #163300;
+  --lime-ink: #0E2000;
+  --lime-soft: #E2F6D5;
+  --on-lime-soft: #163300;
+  --hero: #111315;
+  --on-hero: #FFFFFF;
+  --on-hero-muted: #A9ADB3;
+  --chart-fill: rgba(159,232,112,0.28);
+  --warn-bg: #FFC23D;
+  --warn-ink: #3A2600;
+  --warn-text: #8A5600;
+  --warn-mark: #B26B00;
+  --danger-bg: #FF6B57;
+  --danger-ink: #2A0602;
+  --danger-text: #9B2C1F;
+  --focus: #111315;
+
+  /* Shadow */
+  --shadow-card: 0 1px 2px rgba(16,24,40,0.05), 0 8px 24px rgba(16,24,40,0.05);
+  --shadow-float: 0 0 0 0.5px rgba(23,35,28,0.10), 0 8px 24px rgba(16,24,40,0.10);
+  --shadow-segment: 0 1px 3px rgba(16,24,40,0.12);
+
+  /* Spacing: a 4px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-14: 56px;
+  --space-32: 128px;
+
+  /* Size */
+  --target-min: 44px;
+  --row-min: 68px;
+  --button: 48px;
+  --tabbar-height: 64px;
+  --icon: 20px;
+  --trailing-slot: 16px;
+  /* Text field height, from the design system's Text field guidelines (52px). */
+  --field: 52px;
+
+  /* Radius */
+  --radius-sm: 12px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-full: 999px;
+
+  /* Glass: the floating tab bar only */
+  --tabbar-glass: color-mix(in srgb, var(--surface) 82%, transparent);
+  --tabbar-glass-edge: rgba(255,255,255,0.75);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0B0C0D;
+  --surface: #17181A;
+  --surface-sunken: #2A2C2F;
+  --surface-inset: #1E1F22;
+  --ink: #F2F3F5;
+  --ink-2: #C7CAD0;
+  --ink-muted: #9A9EA5;
+  --ink-faint: #6E7279;
+  --hairline: rgba(255,255,255,0.08);
+  --control-line: rgba(255,255,255,0.16);
+  --action: #F2F3F5;
+  --on-action: #111315;
+  --lime: #9FE870;
+  --on-lime: #163300;
+  --lime-ink: #0E2000;
+  --lime-soft: #23361A;
+  --on-lime-soft: #C8F0AE;
+  --hero: #1C1E20;
+  --on-hero: #F2F3F5;
+  --on-hero-muted: #A9ADB3;
+  --chart-fill: rgba(159,232,112,0.18);
+  --warn-bg: #FFC23D;
+  --warn-ink: #3A2600;
+  --warn-text: #F0B860;
+  --warn-mark: #F0B860;
+  --danger-bg: #FF6B57;
+  --danger-ink: #2A0602;
+  --danger-text: #FF8A7A;
+  --focus: #F2F3F5;
+
+  --shadow-card: none;
+  --shadow-float: 0 0 0 0.5px rgba(255,255,255,0.10), 0 8px 24px rgba(0,0,0,0.5);
+
+  /* The dark tab bar board uses a step lighter than surface under the glass. */
+  --tabbar-glass: rgba(28,29,32,0.82);
+  --tabbar-glass-edge: rgba(255,255,255,0.08);
+}
