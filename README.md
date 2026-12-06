@@ -66,6 +66,8 @@ Copy `.env.example` to `.env.local` and fill it in. `.env.local` is never commit
 | `SENTRY_ORG`, `SENTRY_PROJECT` | `huni-9m`, `huni` | Same | |
 | `SENTRY_AUTH_TOKEN` | From step 6 | Same | Uploads source maps during the Vercel build |
 | `NEON_API_KEY`, `NEON_PROJECT_ID` | Optional | Not needed | Used by CI to create and delete `ci/*` branches |
+| `FEATURE_INDONESIAN` | Leave empty | Leave unset | `1` turns on Indonesian and the language row in Account (Phase 6). Off, everyone gets English |
+| `FEATURE_JOIN` | Leave empty | Leave unset | `1` turns on "I have a code from my kos" (Phase 1) |
 
 ## 4. Gmail (sending email)
 

@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { MotionProvider } from "@/motion/provider";
 import { MOTION_CSS } from "@/motion/tokens";
@@ -18,11 +20,11 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const preference = await resolveThemePreference();
+  const [preference, locale] = await Promise.all([resolveThemePreference(), getLocale()]);
   return (
     // The theme script may change data-theme before React hydrates.
     <html
-      lang="en"
+      lang={locale}
       data-theme={serverTheme(preference)}
       data-theme-pref={preference}
       className={`${bricolage.variable} ${instrument.variable}`}
@@ -33,7 +35,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <style dangerouslySetInnerHTML={{ __html: MOTION_CSS }} />
       </head>
       <body>
-        <MotionProvider>{children}</MotionProvider>
+        <NextIntlClientProvider>
+          <MotionProvider>{children}</MotionProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

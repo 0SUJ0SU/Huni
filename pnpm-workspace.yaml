@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+  # next-intl depends on these for its message extractor, which Huni doesn't use.
+  # Both ship prebuilt binaries; their install scripts only build fallbacks.
+  "@swc/core": false
+  "@parcel/watcher": false

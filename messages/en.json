@@ -1,0 +1,16 @@
+{
+  "common": {
+    "brand": {
+      "wordmark": "huni"
+    },
+    "button": {
+      "tryAgain": "Try again",
+      "back": "Back"
+    }
+  },
+  "onboarding": {
+    "choosePlace": {
+      "kosAndMore": "{name} and {count, plural, one {# more} other {# more}}"
+    }
+  }
+}
