@@ -18,8 +18,17 @@ jobs:
     env:
       NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
       CI_BRANCH: ci/${{ github.run_id }}
+      # Tests call Better Auth's API without a request, so links need a base URL.
+      BETTER_AUTH_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v7
+
+      # A fresh secret per run: it only signs sessions on the throwaway ci/<run-id> branch.
+      - name: Generate Better Auth secret
+        run: |
+          secret=$(openssl rand -base64 32)
+          echo "::add-mask::$secret"
+          echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
 
       - uses: pnpm/action-setup@v6
 

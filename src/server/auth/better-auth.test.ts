@@ -43,7 +43,11 @@ async function newOrg(headers: Headers): Promise<string> {
   return org!.id;
 }
 
-beforeAll(() => setEmailTransport(logTransport(dir)));
+beforeAll(() => {
+  // auth.api calls here have no request to take an origin from, so email links need it.
+  if (!process.env.BETTER_AUTH_URL) throw new Error("BETTER_AUTH_URL must be set to run the auth tests");
+  setEmailTransport(logTransport(dir));
+});
 
 afterAll(async () => {
   setEmailTransport(undefined);
