@@ -18,6 +18,7 @@
     "build:vercel": "pnpm db:migrate && next build",
     "db:setup-role": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/db/migrate/setup-role.ts",
     "db:migrate": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/db/migrate/run.ts",
+    "demo:measure": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/demo/measure.ts",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
     "auth:generate": "node scripts/generate-auth-schema.mjs",
@@ -33,7 +34,8 @@
     "nodemailer": "10.6.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

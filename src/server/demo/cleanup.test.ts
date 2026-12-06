@@ -117,17 +117,22 @@ describe("cleanUpExpiredDemos", () => {
     expect(await existing(demoLaunch, [oldLaunch, recentLaunch])).toEqual([recentLaunch]);
   });
 
-  it("finds nothing to do when run again", async () => {
-    await seedOrg({ demo: true, expiresAt: new Date(Date.now() - HOUR) });
-    await cleanUpExpiredDemos();
-    await expect(cleanUpExpiredDemos()).resolves.toEqual({ deletedOrgs: 0, deletedUsers: 0, deletedLaunches: 0 });
+  // Other test files expire demos on the same branch, so these check this file's
+  // orgs by id rather than global counts.
+  it("doesn't touch an org again when run again", async () => {
+    const demo = await seedOrg({ demo: true, expiresAt: new Date(Date.now() - HOUR) });
+    const first = await cleanUpExpiredDemos();
+    const second = await cleanUpExpiredDemos();
+    expect(first.orgIds).toContain(demo.orgId);
+    expect(second.orgIds).not.toContain(demo.orgId);
   });
 
   it("deletes each org once when two runs overlap, and neither errors", async () => {
     const a = await seedOrg({ demo: true, expiresAt: new Date(Date.now() - HOUR) });
     const b = await seedOrg({ demo: true, expiresAt: new Date(Date.now() - HOUR) });
     const [first, second] = await Promise.all([cleanUpExpiredDemos(), cleanUpExpiredDemos()]);
-    expect(first.deletedOrgs + second.deletedOrgs).toBe(2);
+    const mine = (ids: string[]) => ids.filter((id) => id === a.orgId || id === b.orgId);
+    expect([...mine(first.orgIds), ...mine(second.orgIds)].sort()).toEqual([a.orgId, b.orgId].sort());
     expect(await existing(organization, [a.orgId, b.orgId])).toEqual([]);
   });
 

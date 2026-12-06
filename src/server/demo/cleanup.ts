@@ -11,6 +11,8 @@ export const DEMO_LAUNCH_RETENTION_MS = 24 * 60 * 60 * 1000;
 const CLEANUP_LOCK = 4_812_001;
 
 export type DemoCleanupResult = {
+  /** The orgs this run deleted. Overlapping runs never share one. */
+  orgIds: string[];
   deletedOrgs: number;
   deletedUsers: number;
   deletedLaunches: number;
@@ -53,6 +55,6 @@ export async function cleanUpExpiredDemos(now: Date = new Date()): Promise<DemoC
       .where(lt(demoLaunch.createdAt, new Date(now.getTime() - DEMO_LAUNCH_RETENTION_MS)))
       .returning({ id: demoLaunch.id });
 
-    return { deletedOrgs: orgIds.length, deletedUsers: userIds.length, deletedLaunches: launches.length };
+    return { orgIds, deletedOrgs: orgIds.length, deletedUsers: userIds.length, deletedLaunches: launches.length };
   });
 }

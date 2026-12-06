@@ -15,5 +15,6 @@ export async function GET(request: Request): Promise<Response> {
 
   const outcome = await runCronJob("daily", () => cleanUpExpiredDemos());
   if (!outcome.ok) return Response.json({ ok: false, runId: outcome.runId }, { status: 500 });
-  return Response.json({ ok: true, runId: outcome.runId, ...outcome.result });
+  const { deletedOrgs, deletedUsers, deletedLaunches } = outcome.result;
+  return Response.json({ ok: true, runId: outcome.runId, deletedOrgs, deletedUsers, deletedLaunches });
 }

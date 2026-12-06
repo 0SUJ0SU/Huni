@@ -8,6 +8,7 @@ import * as authSchema from "../db/schema/auth";
 import { sendEmail } from "../email/send";
 import { resetPasswordEmail, verifyEmail } from "../email/templates";
 import { pickActiveOrg } from "./active-org";
+import { demoPlugin, demoSignInOnly, isDemoSignIn } from "./demo-plugin";
 import { organizationSchemaOptions, userAdditionalFields } from "./schema-options";
 
 const baseURL = process.env.BETTER_AUTH_URL;
@@ -30,17 +31,21 @@ async function ownerCount(organizationId: string): Promise<number> {
   });
 }
 
-/** The org a new session starts in: see pickActiveOrg(). */
-async function activeOrgAtSignIn(userId: string): Promise<string | null> {
+/**
+ * Runs before every new session. Demo users only get one through demoSignIn
+ * (never password or Google); everyone starts in the org pickActiveOrg() picks.
+ */
+async function prepareSession(userId: string): Promise<string | null> {
   const ctx = await auth.$context;
   const [memberships, user] = await Promise.all([
     ctx.adapter.findMany<{ organizationId: string }>({ model: "member", where: [{ field: "userId", value: userId }] }),
     ctx.internalAdapter.findUserById(userId),
   ]);
-  const lastOrgId = (user as { lastOrgId?: string | null } | null)?.lastOrgId;
+  const fields = user as { lastOrgId?: string | null; isDemo?: boolean } | null;
+  if (fields?.isDemo === true && !isDemoSignIn()) throw demoSignInOnly();
   return pickActiveOrg(
     memberships.map((m) => m.organizationId),
-    lastOrgId,
+    fields?.lastOrgId,
   );
 }
 
@@ -93,9 +98,8 @@ export const auth = betterAuth({
   databaseHooks: {
     session: {
       create: {
-        // Every new session (password, Google, demo) starts in the org the rule picks.
         async before(session) {
-          return { data: { ...session, activeOrganizationId: await activeOrgAtSignIn(session.userId) } };
+          return { data: { ...session, activeOrganizationId: await prepareSession(session.userId) } };
         },
         async after(session) {
           await rememberActiveOrg(session);
@@ -132,6 +136,7 @@ export const auth = betterAuth({
         },
       },
     }),
+    demoPlugin(),
     nextCookies(),
   ],
 });

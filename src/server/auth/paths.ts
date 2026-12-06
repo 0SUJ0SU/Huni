@@ -14,3 +14,6 @@ export const ROLE_HOME = {
   caretaker: "/caretaker",
   tenant: "/tenant",
 } as const;
+
+/** "Demo ended": the demo org expired or was cleaned up. */
+export const DEMO_ENDED_PATH = "/demo-ended";

@@ -8,7 +8,9 @@ import { caretakerAssignment, kos, occupancy, room } from "../db/schema/huni";
 import { type OrgTx, withOrg } from "../db/with-org";
 import type { Actor, ActorKos } from "../permissions/can";
 import { auth, ensureAuthReady } from "./better-auth";
-import { CHOOSE_PLACE_PATH, ROLE_HOME, SIGN_IN_PATH, START_PATH } from "./paths";
+import { demoCookieFromHeaders, readDemoCookie } from "../demo/cookie";
+import { demoOrgStatus } from "../demo/launch";
+import { CHOOSE_PLACE_PATH, DEMO_ENDED_PATH, ROLE_HOME, SIGN_IN_PATH, START_PATH } from "./paths";
 import { tagSentryActor } from "../observability/sentry-tags";
 import { isRole, type Role } from "./roles";
 
@@ -18,6 +20,8 @@ export type MemberLookup =
   | { status: "no-membership"; userId: string }
   /** Memberships, but no active org or its member row is gone (removed mid-session) → the org chooser. */
   | { status: "choose-place"; userId: string }
+  /** A demo whose org expired or was cleaned up → "Demo ended". */
+  | { status: "demo-ended" }
   | { status: "member"; actor: Actor };
 
 /**
@@ -28,7 +32,7 @@ export type MemberLookup =
 export async function lookupMember(headers: Headers): Promise<MemberLookup> {
   await ensureAuthReady();
   const session = await auth.api.getSession({ headers });
-  if (!session) return { status: "signed-out" };
+  if (!session) return (await demoCookieEnded(headers)) ? { status: "demo-ended" } : { status: "signed-out" };
   const userId = session.user.id;
   const orgId = session.session.activeOrganizationId;
   if (!orgId) return chooserFor(headers, userId);
@@ -46,8 +50,21 @@ export async function lookupMember(headers: Headers): Promise<MemberLookup> {
   const role = row.role;
   const memberId = row.id;
   const isDemo = (session.user as { isDemo?: boolean | null }).isDemo === true;
+  if (isDemo && (await demoOrgStatus(orgId)) !== "live") return { status: "demo-ended" };
   const actor = await withOrg({ orgId, userId }, (tx) => loadActor(tx, { userId, orgId, memberId, role, isDemo }));
   return { status: "member", actor };
+}
+
+/**
+ * Signed out with a demo cookie whose org is expired or gone. Cleanup deletes a
+ * demo's users and sessions with its org, so this is how a demo that ended
+ * while open is noticed. A tampered cookie isn't "ended": it's ignored.
+ */
+async function demoCookieEnded(headers: Headers): Promise<boolean> {
+  const check = readDemoCookie(demoCookieFromHeaders(headers));
+  if (check.status === "expired") return true;
+  if (check.status !== "valid") return false;
+  return (await demoOrgStatus(check.orgId)) !== "live";
 }
 
 /** No usable active org: "No kos yet" when the user belongs nowhere, else the org chooser. */
@@ -70,11 +87,25 @@ export const requireMember = cache(async (): Promise<Actor> => {
       redirect(START_PATH);
     case "choose-place":
       redirect(CHOOSE_PLACE_PATH);
+    case "demo-ended":
+      redirect(DEMO_ENDED_PATH);
     case "member":
       tagSentryActor(result.actor);
       return result.actor;
   }
 });
+
+/**
+ * Signs in as a demo user (the server action behind "Try the demo" and "See
+ * this demo as"), through the server-only demoSignIn endpoint. In a server
+ * action, nextCookies() sets the session cookie; the Set-Cookie headers are
+ * also returned for callers outside one.
+ */
+export async function signInDemoUser(userId: string): Promise<Headers> {
+  await ensureAuthReady();
+  const { headers } = await auth.api.demoSignIn({ body: { userId }, returnHeaders: true });
+  return headers;
+}
 
 export type SwitchResult = { ok: true; home: string; actor: Actor } | { ok: false; reason: "signed-out" | "not-a-member" };
 

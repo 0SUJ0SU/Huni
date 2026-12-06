@@ -1,0 +1,358 @@
+/**
+ * Demo clone, sign-in and cookie handling against a real Neon branch
+ * (spec sections 11 and 13).
+ */
+import { and, count, eq, inArray } from "drizzle-orm";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { auth } from "@/server/auth/better-auth";
+import { lookupMember, signInDemoUser } from "@/server/auth/session";
+import { getAdminDb } from "@/server/db/admin-client";
+import { newId } from "@/server/db/id";
+import { demoLaunch } from "@/server/db/schema/admin";
+import { account, member, organization, session, user } from "@/server/db/schema/auth";
+import { caretakerAssignment, kos, occupancy, room } from "@/server/db/schema/huni";
+import { sessionHeaders } from "../../../tests/helpers/auth";
+import { type DemoRole, hashIp } from "./clone";
+import { DEMO_COOKIE, demoCookieValue } from "./cookie";
+import { demoFixture } from "./fixture";
+import { demoUserFor, launchDemo } from "./launch";
+
+// CI talks to Neon across the Pacific; a clone is several round trips.
+vi.setConfig({ testTimeout: 90_000 });
+
+const ROLES: DemoRole[] = ["owner", "caretaker", "tenant"];
+const BASE = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+const created = { orgIds: new Set<string>(), ips: new Set<string>(), realOrgIds: [] as string[], realUserIds: [] as string[] };
+
+/** A fresh IP per test, so rate limits from one test never reach another. */
+function testIp(): string {
+  const ip = `test-${newId(12)}`;
+  created.ips.add(ip);
+  return ip;
+}
+
+async function launch(opts: Parameters<typeof launchDemo>[0]) {
+  const result = await launchDemo(opts);
+  if (result.status === "ready") created.orgIds.add(result.orgId);
+  return result;
+}
+
+async function launchReady(opts: Parameters<typeof launchDemo>[0]) {
+  const result = await launch(opts);
+  if (result.status !== "ready") throw new Error(`Expected a demo, got ${result.status}`);
+  return result;
+}
+
+async function signedInHeaders(userId: string, demoCookie?: string): Promise<Headers> {
+  const res = await signInDemoUser(userId);
+  const headers = sessionHeaders(new Response(null, { headers: res }));
+  if (demoCookie) headers.set("cookie", `${headers.get("cookie")}; ${DEMO_COOKIE}=${encodeURIComponent(demoCookie)}`);
+  return headers;
+}
+
+async function rowCount(table: typeof kos | typeof room | typeof occupancy | typeof caretakerAssignment, orgId: string) {
+  const [row] = await getAdminDb().select({ n: count() }).from(table).where(eq(table.orgId, orgId));
+  return row!.n;
+}
+
+afterAll(async () => {
+  const db = getAdminDb();
+  const orgIds = [...created.orgIds, ...created.realOrgIds];
+  if (orgIds.length) {
+    const users = await db.select({ id: member.userId }).from(member).where(inArray(member.organizationId, orgIds));
+    await db.delete(organization).where(inArray(organization.id, orgIds));
+    const userIds = [...users.map((u) => u.id), ...created.realUserIds];
+    if (userIds.length) await db.delete(user).where(inArray(user.id, userIds));
+  }
+  if (created.ips.size) {
+    await db.delete(demoLaunch).where(inArray(demoLaunch.ipHash, [...created.ips].map((ip) => hashIp(ip))));
+  }
+});
+
+describe("clone", () => {
+  it("copies the fixture into a fresh demo org with demo users that have no password", async () => {
+    const { orgId } = await launchReady({ role: "tenant", cookie: undefined, ip: testIp() });
+    const db = getAdminDb();
+
+    const [org] = await db.select().from(organization).where(eq(organization.id, orgId));
+    expect(org).toMatchObject({ isDemo: true, name: demoFixture.org.name });
+    const hoursLeft = (org!.demoExpiresAt!.getTime() - Date.now()) / 3_600_000;
+    expect(hoursLeft).toBeGreaterThan(23.9);
+    expect(hoursLeft).toBeLessThanOrEqual(24);
+
+    const people = await db
+      .select({ id: user.id, email: user.email, isDemo: user.isDemo, verified: user.emailVerified, role: member.role })
+      .from(member)
+      .innerJoin(user, eq(user.id, member.userId))
+      .where(eq(member.organizationId, orgId));
+    expect(people).toHaveLength(2 + demoFixture.tenants.length);
+    for (const p of people) {
+      expect(p).toMatchObject({ isDemo: true, verified: true });
+      expect(p.email).toMatch(/^demo-[a-z0-9-]+@huni\.invalid$/);
+    }
+    expect(people.filter((p) => p.role === "owner")).toHaveLength(1);
+    expect(people.filter((p) => p.role === "caretaker")).toHaveLength(1);
+    const accounts = await db.select({ n: count() }).from(account).where(inArray(account.userId, people.map((p) => p.id)));
+    expect(accounts[0]!.n).toBe(0);
+
+    const rooms = demoFixture.kos.reduce((n, k) => n + k.rooms.length, 0);
+    expect(await rowCount(kos, orgId)).toBe(demoFixture.kos.length);
+    expect(await rowCount(room, orgId)).toBe(rooms);
+    expect(await rowCount(occupancy, orgId)).toBe(demoFixture.tenants.length);
+    expect(await rowCount(caretakerAssignment, orgId)).toBe(1);
+
+    // Rani lives in 7B of the first kos.
+    const rani = await demoUserFor(orgId, "tenant");
+    const [home] = await db
+      .select({ room: room.name, kos: kos.name })
+      .from(occupancy)
+      .innerJoin(member, eq(member.id, occupancy.memberId))
+      .innerJoin(room, eq(room.id, occupancy.roomId))
+      .innerJoin(kos, eq(kos.id, room.kosId))
+      .where(and(eq(member.userId, rani!), eq(occupancy.orgId, orgId)));
+    expect(home).toEqual({ room: "7B", kos: demoFixture.kos[0]!.name });
+  });
+
+  it("gives each clone fresh ids, so two copies share nothing", async () => {
+    const a = await launchReady({ role: "owner", cookie: undefined, ip: testIp() });
+    const b = await launchReady({ role: "owner", cookie: undefined, ip: testIp() });
+    expect(a.orgId).not.toBe(b.orgId);
+    expect(a.userId).not.toBe(b.userId);
+  });
+});
+
+describe("demo sessions through Better Auth", () => {
+  it("signs in all three users and reads each session back with getSession", async () => {
+    const first = await launchReady({ role: "owner", cookie: undefined, ip: testIp() });
+    const cookie = first.cookie!.value;
+
+    for (const role of ROLES) {
+      const { userId, orgId, reused } = await launchReady({ role, cookie, ip: testIp() });
+      expect(orgId).toBe(first.orgId);
+      expect(reused).toBe(true);
+
+      const headers = await signedInHeaders(userId);
+      const got = await auth.api.getSession({ headers });
+      expect(got?.user.id).toBe(userId);
+      expect((got?.user as { isDemo?: boolean }).isDemo).toBe(true);
+      expect(got?.session.activeOrganizationId).toBe(first.orgId);
+
+      const member = await lookupMember(headers);
+      expect(member).toMatchObject({ status: "member", actor: { role, orgId: first.orgId, isDemo: true } });
+    }
+  });
+
+  it("is not reachable over HTTP", async () => {
+    const { userId } = await launchReady({ role: "tenant", cookie: undefined, ip: testIp() });
+    for (const path of ["/demo-sign-in", "/demoSignIn", "/demo/sign-in"]) {
+      const res = await auth.handler(
+        new Request(`${BASE}/api/auth${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: BASE },
+          body: JSON.stringify({ userId }),
+        }),
+      );
+      expect(res.status).toBe(404);
+      expect(res.headers.getSetCookie()).toEqual([]);
+    }
+  });
+
+  it("refuses to sign in a real user this way", async () => {
+    const realId = newId();
+    created.realUserIds.push(realId);
+    await getAdminDb().insert(user).values({ id: realId, name: "Real", email: `real-${realId}@example.com`.toLowerCase(), emailVerified: true });
+    await expect(signInDemoUser(realId)).rejects.toMatchObject({ status: "FORBIDDEN" });
+  });
+});
+
+describe("demo users can't use other sign-in methods or change their account", () => {
+  it("refuses a password sign-in even if a demo user somehow has a password", async () => {
+    const { userId } = await launchReady({ role: "owner", cookie: undefined, ip: testIp() });
+    const ctx = await auth.$context;
+    const [demo] = await getAdminDb().select({ email: user.email }).from(user).where(eq(user.id, userId));
+    await ctx.internalAdapter.linkAccount({
+      userId,
+      providerId: "credential",
+      accountId: userId,
+      password: await ctx.password.hash("correct horse 8"),
+    });
+    await expect(
+      auth.api.signInEmail({ body: { email: demo!.email, password: "correct horse 8" } }),
+    ).rejects.toMatchObject({ status: "FORBIDDEN", body: { code: "DEMO_SIGN_IN_ONLY" } });
+  });
+
+  it("refuses a session from any other path, which is how a Google callback would make one", async () => {
+    const { userId } = await launchReady({ role: "caretaker", cookie: undefined, ip: testIp() });
+    const ctx = await auth.$context;
+    await expect(ctx.internalAdapter.createSession(userId)).rejects.toMatchObject({
+      status: "FORBIDDEN",
+      body: { code: "DEMO_SIGN_IN_ONLY" },
+    });
+    const sessions = await getAdminDb().select({ n: count() }).from(session).where(eq(session.userId, userId));
+    expect(sessions[0]!.n).toBe(0);
+  });
+
+  it("refuses email, password and linked-account changes, through the API and over HTTP", async () => {
+    const { userId } = await launchReady({ role: "tenant", cookie: undefined, ip: testIp() });
+    const headers = await signedInHeaders(userId);
+
+    await expect(auth.api.changeEmail({ body: { newEmail: "mine@example.com" }, headers })).rejects.toMatchObject({
+      status: "FORBIDDEN",
+      body: { code: "DEMO_ACCOUNT_LOCKED" },
+    });
+    await expect(
+      auth.api.changePassword({ body: { currentPassword: "x".repeat(8), newPassword: "y".repeat(8) }, headers }),
+    ).rejects.toMatchObject({ status: "FORBIDDEN", body: { code: "DEMO_ACCOUNT_LOCKED" } });
+
+    for (const [path, body] of [
+      ["/change-email", { newEmail: "mine@example.com" }],
+      ["/change-password", { currentPassword: "x".repeat(8), newPassword: "y".repeat(8) }],
+      ["/link-social", { provider: "google" }],
+      ["/delete-user", {}],
+    ] as const) {
+      const res = await auth.handler(
+        new Request(`${BASE}/api/auth${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: BASE, cookie: headers.get("cookie")! },
+          body: JSON.stringify(body),
+        }),
+      );
+      expect(res.status, path).toBe(403);
+    }
+    const [after] = await getAdminDb().select({ email: user.email }).from(user).where(eq(user.id, userId));
+    expect(after!.email).toMatch(/@huni\.invalid$/);
+  });
+});
+
+describe("the demo cookie (section 13)", () => {
+  it("reuses the same org for every role, and makes nothing new", async () => {
+    const first = await launchReady({ role: "tenant", cookie: undefined, ip: testIp() });
+    expect(first.reused).toBe(false);
+    expect(first.cookie?.name).toBe(DEMO_COOKIE);
+
+    const users = new Set<string>();
+    for (const role of ROLES) {
+      const again = await launchReady({ role, cookie: first.cookie!.value, ip: testIp() });
+      expect(again).toMatchObject({ orgId: first.orgId, reused: true });
+      expect(again.cookie).toBeUndefined();
+      users.add(again.userId);
+    }
+    expect(users.size).toBe(3);
+  });
+
+  it("makes a fresh copy for a tampered cookie, never opening the org it points at", async () => {
+    const mine = await launchReady({ role: "owner", cookie: undefined, ip: testIp() });
+    const someoneElses = await launchReady({ role: "owner", cookie: undefined, ip: testIp() });
+    const [, exp, sig] = mine.cookie!.value.split(".");
+    const tampered = `${someoneElses.orgId}.${exp}.${sig}`;
+
+    const result = await launchReady({ role: "owner", cookie: tampered, ip: testIp() });
+    expect(result.reused).toBe(false);
+    expect([mine.orgId, someoneElses.orgId]).not.toContain(result.orgId);
+    expect(result.cookie).toBeDefined();
+  });
+
+  it("makes a fresh copy for a correctly signed cookie that names a real org", async () => {
+    const realOrg = newId();
+    created.realOrgIds.push(realOrg);
+    await getAdminDb().insert(organization).values({ id: realOrg, name: "Real kos", slug: `real-${realOrg}`.toLowerCase(), createdAt: new Date() });
+    const forged = demoCookieValue(realOrg, new Date(Date.now() + 3_600_000));
+
+    const result = await launchReady({ role: "owner", cookie: forged, ip: testIp() });
+    expect(result.orgId).not.toBe(realOrg);
+    expect(result.reused).toBe(false);
+  });
+
+  it("makes a fresh copy when the cookie has expired", async () => {
+    const old = await launchReady({ role: "tenant", cookie: undefined, ip: testIp() });
+    const expired = demoCookieValue(old.orgId, new Date(Date.now() - 1000));
+    const result = await launchReady({ role: "tenant", cookie: expired, ip: testIp() });
+    expect(result.orgId).not.toBe(old.orgId);
+  });
+
+  it("makes a fresh copy when the org behind the cookie was cleaned up", async () => {
+    const old = await launchReady({ role: "tenant", cookie: undefined, ip: testIp() });
+    await getAdminDb().delete(organization).where(eq(organization.id, old.orgId));
+    const result = await launchReady({ role: "tenant", cookie: old.cookie!.value, ip: testIp() });
+    expect(result.orgId).not.toBe(old.orgId);
+    expect(result.reused).toBe(false);
+  });
+
+  it("starts a fresh demo on request, leaving the old copy for cleanup", async () => {
+    const old = await launchReady({ role: "caretaker", cookie: undefined, ip: testIp() });
+    const fresh = await launchReady({ role: "caretaker", cookie: old.cookie!.value, ip: testIp(), fresh: true });
+    expect(fresh.orgId).not.toBe(old.orgId);
+    const [stillThere] = await getAdminDb().select({ id: organization.id }).from(organization).where(eq(organization.id, old.orgId));
+    expect(stillThere).toBeDefined();
+  });
+});
+
+describe("demo ended", () => {
+  it("sends a signed-in demo user whose demo expired to Demo ended", async () => {
+    const demo = await launchReady({ role: "tenant", cookie: undefined, ip: testIp() });
+    // The demo cookie goes along, as in a browser: if cleanup removes the
+    // expired org (and the session) before the lookup, the cookie still says so.
+    const headers = await signedInHeaders(demo.userId, demo.cookie!.value);
+    await getAdminDb()
+      .update(organization)
+      .set({ demoExpiresAt: new Date(Date.now() - 1000) })
+      .where(eq(organization.id, demo.orgId));
+    await expect(lookupMember(headers)).resolves.toEqual({ status: "demo-ended" });
+  });
+
+  it("sends a signed-out browser whose demo was cleaned up to Demo ended", async () => {
+    const demo = await launchReady({ role: "owner", cookie: undefined, ip: testIp() });
+    await getAdminDb().delete(organization).where(eq(organization.id, demo.orgId));
+    const headers = new Headers({ cookie: `${DEMO_COOKIE}=${encodeURIComponent(demo.cookie!.value)}` });
+    await expect(lookupMember(headers)).resolves.toEqual({ status: "demo-ended" });
+  });
+
+  it("treats a tampered cookie as no demo at all", async () => {
+    const headers = new Headers({ cookie: `${DEMO_COOKIE}=${newId()}.${Date.now() + 3_600_000}.forged` });
+    await expect(lookupMember(headers)).resolves.toEqual({ status: "signed-out" });
+  });
+});
+
+describe("rate limits", () => {
+  it("allows 5 launches per IP in 10 minutes, then refuses and creates nothing", async () => {
+    const ip = testIp();
+    for (let i = 0; i < 5; i++) await launchReady({ role: "tenant", cookie: undefined, ip });
+    const before = await getAdminDb().select({ n: count() }).from(organization);
+
+    await expect(launch({ role: "tenant", cookie: undefined, ip })).resolves.toEqual({
+      status: "rate-limited",
+      clearCookie: false,
+    });
+    const after = await getAdminDb().select({ n: count() }).from(organization);
+    expect(after[0]!.n).toBeLessThanOrEqual(before[0]!.n);
+
+    // Another IP is unaffected.
+    await expect(launch({ role: "tenant", cookie: undefined, ip: testIp() })).resolves.toMatchObject({ status: "ready" });
+  });
+
+  it("lets launches older than 10 minutes fall out of the window", async () => {
+    const ip = testIp();
+    const elevenMinutesAgo = new Date(Date.now() - 11 * 60_000);
+    await getAdminDb()
+      .insert(demoLaunch)
+      .values(Array.from({ length: 5 }, () => ({ ipHash: hashIp(ip), createdAt: elevenMinutesAgo })));
+    await expect(launch({ role: "owner", cookie: undefined, ip })).resolves.toMatchObject({ status: "ready" });
+  });
+
+  it("holds the limit when launches from one IP arrive at once", async () => {
+    const ip = testIp();
+    const results = await Promise.all(Array.from({ length: 7 }, () => launch({ role: "tenant", cookie: undefined, ip })));
+    expect(results.filter((r) => r.status === "ready")).toHaveLength(5);
+    expect(results.filter((r) => r.status === "rate-limited")).toHaveLength(2);
+  });
+
+  it("refuses at the live demo cap, creates nothing, and clears a bad cookie while saying so", async () => {
+    // A cap of 0 is always reached, whatever other test files are doing.
+    const ip = testIp();
+    await expect(
+      launch({ role: "owner", cookie: "tampered.value.here", ip, limits: { launchesPerIp: 5, maxLiveDemos: 0 } }),
+    ).resolves.toEqual({ status: "demo-cap", clearCookie: true });
+    const launches = await getAdminDb().select({ n: count() }).from(demoLaunch).where(eq(demoLaunch.ipHash, hashIp(ip)));
+    expect(launches[0]!.n).toBe(0);
+  });
+});

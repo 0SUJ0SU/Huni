@@ -13,7 +13,7 @@ vi.mock("@sentry/nextjs", async (importOriginal) => ({
 // The cleanup itself is tested in server/demo/cleanup.test.ts. Running it here
 // too would race that file's tests (both delete every expired demo on the branch).
 vi.mock("@/server/demo/cleanup", () => ({ cleanUpExpiredDemos: cleanup }));
-cleanup.mockResolvedValue({ deletedOrgs: 2, deletedUsers: 6, deletedLaunches: 1 });
+cleanup.mockResolvedValue({ orgIds: ["org_a", "org_b"], deletedOrgs: 2, deletedUsers: 6, deletedLaunches: 1 });
 
 const { GET } = await import("./route");
 
@@ -60,6 +60,7 @@ describe("GET /api/cron/daily", () => {
     const body = (await res.json()) as { ok: boolean; runId: string; deletedOrgs: number };
     runIds.push(body.runId);
     expect(body).toMatchObject({ ok: true, deletedOrgs: 2, deletedUsers: 6, deletedLaunches: 1 });
+    expect(body).not.toHaveProperty("orgIds");
     expect(await runRow(body.runId)).toMatchObject({
       job: "daily",
       status: "succeeded",
