@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { MotionProvider } from "@/motion/provider";
+import { MOTION_CSS } from "@/motion/tokens";
 import { resolveThemePreference } from "@/theme/resolve";
 import { serverTheme, THEME_SCRIPT } from "@/theme/theme";
 import { bricolage, instrument } from "./fonts";
@@ -28,8 +30,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <style dangerouslySetInnerHTML={{ __html: MOTION_CSS }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <MotionProvider>{children}</MotionProvider>
+      </body>
     </html>
   );
 }

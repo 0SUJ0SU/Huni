@@ -17,6 +17,8 @@
   --drop-shadow-*: initial;
   --text-*: initial;
   --font-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
 
   --spacing: 4px;
 
@@ -97,6 +99,12 @@
   --color-focus: var(--focus);
   --color-tabbar-glass: var(--tabbar-glass);
   --color-tabbar-glass-edge: var(--tabbar-glass-edge);
+
+  /* Motion eases come from src/motion/tokens.ts (MOTION_CSS). */
+  --ease-snappy: var(--motion-snappy-ease);
+  --ease-default: var(--motion-default-ease);
+  --ease-gentle: var(--motion-gentle-ease);
+  --ease-fade: var(--motion-fade-ease);
 
   --spacing-target: var(--target-min);
   --spacing-row: var(--row-min);

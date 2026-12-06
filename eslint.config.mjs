@@ -26,6 +26,11 @@ const guards = {
     message:
       "Better Auth tables are read and written only through Better Auth (src/server/auth/*). Demo clone and cleanup are the one exception.",
   },
+  motion: {
+    regex: "^(motion|framer-motion)(/.*)?$",
+    message:
+      "Import Motion through src/motion (\"@/motion/react\"), so every animation uses the design system's springs and reduced motion is handled in one place.",
+  },
 };
 
 /** Files allowed to bypass guards. Globs must not overlap between groups. */
@@ -36,6 +41,8 @@ const allowGroups = [
   { files: ["src/server/db/migrate/**/*.ts"], allow: ["adminClient"] },
   { files: ["src/server/demo/**/*.ts"], allow: ["adminClient", "authSchema"] },
   { files: ["src/app/api/cron/**/*.ts"], allow: ["adminClient"] },
+  // The motion module wraps the Motion library; everything else imports it from there.
+  { files: ["src/motion/**/*.{ts,tsx}"], allow: ["motion"] },
   // Huni tables reference organization and member in their foreign keys.
   { files: ["src/server/db/schema/**/*.ts"], allow: ["authSchema"] },
   // Tests seed and inspect data across orgs; they never ship.
