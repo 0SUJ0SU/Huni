@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
 import { sentryEnvironment } from "@/lib/sentry/options";
+import { hasCronSecret } from "@/server/cron/secret";
 
 export const dynamic = "force-dynamic";
 
@@ -9,15 +9,6 @@ class SentryTestError extends Error {
     super(`Sentry test error from ${environment}`);
     this.name = "SentryTestError";
   }
-}
-
-function hasCronSecret(request: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  const header = request.headers.get("authorization") ?? "";
-  if (!secret) return false;
-  const expected = Buffer.from(`Bearer ${secret}`);
-  const given = Buffer.from(header);
-  return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
 /**
