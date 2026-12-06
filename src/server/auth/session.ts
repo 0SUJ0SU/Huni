@@ -8,7 +8,7 @@ import { caretakerAssignment, kos, occupancy, room } from "../db/schema/huni";
 import { type OrgTx, withOrg } from "../db/with-org";
 import type { Actor, ActorKos } from "../permissions/can";
 import { auth, ensureAuthReady } from "./better-auth";
-import { CHOOSE_PLACE_PATH, SIGN_IN_PATH, START_PATH } from "./paths";
+import { CHOOSE_PLACE_PATH, ROLE_HOME, SIGN_IN_PATH, START_PATH } from "./paths";
 import { isRole, type Role } from "./roles";
 
 export type MemberLookup =
@@ -72,6 +72,36 @@ export const requireMember = cache(async (): Promise<Actor> => {
       return result.actor;
   }
 });
+
+export type SwitchResult = { ok: true; home: string; actor: Actor } | { ok: false; reason: "signed-out" | "not-a-member" };
+
+/**
+ * Makes `orgId` the session's active org (Account's org switch and the org
+ * chooser). Better Auth refuses an org the user doesn't belong to; the session
+ * update hook stores it as `last_org_id`. Returns the role's home to open.
+ * Callers in a server action redirect to `home`.
+ *
+ * Membership is checked first: Better Auth clears the active org when asked to
+ * switch to an org the user isn't in, and a stale chooser row shouldn't sign
+ * someone out of the place they're in.
+ */
+export async function switchOrg(headers: Headers, orgId: string): Promise<SwitchResult> {
+  await ensureAuthReady();
+  const session = await auth.api.getSession({ headers });
+  if (!session) return { ok: false, reason: "signed-out" };
+  const orgs = await auth.api.listOrganizations({ headers });
+  if (!orgs.some((org) => org.id === orgId)) return { ok: false, reason: "not-a-member" };
+  try {
+    await auth.api.setActiveOrganization({ body: { organizationId: orgId }, headers });
+  } catch (error) {
+    if (!(error instanceof APIError)) throw error;
+    return { ok: false, reason: error.status === "UNAUTHORIZED" ? "signed-out" : "not-a-member" };
+  }
+  const result = await lookupMember(headers);
+  if (result.status === "signed-out") return { ok: false, reason: "signed-out" };
+  if (result.status !== "member" || result.actor.orgId !== orgId) return { ok: false, reason: "not-a-member" };
+  return { ok: true, home: ROLE_HOME[result.actor.role], actor: result.actor };
+}
 
 const kosColumns = {
   id: kos.id,

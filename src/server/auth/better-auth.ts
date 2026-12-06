@@ -7,6 +7,7 @@ import { ensureSafeAppRole, getAppDb } from "../db/app-client";
 import * as authSchema from "../db/schema/auth";
 import { sendEmail } from "../email/send";
 import { resetPasswordEmail, verifyEmail } from "../email/templates";
+import { pickActiveOrg } from "./active-org";
 import { organizationSchemaOptions, userAdditionalFields } from "./schema-options";
 
 const baseURL = process.env.BETTER_AUTH_URL;
@@ -27,6 +28,29 @@ async function ownerCount(organizationId: string): Promise<number> {
       { field: "role", value: "owner" },
     ],
   });
+}
+
+/** The org a new session starts in: see pickActiveOrg(). */
+async function activeOrgAtSignIn(userId: string): Promise<string | null> {
+  const ctx = await auth.$context;
+  const [memberships, user] = await Promise.all([
+    ctx.adapter.findMany<{ organizationId: string }>({ model: "member", where: [{ field: "userId", value: userId }] }),
+    ctx.internalAdapter.findUserById(userId),
+  ]);
+  const lastOrgId = (user as { lastOrgId?: string | null } | null)?.lastOrgId;
+  return pickActiveOrg(
+    memberships.map((m) => m.organizationId),
+    lastOrgId,
+  );
+}
+
+/** Keeps user.last_org_id in step with the session's active org. */
+async function rememberActiveOrg(session: { userId: string; activeOrganizationId?: unknown }): Promise<void> {
+  const orgId = session.activeOrganizationId;
+  if (typeof orgId !== "string" || orgId === "") return;
+  const ctx = await auth.$context;
+  const user = (await ctx.internalAdapter.findUserById(session.userId)) as { lastOrgId?: string | null } | null;
+  if (user && user.lastOrgId !== orgId) await ctx.internalAdapter.updateUser(session.userId, { lastOrgId: orgId });
 }
 
 const oneOwnerOnly = () => APIError.from("FORBIDDEN", { code: "ONE_OWNER_PER_ORG", message: "An organization has exactly one owner" });
@@ -64,6 +88,26 @@ export const auth = betterAuth({
     // No trusted providers: Better Auth links a Google account to an existing
     // user only when Google reports the email as verified.
     accountLinking: { enabled: true, trustedProviders: [], allowDifferentEmails: false },
+  },
+
+  databaseHooks: {
+    session: {
+      create: {
+        // Every new session (password, Google, demo) starts in the org the rule picks.
+        async before(session) {
+          return { data: { ...session, activeOrganizationId: await activeOrgAtSignIn(session.userId) } };
+        },
+        async after(session) {
+          await rememberActiveOrg(session);
+        },
+      },
+      update: {
+        // setActiveOrganization (switching, the chooser, a new org) lands here.
+        async after(session) {
+          await rememberActiveOrg(session);
+        },
+      },
+    },
   },
 
   advanced: {
