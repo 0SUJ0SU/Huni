@@ -6,6 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { inArray } from "drizzle-orm";
+import { vi } from "vitest";
 import { auth } from "@/server/auth/better-auth";
 import { getAdminDb } from "@/server/db/admin-client";
 import { newId } from "@/server/db/id";
@@ -13,6 +14,11 @@ import { member, organization, user } from "@/server/db/schema/auth";
 import { firstLink, latestMailTo } from "@/server/email/mail-log";
 import { setEmailTransport } from "@/server/email/send";
 import { logTransport } from "@/server/email/transport";
+
+// CI runs in the US against a Neon project in Singapore: a sign-up there takes
+// seconds, not the fraction of one it takes nearby. Files importing this get a
+// longer per-test timeout.
+vi.setConfig({ testTimeout: 90_000 });
 
 export const testPassword = "correct horse 8";
 export const mailDir = mkdtempSync(path.join(tmpdir(), "huni-auth-"));
@@ -56,6 +62,17 @@ export async function signIn(email: string): Promise<Headers> {
   return sessionHeaders(res);
 }
 
+let landlordUser: Promise<TestUser> | undefined;
+
+/**
+ * One owner per test file who owns every org its tests need (any user may
+ * create several), so each test signs up only the people it's about.
+ */
+export function landlord(): Promise<TestUser> {
+  landlordUser ??= verifiedUser("landlord");
+  return landlordUser;
+}
+
 /** Creates an org with the user as owner and makes it the session's active org. */
 export async function createOrgAs(owner: TestUser): Promise<string> {
   const org = await auth.api.createOrganization({
@@ -68,6 +85,7 @@ export async function createOrgAs(owner: TestUser): Promise<string> {
 /** Call in afterAll: deletes the users this file signed up and every org they belong to. */
 export async function deleteAuthTestUsers(): Promise<void> {
   setEmailTransport(undefined);
+  landlordUser = undefined;
   const list = emails.splice(0);
   if (!list.length) return;
   const db = getAdminDb();

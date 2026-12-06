@@ -5,6 +5,7 @@ import { member, user } from "@/server/db/schema/auth";
 import {
   createOrgAs,
   deleteAuthTestUsers,
+  landlord,
   signIn,
   type TestUser,
   useAuthTestMail,
@@ -25,10 +26,9 @@ async function lastOrgId(userId: string): Promise<string | null> {
   return row!.lastOrgId;
 }
 
-/** An owner's org, with `who` added as caretaker or tenant. */
-async function orgWith(who: TestUser, role: "caretaker" | "tenant", label: string): Promise<string> {
-  const owner = await verifiedUser(label);
-  const orgId = await createOrgAs(owner);
+/** A new org of the landlord's, with `who` added as caretaker or tenant. */
+async function orgWith(who: TestUser, role: "caretaker" | "tenant"): Promise<string> {
+  const orgId = await createOrgAs(await landlord());
   await auth.api.addMember({ body: { organizationId: orgId, userId: who.userId, role } });
   return orgId;
 }
@@ -43,7 +43,7 @@ describe("active org at sign-in", () => {
 
   it("uses the only membership and remembers it", async () => {
     const tenant = await verifiedUser("one-place");
-    const orgId = await orgWith(tenant, "tenant", "landlord");
+    const orgId = await orgWith(tenant, "tenant");
     const headers = await signIn(tenant.email);
     expect(await activeOrg(headers)).toBe(orgId);
     expect(await lastOrgId(tenant.userId)).toBe(orgId);
@@ -52,8 +52,8 @@ describe("active org at sign-in", () => {
 
   it("uses last_org_id when it's still one of several memberships", async () => {
     const person = await verifiedUser("two-places");
-    await orgWith(person, "caretaker", "boss-a");
-    const orgB = await orgWith(person, "tenant", "boss-b");
+    await orgWith(person, "caretaker");
+    const orgB = await orgWith(person, "tenant");
     await expect(switchOrg(await signIn(person.email), orgB)).resolves.toMatchObject({ ok: true });
 
     expect(await activeOrg(await signIn(person.email))).toBe(orgB);
@@ -61,10 +61,10 @@ describe("active org at sign-in", () => {
 
   it("asks with the chooser when last_org_id is no longer a membership", async () => {
     const person = await verifiedUser("left-one");
-    await orgWith(person, "caretaker", "boss-c");
-    await orgWith(person, "caretaker", "boss-d");
-    const bossE = await verifiedUser("boss-e");
-    const orgE = await createOrgAs(bossE);
+    await orgWith(person, "caretaker");
+    await orgWith(person, "caretaker");
+    const owner = await landlord();
+    const orgE = await createOrgAs(owner);
     await auth.api.addMember({ body: { organizationId: orgE, userId: person.userId, role: "tenant" } });
     await switchOrg(await signIn(person.email), orgE);
     expect(await lastOrgId(person.userId)).toBe(orgE);
@@ -74,7 +74,7 @@ describe("active org at sign-in", () => {
       .select({ id: member.id })
       .from(member)
       .where(and(eq(member.organizationId, orgE), eq(member.userId, person.userId)));
-    await auth.api.removeMember({ body: { memberIdOrEmail: memberInE!.id, organizationId: orgE }, headers: bossE.headers });
+    await auth.api.removeMember({ body: { memberIdOrEmail: memberInE!.id, organizationId: orgE }, headers: owner.headers });
 
     const headers = await signIn(person.email);
     expect(await activeOrg(headers)).toBeNull();
@@ -85,8 +85,8 @@ describe("active org at sign-in", () => {
 describe("switchOrg", () => {
   it("switches, updates last_org_id and returns the role's home", async () => {
     const person = await verifiedUser("switcher");
-    const orgA = await orgWith(person, "caretaker", "boss-f");
-    const orgB = await orgWith(person, "tenant", "boss-g");
+    const orgA = await orgWith(person, "caretaker");
+    const orgB = await orgWith(person, "tenant");
     const headers = await signIn(person.email);
 
     await expect(switchOrg(headers, orgA)).resolves.toMatchObject({ ok: true, home: "/caretaker", actor: { orgId: orgA } });
@@ -99,9 +99,8 @@ describe("switchOrg", () => {
 
   it("refuses an org the user doesn't belong to and leaves the session alone", async () => {
     const person = await verifiedUser("intruder");
-    const own = await orgWith(person, "tenant", "boss-h");
-    const stranger = await verifiedUser("stranger");
-    const otherOrg = await createOrgAs(stranger);
+    const own = await orgWith(person, "tenant");
+    const otherOrg = await createOrgAs(await landlord());
     const headers = await signIn(person.email);
 
     await expect(switchOrg(headers, otherOrg)).resolves.toEqual({ ok: false, reason: "not-a-member" });

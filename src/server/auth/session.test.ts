@@ -3,7 +3,14 @@ import { getAdminDb } from "@/server/db/admin-client";
 import { newId } from "@/server/db/id";
 import { caretakerAssignment, kos, occupancy, room } from "@/server/db/schema/huni";
 import { can } from "@/server/permissions/can";
-import { createOrgAs, deleteAuthTestUsers, type TestUser, useAuthTestMail, verifiedUser } from "../../../tests/helpers/auth";
+import {
+  createOrgAs,
+  deleteAuthTestUsers,
+  landlord,
+  type TestUser,
+  useAuthTestMail,
+  verifiedUser,
+} from "../../../tests/helpers/auth";
 import { auth } from "./better-auth";
 import { lookupMember } from "./session";
 
@@ -54,7 +61,7 @@ describe("lookupMember", () => {
   });
 
   it("loads every kos of the org for the owner, archived ones flagged", async () => {
-    const owner = await verifiedUser("owner");
+    const owner = await landlord();
     const orgId = await createOrgAs(owner);
     await auth.api.setActiveOrganization({ body: { organizationId: orgId }, headers: owner.headers });
     const open = await addKos(orgId);
@@ -69,7 +76,7 @@ describe("lookupMember", () => {
   });
 
   it("loads only assigned kos for a caretaker, with their toggles", async () => {
-    const owner = await verifiedUser("owner2");
+    const owner = await landlord();
     const orgId = await createOrgAs(owner);
     const assigned = await addKos(orgId, { canPost: false });
     const other = await addKos(orgId);
@@ -87,7 +94,7 @@ describe("lookupMember", () => {
   });
 
   it("loads the current room for a tenant and ignores ended stays", async () => {
-    const owner = await verifiedUser("owner3");
+    const owner = await landlord();
     const orgId = await createOrgAs(owner);
     const oldKos = await addKos(orgId);
     const homeKos = await addKos(orgId);
@@ -111,7 +118,7 @@ describe("lookupMember", () => {
   });
 
   it("gives a tenant with no current room no kos", async () => {
-    const owner = await verifiedUser("owner4");
+    const owner = await landlord();
     const orgId = await createOrgAs(owner);
     const tenant = await join(owner, orgId, "roomless", "tenant");
     const actor = await actorOf(tenant.headers);
@@ -119,7 +126,7 @@ describe("lookupMember", () => {
   });
 
   it("sends a member with no active org to the chooser", async () => {
-    const owner = await verifiedUser("owner6");
+    const owner = await landlord();
     const orgId = await createOrgAs(owner);
     const caretaker = await verifiedUser("inactive");
     await auth.api.addMember({ body: { organizationId: orgId, userId: caretaker.userId, role: "caretaker" } });
@@ -130,7 +137,7 @@ describe("lookupMember", () => {
   });
 
   it("sends someone removed from their only org to No kos yet", async () => {
-    const owner = await verifiedUser("owner5");
+    const owner = await landlord();
     const orgId = await createOrgAs(owner);
     const caretaker = await join(owner, orgId, "removed", "caretaker");
     await expect(lookupMember(caretaker.headers)).resolves.toMatchObject({ status: "member" });
@@ -146,8 +153,8 @@ describe("lookupMember", () => {
   });
 
   it("sends someone removed from one of two orgs to the chooser", async () => {
-    const ownerA = await verifiedUser("owner-a");
-    const ownerB = await verifiedUser("owner-b");
+    const ownerA = await landlord();
+    const ownerB = await landlord();
     const orgA = await createOrgAs(ownerA);
     const orgB = await createOrgAs(ownerB);
     const caretaker = await join(ownerA, orgA, "two-places", "caretaker");
