@@ -1,4 +1,5 @@
 import "server-only";
+import { getCurrentAdapter } from "@better-auth/core/context";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { APIError, betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
@@ -19,10 +20,14 @@ const google =
     ? { google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET } }
     : {};
 
-/** Counts the owners of an org through Better Auth's adapter. */
+/**
+ * Counts the owners of an org through Better Auth's adapter, inside the
+ * current transaction when there is one (org creation in createOwnedOrg()).
+ */
 async function ownerCount(organizationId: string): Promise<number> {
   const ctx = await auth.$context;
-  return ctx.adapter.count({
+  const adapter = await getCurrentAdapter(ctx.adapter);
+  return adapter.count({
     model: "member",
     where: [
       { field: "organizationId", value: organizationId },
@@ -63,7 +68,9 @@ const oneOwnerOnly = () => APIError.from("FORBIDDEN", { code: "ONE_OWNER_PER_ORG
 export const auth = betterAuth({
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
-  database: drizzleAdapter(getAppDb(), { provider: "pg", schema: authSchema }),
+  // transaction: Better Auth runs sign-up (user and account) in one transaction,
+  // and createOwnedOrg() does the same for an org and its owner.
+  database: drizzleAdapter(getAppDb(), { provider: "pg", schema: authSchema, transaction: true }),
   telemetry: { enabled: false },
 
   user: { additionalFields: userAdditionalFields },

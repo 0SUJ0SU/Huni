@@ -25,6 +25,7 @@
     "email:send-test": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/email/send-test.ts"
   },
   "dependencies": {
+    "@better-auth/core": "1.7.29",
     "@better-auth/drizzle-adapter": "1.7.29",
     "@neondatabase/serverless": "1.2.2",
     "@sentry/nextjs": "11.23.0",
