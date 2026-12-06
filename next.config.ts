@@ -8,6 +8,9 @@ const authToken = process.env.SENTRY_AUTH_TOKEN;
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Keep `next dev` and `next build` from writing extra files into the repo.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Baked into every bundle so client, server and edge report the same values.
   env: {
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.VERCEL_ENV ?? "development",
