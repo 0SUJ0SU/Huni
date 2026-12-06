@@ -20,6 +20,8 @@ export type Actor = {
   orgId: string;
   memberId: string;
   role: Role;
+  /** A demo user: never emailed, tagged in Sentry. */
+  isDemo: boolean;
   caretakerKosIds: readonly string[];
   tenantKosId: string | null;
   tenantRoomId: string | null;

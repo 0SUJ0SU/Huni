@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { createEmailTransport, type EmailTransport, type OutgoingEmail } from "./transport";
 
 export type Recipient = {
@@ -41,7 +42,10 @@ export async function sendEmail(to: Recipient, message: Omit<OutgoingEmail, "to"
   try {
     await transport.send({ ...message, to: to.email });
   } catch (error) {
-    throw new EmailSendError(error);
+    const failure = new EmailSendError(error);
+    // The recipient stays out of the event: beforeSend scrubs any address in the message.
+    Sentry.captureException(failure, { tags: { area: "email", transport: transport.kind } });
+    throw failure;
   }
   return { status: "sent" };
 }

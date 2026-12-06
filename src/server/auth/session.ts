@@ -9,6 +9,7 @@ import { type OrgTx, withOrg } from "../db/with-org";
 import type { Actor, ActorKos } from "../permissions/can";
 import { auth, ensureAuthReady } from "./better-auth";
 import { CHOOSE_PLACE_PATH, ROLE_HOME, SIGN_IN_PATH, START_PATH } from "./paths";
+import { tagSentryActor } from "../observability/sentry-tags";
 import { isRole, type Role } from "./roles";
 
 export type MemberLookup =
@@ -44,7 +45,8 @@ export async function lookupMember(headers: Headers): Promise<MemberLookup> {
 
   const role = row.role;
   const memberId = row.id;
-  const actor = await withOrg({ orgId, userId }, (tx) => loadActor(tx, { userId, orgId, memberId, role }));
+  const isDemo = (session.user as { isDemo?: boolean | null }).isDemo === true;
+  const actor = await withOrg({ orgId, userId }, (tx) => loadActor(tx, { userId, orgId, memberId, role, isDemo }));
   return { status: "member", actor };
 }
 
@@ -69,6 +71,7 @@ export const requireMember = cache(async (): Promise<Actor> => {
     case "choose-place":
       redirect(CHOOSE_PLACE_PATH);
     case "member":
+      tagSentryActor(result.actor);
       return result.actor;
   }
 });
@@ -121,7 +124,7 @@ function toKosMap(rows: KosRow[]): Record<string, ActorKos> {
 
 async function loadActor(
   tx: OrgTx,
-  base: { userId: string; orgId: string; memberId: string; role: Role },
+  base: { userId: string; orgId: string; memberId: string; role: Role; isDemo: boolean },
 ): Promise<Actor> {
   const empty = { caretakerKosIds: [], tenantKosId: null, tenantRoomId: null };
 

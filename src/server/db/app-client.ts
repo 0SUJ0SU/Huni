@@ -1,5 +1,6 @@
 import "server-only";
 import { Pool } from "@neondatabase/serverless";
+import * as Sentry from "@sentry/nextjs";
 import { drizzle, type NeonDatabase } from "drizzle-orm/neon-serverless";
 import { checkAppRole } from "./boot-guard";
 import { appDatabaseUrl } from "./env";
@@ -34,6 +35,8 @@ export function ensureSafeAppRole(): Promise<void> {
     () => undefined,
     (error: unknown) => {
       guard = undefined;
+      // The check that stops "policies silently do nothing" (spec section 4): always reported.
+      Sentry.captureException(error, { tags: { area: "boot-guard" }, level: "fatal" });
       throw error;
     },
   );
