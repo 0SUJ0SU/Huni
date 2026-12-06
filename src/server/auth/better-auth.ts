@@ -3,7 +3,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { APIError, betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins/organization";
-import { getAppDb } from "../db/app-client";
+import { ensureSafeAppRole, getAppDb } from "../db/app-client";
 import * as authSchema from "../db/schema/auth";
 import { sendEmail } from "../email/send";
 import { resetPasswordEmail, verifyEmail } from "../email/templates";
@@ -93,3 +93,12 @@ export const auth = betterAuth({
 });
 
 export type Auth = typeof auth;
+
+/**
+ * Better Auth connects as app_user through the app client, so the boot guard
+ * runs before its first query, as it does for withOrg(). Call before any
+ * auth.api call in request code; the route handler wraps it in.
+ */
+export function ensureAuthReady(): Promise<void> {
+  return ensureSafeAppRole();
+}

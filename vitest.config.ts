@@ -20,5 +20,6 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 60_000,
     setupFiles: ["tests/setup/safety.ts"],
+    globalSetup: ["tests/setup/warm-db.ts"],
   },
 });
