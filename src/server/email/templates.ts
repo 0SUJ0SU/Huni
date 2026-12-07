@@ -1,42 +1,53 @@
+import { createTranslator } from "next-intl";
+import type { Locale } from "@/i18n/config";
+import { messagesFor } from "@/i18n/messages";
+
 /**
- * Auth email content. Plain text with the link on its own line, so it works in
- * every client and tests can read the link.
- *
- * The English text lives here until the i18n setup (messages/en.json and
- * next-intl's server translator) exists; it moves into messages then.
+ * Auth email content, from the `email` messages. Plain text with the link on
+ * its own line, so it works in every client and tests can read the link.
  */
 export type AuthEmail = { subject: string; text: string };
 
-export function verifyEmail({ name, url }: { name: string; url: string }): AuthEmail {
-  return {
-    subject: "Confirm your email for Huni",
-    text: [
-      `Hi ${firstName(name)},`,
-      "",
-      "Open this link to confirm your email and finish creating your Huni account:",
-      "",
-      url,
-      "",
-      "If you didn't create an account, you can ignore this email.",
-    ].join("\n"),
-  };
-}
+type Options = { name: string; url: string; locale?: Locale };
 
-export function resetPasswordEmail({ name, url }: { name: string; url: string }): AuthEmail {
-  return {
-    subject: "Set a new password for Huni",
-    text: [
-      `Hi ${firstName(name)},`,
-      "",
-      "Open this link to set a new password:",
-      "",
-      url,
-      "",
-      "If you didn't ask for this, you can ignore this email. Your password stays the same.",
-    ].join("\n"),
-  };
+function translator(locale: Locale = "en") {
+  return createTranslator({ locale, messages: messagesFor(locale), namespace: "email" });
 }
 
 function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] || "there";
+  return name.trim().split(/\s+/)[0] ?? "";
+}
+
+function body(lines: string[]): string {
+  return lines.join("\n");
+}
+
+function greeting(t: ReturnType<typeof translator>, name: string): string {
+  const first = firstName(name);
+  return first ? t("greeting", { name: first }) : t("greetingNoName");
+}
+
+export function verifyEmail({ name, url, locale }: Options): AuthEmail {
+  const t = translator(locale);
+  return {
+    subject: t("verify.subject"),
+    text: body([greeting(t, name), "", t("verify.intro"), "", url, "", t("verify.ignore")]),
+  };
+}
+
+export function resetPasswordEmail({ name, url, locale }: Options): AuthEmail {
+  const t = translator(locale);
+  return {
+    subject: t("reset.subject"),
+    text: body([greeting(t, name), "", t("reset.intro"), "", url, "", t("reset.ignore")]),
+  };
+}
+
+/** Someone signed up with an email that already has an account: tell the owner, don't tell the visitor. */
+export function existingAccountEmail({ name, url, locale }: Options): AuthEmail {
+  const t = translator(locale);
+  return {
+    subject: t("existing.subject"),
+    text: body([greeting(t, name), "", t("existing.intro"), "", url, "", t("existing.ignore")]),
+  };
 }

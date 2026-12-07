@@ -5,6 +5,7 @@ import { cronRun } from "@/server/db/schema/admin";
 
 const capture = vi.hoisted(() => vi.fn());
 const cleanup = vi.hoisted(() => vi.fn());
+const prune = vi.hoisted(() => vi.fn());
 
 vi.mock("@sentry/nextjs", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@sentry/nextjs")>()),
@@ -14,6 +15,9 @@ vi.mock("@sentry/nextjs", async (importOriginal) => ({
 // too would race that file's tests (both delete every expired demo on the branch).
 vi.mock("@/server/demo/cleanup", () => ({ cleanUpExpiredDemos: cleanup }));
 cleanup.mockResolvedValue({ orgIds: ["org_a", "org_b"], deletedOrgs: 2, deletedUsers: 6, deletedLaunches: 1 });
+// Pruning is tested in server/auth/rate-limit.test.ts.
+vi.mock("@/server/auth/rate-limit", () => ({ pruneRateLimits: prune }));
+prune.mockResolvedValue(4);
 
 const { GET } = await import("./route");
 
@@ -59,7 +63,8 @@ describe("GET /api/cron/daily", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; runId: string; deletedOrgs: number };
     runIds.push(body.runId);
-    expect(body).toMatchObject({ ok: true, deletedOrgs: 2, deletedUsers: 6, deletedLaunches: 1 });
+    expect(body).toMatchObject({ ok: true, deletedOrgs: 2, deletedUsers: 6, deletedLaunches: 1, deletedRateLimits: 4 });
+    expect(prune).toHaveBeenCalledOnce();
     expect(body).not.toHaveProperty("orgIds");
     expect(await runRow(body.runId)).toMatchObject({
       job: "daily",

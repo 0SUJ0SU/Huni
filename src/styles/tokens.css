@@ -86,6 +86,12 @@
   --segment-track: var(--surface-sunken);
   --segment-thumb: var(--surface);
   --segment-thumb-shadow: var(--shadow-segment);
+
+  /* Behind a sheet: 40% ink (Motion, Sheets); the dark boards use 70% black. */
+  --scrim: rgba(17,19,21,0.4);
+
+  /* The white pill: surface in light; every dark board draws it in surface-sunken. */
+  --button-white: var(--surface);
 }
 
 [data-theme="dark"] {
@@ -132,4 +138,7 @@
   --segment-track: var(--surface);
   --segment-thumb: var(--surface-sunken);
   --segment-thumb-shadow: 0 1px 3px rgba(0,0,0,0.5);
+
+  --scrim: rgba(0,0,0,0.7);
+  --button-white: var(--surface-sunken);
 }

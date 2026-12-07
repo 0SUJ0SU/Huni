@@ -59,11 +59,7 @@ try {
   edit('isDemo not null', 'isDemo: boolean("is_demo").default(false),', 'isDemo: boolean("is_demo").default(false).notNull(),', {
     all: true,
   });
-  edit(
-    "import unique",
-    'import { pgTable, text, timestamp, boolean, index } from "drizzle-orm/pg-core";',
-    'import { pgTable, text, timestamp, boolean, index, unique } from "drizzle-orm/pg-core";',
-  );
+  edit("import unique", '\n} from "drizzle-orm/pg-core";', '\n  unique,\n} from "drizzle-orm/pg-core";');
   edit(
     "member (id, organization_id) unique",
     '    index("member_userId_idx").on(table.userId),\n',

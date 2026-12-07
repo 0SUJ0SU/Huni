@@ -1,8 +1,14 @@
 /**
- * Where requireMember() sends people. The pages arrive in session 2; the paths
- * live here so they change in one place.
+ * The app's fixed paths, in one place.
  */
 export const SIGN_IN_PATH = "/sign-in";
+/** The email and password form. */
+export const SIGN_IN_EMAIL_PATH = "/sign-in/email";
+export const SIGN_UP_PATH = "/sign-up";
+/** After sign-up and after asking for a reset link. */
+export const CHECK_EMAIL_PATH = "/check-email";
+/** Where the reset link lands, with ?token=. */
+export const NEW_PASSWORD_PATH = "/new-password";
 /** "No kos yet": the onboarding chooser for a user with no membership. */
 export const START_PATH = "/start";
 /** The org chooser: memberships, but no active org that is still valid. */

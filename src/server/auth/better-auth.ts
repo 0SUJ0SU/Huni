@@ -1,5 +1,5 @@
 import "server-only";
-import { getCurrentAdapter } from "@better-auth/core/context";
+import { getCurrentAdapter, tryGetCurrentAuthEndpointContext } from "@better-auth/core/context";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { APIError, betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
@@ -7,13 +7,18 @@ import { organization } from "better-auth/plugins/organization";
 import { ensureSafeAppRole, getAppDb } from "../db/app-client";
 import * as authSchema from "../db/schema/auth";
 import { sendEmail } from "../email/send";
-import { resetPasswordEmail, verifyEmail } from "../email/templates";
+import { existingAccountEmail, resetPasswordEmail, verifyEmail } from "../email/templates";
 import { pickActiveOrg } from "./active-org";
+import { MAX_PASSWORD, MIN_PASSWORD } from "./form-input";
+import { SIGN_IN_EMAIL_PATH } from "./paths";
 import { demoPlugin, demoSignInOnly, isDemoSignIn } from "./demo-plugin";
-import { organizationSchemaOptions, userAdditionalFields } from "./schema-options";
+import { organizationSchemaOptions, rateLimitSchemaOptions, userAdditionalFields } from "./schema-options";
 
 const baseURL = process.env.BETTER_AUTH_URL;
 const secureCookies = baseURL?.startsWith("https://") ?? process.env.NODE_ENV === "production";
+
+/** Whether "Continue with Google" is shown: only with both Google credentials set. */
+export const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
 const google =
   process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
@@ -63,6 +68,18 @@ async function rememberActiveOrg(session: { userId: string; activeOrganizationId
   if (user && user.lastOrgId !== orgId) await ctx.internalAdapter.updateUser(session.userId, { lastOrgId: orgId });
 }
 
+/**
+ * The site's origin for links in email. Direct auth.api calls (server actions)
+ * have no request, but Better Auth resolves the base URL from their headers
+ * for the endpoint context, so previews without BETTER_AUTH_URL still work.
+ */
+async function requestOrigin(request: Request | undefined): Promise<string> {
+  const endpoint = await tryGetCurrentAuthEndpointContext();
+  const base = endpoint?.context.baseURL || request?.url || baseURL;
+  if (!base) throw new Error("No origin for the email link");
+  return new URL(base).origin;
+}
+
 const oneOwnerOnly = () => APIError.from("FORBIDDEN", { code: "ONE_OWNER_PER_ORG", message: "An organization has exactly one owner" });
 
 export const auth = betterAuth({
@@ -75,13 +92,31 @@ export const auth = betterAuth({
 
   user: { additionalFields: userAdditionalFields },
 
+  // Counters in the database, shared by every serverless instance. Better Auth
+  // turns rate limiting on in production builds (Vercel, and Playwright's
+  // `pnpm start`); its default rules apply (3 sign-in or sign-up tries per 10 seconds per IP).
+  rateLimit: rateLimitSchemaOptions,
+
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
-    minPasswordLength: 8,
+    minPasswordLength: MIN_PASSWORD,
+    maxPasswordLength: MAX_PASSWORD,
     revokeSessionsOnPasswordReset: true,
     async sendResetPassword({ user, url }) {
       await sendEmail(user, resetPasswordEmail({ name: user.name, url }));
+    },
+    // A sign-up for an email that already has an account gets the same answer
+    // as a new one (requireEmailVerification), so the address's owner hears instead.
+    async onExistingUserSignUp({ user }, request) {
+      const origin = await requestOrigin(request);
+      await sendEmail(user, existingAccountEmail({ name: user.name, url: `${origin}${SIGN_IN_EMAIL_PATH}` }));
+    },
+    // The reset link proves the person reads this inbox, so an unconfirmed email counts as confirmed.
+    async onPasswordReset({ user }) {
+      if (user.emailVerified) return;
+      const ctx = await auth.$context;
+      await ctx.internalAdapter.updateUser(user.id, { emailVerified: true });
     },
   },
 

@@ -47,6 +47,19 @@
   --text-title-sub--line-height: 2.125rem;
   --text-title-sub--letter-spacing: -0.025em;
   --text-title-sub--font-weight: 700;
+  /* Sign-in boards: the wordmark (40/40, -0.03em), the tagline on the lime card (30/36) and sheet titles (24/30). */
+  --text-wordmark: 2.5rem;
+  --text-wordmark--line-height: 2.5rem;
+  --text-wordmark--letter-spacing: -0.03em;
+  --text-wordmark--font-weight: 700;
+  --text-tagline: 1.875rem;
+  --text-tagline--line-height: 2.25rem;
+  --text-tagline--letter-spacing: -0.025em;
+  --text-tagline--font-weight: 700;
+  --text-sheet: 1.5rem;
+  --text-sheet--line-height: 1.875rem;
+  --text-sheet--letter-spacing: -0.025em;
+  --text-sheet--font-weight: 700;
   --text-heading: 1.25rem;
   --text-heading--line-height: 1.625rem;
   --text-heading--letter-spacing: -0.025em;
@@ -106,6 +119,8 @@
   --color-tabbar-glass-edge: var(--tabbar-glass-edge);
   --color-segment-track: var(--segment-track);
   --color-segment-thumb: var(--segment-thumb);
+  --color-scrim: var(--scrim);
+  --color-button-white: var(--button-white);
 
   /* Motion eases come from src/motion/tokens.ts (MOTION_CSS). */
   --ease-snappy: var(--motion-snappy-ease);
@@ -120,6 +135,8 @@
   --spacing-tabbar: var(--tabbar-height);
   --spacing-icon: var(--icon);
   --spacing-trailing: var(--trailing-slot);
+  /* The phone-width column every screen sits in on a wider screen. */
+  --container-app: 430px;
 }
 
 /* Shadows change with the theme, so they're utilities over the tokens. */

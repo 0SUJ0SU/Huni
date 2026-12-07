@@ -48,6 +48,19 @@ export const MOTION = {
   badgeBump: 1.15,
 } as const;
 
+/**
+ * The intro (design system, Motion: Intro and sign in; the Intro board). The
+ * lime splash settles into the sign-in card with spring-gentle while the
+ * wordmark glides from the middle (at 1.8x) into the card's corner; then the
+ * tagline, "Try the demo", the note and the buttons rise 24px in turn with
+ * spring-snappy. Delays count from the start of the settle, in ms.
+ */
+export const INTRO = {
+  wordmarkScale: 1.8,
+  rise: 24,
+  riseDelays: [600, 900, 1080, 1260],
+} as const;
+
 /** A Motion transition for a spring token. */
 export function spring(token: SpringToken) {
   return { type: "spring", ...SPRINGS[token] } as const;

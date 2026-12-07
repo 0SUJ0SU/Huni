@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { Icon } from "./icon";
 
@@ -11,7 +11,9 @@ import { Icon } from "./icon";
  * optional icon, a title and at most one secondary line (each wraps to two
  * lines, then clamps), an optional right value, and a 16px trailing slot so
  * values line up across a card. A row with a `href` is a link with a chevron;
- * a row with an `action` (a row button) is not itself a link.
+ * a row with an `action` (a row button) is not itself a link. A row with
+ * `button` is itself a button (a demo role, "Send it again"); it gets a
+ * chevron only when it opens somewhere, and `aria-disabled` mutes its title.
  */
 export type ListRowProps = {
   title: ReactNode;
@@ -24,6 +26,10 @@ export type ListRowProps = {
   href?: string;
   /** A row button (Button variant="row"). Rows with an action have no chevron. */
   action?: ReactNode;
+  /** Makes the whole row a button. */
+  button?: Omit<ComponentProps<"button">, "className" | "children">;
+  /** Shows the chevron on a button row that opens another screen. */
+  chevron?: boolean;
   unread?: boolean;
   /** The secondary line is an error: danger-text, 500, announced politely. */
   error?: boolean;
@@ -32,13 +38,15 @@ export type ListRowProps = {
 
 const rowBase = "flex min-h-row w-full items-center gap-3 px-5 py-2.5 text-left text-ink not-first:border-t not-first:border-hairline";
 
-export function ListRow({ title, secondary, value, amount, icon, href, action, unread, error, className }: ListRowProps) {
+export function ListRow({ title, secondary, value, amount, icon, href, action, button, chevron, unread, error, className }: ListRowProps) {
   const t = useTranslations("common.a11y");
+  const muted = button?.["aria-disabled"] === true || button?.["aria-disabled"] === "true";
+  const showChevron = !action && (href !== undefined || chevron === true);
   const content = (
     <>
       {icon && <Icon icon={icon} className="flex-none" />}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cx("line-clamp-2 break-words", unread ? "font-semibold" : "font-medium")}>{title}</span>
+        <span className={cx("line-clamp-2 break-words", unread ? "font-semibold" : "font-medium", muted && "text-ink-muted")}>{title}</span>
         {secondary !== undefined && (
           <span
             className={cx("line-clamp-2 break-words text-secondary", error ? "font-medium text-danger-text" : "text-ink-muted")}
@@ -51,7 +59,7 @@ export function ListRow({ title, secondary, value, amount, icon, href, action, u
       {value !== undefined && <span className="flex-none text-right text-secondary whitespace-nowrap text-ink-muted">{value}</span>}
       {amount !== undefined && <span className="flex-none text-right text-body whitespace-nowrap text-ink">{amount}</span>}
       {action}
-      {!action && (href || unread) && (
+      {(showChevron || unread) && (
         <span className="flex w-trailing flex-none justify-center">
           {unread ? (
             <span role="img" aria-label={t("unread")} className="size-2 rounded-full bg-ink" />
@@ -62,6 +70,18 @@ export function ListRow({ title, secondary, value, amount, icon, href, action, u
       )}
     </>
   );
+
+  if (button && !action) {
+    return (
+      <button
+        type="button"
+        {...button}
+        className={cx(rowBase, "motion-press active:bg-hairline aria-disabled:cursor-default aria-disabled:active:transform-none aria-disabled:active:bg-transparent first:rounded-t-xl last:rounded-b-xl", className)}
+      >
+        {content}
+      </button>
+    );
+  }
 
   if (href && !action) {
     return (

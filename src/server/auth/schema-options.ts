@@ -28,3 +28,12 @@ export const organizationSchemaOptions = {
     },
   },
 } satisfies OrganizationOptions;
+
+/**
+ * Rate limit counters live in the database (Better Auth's rateLimit table), so
+ * every serverless instance shares them instead of each keeping its own in memory.
+ */
+export const rateLimitSchemaOptions = {
+  storage: "database",
+  modelName: "rateLimit",
+} satisfies NonNullable<BetterAuthOptions["rateLimit"]>;

@@ -17,5 +17,109 @@
     "choosePlace": {
       "kosAndMore": "{name} and {count, plural, one {# more} other {# more}}"
     }
+  },
+  "email": {
+    "greeting": "Hi {name},",
+    "greetingNoName": "Hi,",
+    "verify": {
+      "subject": "Confirm your email for Huni",
+      "intro": "Open this link to confirm your email and finish creating your Huni account:",
+      "ignore": "If you didn't create an account, you can ignore this email."
+    },
+    "reset": {
+      "subject": "Set a new password for Huni",
+      "intro": "Open this link to set a new password:",
+      "ignore": "If you didn't ask for this, you can ignore this email. Your password stays the same."
+    },
+    "existing": {
+      "subject": "You already have a Huni account",
+      "intro": "Someone tried to create a Huni account with this email, but you already have one. Sign in here:",
+      "ignore": "If that wasn't you, you can ignore this email. Nothing has changed."
+    }
+  },
+  "auth": {
+    "tagline": "Bills, notices and packages for your kos, in one place",
+    "demo": {
+      "tryTitle": "Try the demo",
+      "continueTitle": "Continue your demo",
+      "tenant": "As a tenant",
+      "tenantDetail": "Rani, room 7B",
+      "owner": "As an owner",
+      "ownerDetail": "Ibu Sari, 2 kos",
+      "caretaker": "As a caretaker",
+      "caretakerDetail": "Pak Joko",
+      "note": "No sign-up. Your demo is your own copy and clears after 24 hours.",
+      "startedAt": "You started this demo at {time}. Everything you changed is still there.",
+      "fresh": "Start a fresh demo",
+      "freshDetail": "Clears what you changed",
+      "ended": "Your last demo ended after 24 hours. Pick a role to start a fresh one.",
+      "confirmTitle": "Start a fresh demo?",
+      "confirmText": "Everything you changed in this demo is cleared, for all three roles. You can't undo this.",
+      "confirmYes": "Start fresh",
+      "confirmNo": "Keep my demo"
+    },
+    "fields": {
+      "name": "Your name",
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password",
+      "emailHint": "We'll send a link to confirm it",
+      "passwordRule": "At least 8 characters",
+      "ruleDone": ", done",
+      "ruleNotYet": ", not yet"
+    },
+    "errors": {
+      "nameRequired": "Enter your name.",
+      "emailRequired": "Enter your email.",
+      "emailInvalid": "Enter an email like name@example.com.",
+      "passwordRequired": "Enter your password.",
+      "passwordShort": "Use at least 8 characters.",
+      "passwordLong": "Use 128 characters or fewer.",
+      "wrongPassword": "That email and password don't match.",
+      "forgotNeedsEmail": "Enter your email, then tap Forgot password? again.",
+      "google": "Google sign-in didn't finish. Try again.",
+      "tooMany": "Too many tries. Wait a minute, then try again.",
+      "generic": "Something went wrong. Try again."
+    },
+    "signIn": {
+      "button": "Sign in",
+      "title": "Sign in",
+      "forgot": "Forgot password?",
+      "or": "or",
+      "google": "Continue with Google",
+      "newHere": "New to Huni?",
+      "createAccount": "Create an account",
+      "confirmed": "Your email is confirmed. Sign in to carry on."
+    },
+    "signUp": {
+      "title": "Create an account",
+      "button": "Create an account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "checkEmail": {
+      "title": "Check your email",
+      "sentAt": "Sent at {time}",
+      "verifyText": "Open the link to finish creating your account. It works for 1 hour. This page moves on by itself once you've confirmed.",
+      "resetText": "Open the link to set a new password. It works for 1 hour.",
+      "didntGet": "Didn't get it?",
+      "resend": "Send it again",
+      "availableIn": "Available in {time}",
+      "availableNow": "You can send it again now.",
+      "sentAgain": "Sent again.",
+      "differentEmail": "Use a different email",
+      "spam": "Check your spam folder too.",
+      "spamFrom": "Check your spam folder too. The email comes from {address}.",
+      "openGmail": "Open Gmail"
+    },
+    "newPassword": {
+      "title": "Set a new password",
+      "back": "Back to sign in",
+      "button": "Save and sign in",
+      "signedOutElsewhere": "You'll be signed out on your other devices.",
+      "expiredTitle": "This link has expired",
+      "expiredText": "Reset links work for 1 hour. Ask for a new one from sign in.",
+      "expiredAction": "Go to sign in"
+    }
   }
 }
