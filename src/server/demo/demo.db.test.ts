@@ -317,14 +317,16 @@ describe("rate limits", () => {
   it("allows 5 launches per IP in 10 minutes, then refuses and creates nothing", async () => {
     const ip = testIp();
     for (let i = 0; i < 5; i++) await launchReady({ role: "tenant", cookie: undefined, ip });
-    const before = await getAdminDb().select({ n: count() }).from(organization);
+    // Scoped to this IP: other test files create orgs on the same branch in parallel.
+    const launchesFrom = async () =>
+      (await getAdminDb().select({ n: count() }).from(demoLaunch).where(eq(demoLaunch.ipHash, hashIp(ip))))[0]!.n;
+    expect(await launchesFrom()).toBe(5);
 
     await expect(launch({ role: "tenant", cookie: undefined, ip })).resolves.toEqual({
       status: "rate-limited",
       clearCookie: false,
     });
-    const after = await getAdminDb().select({ n: count() }).from(organization);
-    expect(after[0]!.n).toBeLessThanOrEqual(before[0]!.n);
+    expect(await launchesFrom()).toBe(5);
 
     // Another IP is unaffected.
     await expect(launch({ role: "tenant", cookie: undefined, ip: testIp() })).resolves.toMatchObject({ status: "ready" });
