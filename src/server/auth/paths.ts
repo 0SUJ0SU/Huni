@@ -11,6 +11,10 @@ export const CHECK_EMAIL_PATH = "/check-email";
 export const NEW_PASSWORD_PATH = "/new-password";
 /** "No kos yet": the onboarding chooser for a user with no membership. */
 export const START_PATH = "/start";
+/** "Set up your kos": the owner's first kos. */
+export const SET_UP_KOS_PATH = "/start/kos";
+/** "I have a code from my kos" (Phase 1, behind FEATURE_JOIN). */
+export const JOIN_PATH = "/join";
 /** The org chooser: memberships, but no active org that is still valid. */
 export const CHOOSE_PLACE_PATH = "/choose-place";
 

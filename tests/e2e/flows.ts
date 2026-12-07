@@ -1,0 +1,44 @@
+import { expect, type Page } from "@playwright/test";
+import { firstLink, latestMailTo } from "../../src/server/email/mail-log";
+
+/** Shared steps for the e2e specs, with the mail log standing in for the inbox. */
+export const PASSWORD = "correct horse battery";
+
+export const uniqueEmail = (label: string) => `e2e-${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+
+export async function mailLink(to: string, since: Date, subject: RegExp): Promise<string> {
+  let link: string | undefined;
+  await expect
+    .poll(async () => {
+      const mail = await latestMailTo(to, { since });
+      link = mail && subject.test(mail.subject) ? firstLink(mail) : undefined;
+      return link;
+    })
+    .toBeTruthy();
+  return link!;
+}
+
+export async function signUp(page: Page, email: string) {
+  await page.goto("/sign-up");
+  await page.getByLabel("Your name").fill("Sari Wulandari");
+  await page.getByLabel("Email").fill(`  ${email.toUpperCase()} `);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await expect(page).toHaveURL(/\/check-email$/);
+}
+
+/** Signs up, opens the confirmation link, and ends on "No kos yet". */
+export async function confirmedUser(page: Page, label: string): Promise<string> {
+  const email = uniqueEmail(label);
+  const since = new Date();
+  await signUp(page, email);
+  await page.goto(await mailLink(email, since, /Confirm your email/));
+  await expect(page).toHaveURL(/\/start$/);
+  return email;
+}
+
+/** Better Auth rate-limits sign-up and sign-in per IP; call in beforeEach so each test gets its own. */
+export async function ownIp(page: Page) {
+  const octet = () => Math.floor(Math.random() * 254) + 1;
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${octet()}.${octet()}.${octet()}` });
+}

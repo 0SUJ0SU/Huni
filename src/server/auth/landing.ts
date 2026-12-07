@@ -3,10 +3,10 @@ import { cookies, headers } from "next/headers";
 import { DEMO_LIFETIME_MS } from "../demo/clone";
 import { DEMO_COOKIE, readDemoCookie } from "../demo/cookie";
 import { demoOrgStatus } from "../demo/launch";
-import { CHOOSE_PLACE_PATH, DEMO_ENDED_PATH, ROLE_HOME, SIGN_IN_PATH, START_PATH } from "./paths";
-import { lookupMember, type MemberLookup } from "./session";
+import { CHOOSE_PLACE_PATH, DEMO_ENDED_PATH, SIGN_IN_PATH, START_PATH } from "./paths";
+import { lookupMember, type MemberLookup, memberHome } from "./session";
 
-/** Where a person in this state belongs: their role's home, onboarding, the chooser, "Demo ended" or sign-in. */
+/** Where a person in this state belongs: their role's home (or "Set up your kos" to finish setup), onboarding, the chooser, "Demo ended" or sign-in. */
 export function landingPath(result: MemberLookup): string {
   switch (result.status) {
     case "signed-out":
@@ -18,7 +18,7 @@ export function landingPath(result: MemberLookup): string {
     case "demo-ended":
       return DEMO_ENDED_PATH;
     case "member":
-      return ROLE_HOME[result.actor.role];
+      return memberHome(result.actor);
   }
 }
 

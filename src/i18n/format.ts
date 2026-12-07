@@ -9,8 +9,9 @@ import { INTL_LOCALE, type Locale } from "./config";
 /** Whole rupiah. Stored as bigint in number mode, so values stay safe integers. */
 export type Rupiah = number & { readonly __brand: "Rupiah" };
 
-/** The kos time zones (WIB, WITA, WIT). */
-export type KosTimeZone = "Asia/Jakarta" | "Asia/Makassar" | "Asia/Jayapura";
+/** The three Indonesian time zones a kos can be in: WIB, WITA, WIT. */
+export const KOS_TIME_ZONES = ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"] as const;
+export type KosTimeZone = (typeof KOS_TIME_ZONES)[number];
 
 function assertWholeRupiah(amount: number): void {
   if (!Number.isSafeInteger(amount)) throw new RangeError(`Rupiah amounts are whole numbers, got ${amount}`);

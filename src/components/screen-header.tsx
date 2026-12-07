@@ -7,13 +7,14 @@ import { IconLink } from "./icon-button";
  * Page headers, one h1 per screen, no subtitles (design system, ScreenHeader):
  * - home: the date above the greeting, Inbox and the avatar on the right
  * - tab: the place name alone ("Bills")
- * - sub: a round back button, 8px, then the title (28/34) on one line
+ * - sub: a round back button, 8px, then the title (28/34) on one line; with
+ *   no back link (finishing setup) the title stands alone, inset 4px
  * `below` holds what sits under the title row (the Inbox segmented control).
  */
 type HeaderProps =
   | { variant: "home"; title: string; date: string; actions?: ReactNode; below?: ReactNode; className?: string }
   | { variant: "tab"; title: string; actions?: ReactNode; below?: ReactNode; className?: string }
-  | { variant: "sub"; title: string; backHref: string; backLabel: string; below?: ReactNode; className?: string };
+  | { variant: "sub"; title: string; backHref?: string; backLabel?: string; below?: ReactNode; className?: string };
 
 export function ScreenHeader(props: HeaderProps) {
   const { title, below, className } = props;
@@ -21,8 +22,8 @@ export function ScreenHeader(props: HeaderProps) {
   if (props.variant === "sub") {
     row = (
       <div className="flex items-center gap-2">
-        <IconLink href={props.backHref} label={props.backLabel} icon={ArrowLeft} />
-        <h1 className="min-w-0 truncate font-display text-title-sub text-ink">{title}</h1>
+        {props.backHref !== undefined && props.backLabel !== undefined && <IconLink href={props.backHref} label={props.backLabel} icon={ArrowLeft} />}
+        <h1 className={cx("min-w-0 truncate font-display text-title-sub text-ink", props.backHref === undefined && "px-1")}>{title}</h1>
       </div>
     );
   } else {

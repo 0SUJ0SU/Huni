@@ -52,6 +52,11 @@
   --text-wordmark--line-height: 2.5rem;
   --text-wordmark--letter-spacing: -0.03em;
   --text-wordmark--font-weight: 700;
+  /* The small wordmark on onboarding screens (OnbNoKos, OnbChoosePlace). */
+  --text-wordmark-sm: 1.375rem;
+  --text-wordmark-sm--line-height: 1.75rem;
+  --text-wordmark-sm--letter-spacing: -0.025em;
+  --text-wordmark-sm--font-weight: 700;
   --text-tagline: 1.875rem;
   --text-tagline--line-height: 2.25rem;
   --text-tagline--letter-spacing: -0.025em;

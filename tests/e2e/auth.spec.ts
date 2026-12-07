@@ -1,42 +1,15 @@
-import { expect, type Page, test } from "@playwright/test";
-import { firstLink, latestMailTo } from "../../src/server/email/mail-log";
+import { expect, test } from "@playwright/test";
+import { mailLink, ownIp, PASSWORD, signUp, uniqueEmail } from "./flows";
+import { latestMailTo } from "../../src/server/email/mail-log";
 
 /**
  * The public auth screens (spec section 10): sign up, check your email,
  * sign in, forgot password and set a new password, with the mail log
  * standing in for the inbox.
  */
-const PASSWORD = "correct horse battery";
-const uniqueEmail = (label: string) => `e2e-${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
-
-async function mailLink(to: string, since: Date, subject: RegExp): Promise<string> {
-  let link: string | undefined;
-  await expect
-    .poll(async () => {
-      const mail = await latestMailTo(to, { since });
-      link = mail && subject.test(mail.subject) ? firstLink(mail) : undefined;
-      return link;
-    })
-    .toBeTruthy();
-  return link!;
-}
-
-async function signUp(page: Page, email: string) {
-  await page.goto("/sign-up");
-  await page.getByLabel("Your name").fill("Sari Wulandari");
-  await page.getByLabel("Email").fill(`  ${email.toUpperCase()} `);
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Create an account" }).click();
-  await expect(page).toHaveURL(/\/check-email$/);
-}
-
 test.use({ reducedMotion: "reduce" });
 
-// Better Auth rate-limits sign-up and sign-in per IP; each test gets its own.
-test.beforeEach(async ({ page }) => {
-  const octet = () => Math.floor(Math.random() * 254) + 1;
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${octet()}.${octet()}.${octet()}` });
-});
+test.beforeEach(({ page }) => ownIp(page));
 
 test("sign up, confirm by the emailed link, land in onboarding", async ({ page }) => {
   const email = uniqueEmail("signup");

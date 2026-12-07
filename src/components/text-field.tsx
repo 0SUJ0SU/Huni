@@ -82,3 +82,53 @@ export function TextField({ label, hint, error, extra, id, className, type = "te
     </div>
   );
 }
+
+/**
+ * A multi-line text field (the kos address): the same label, hint and error
+ * wiring as TextField, with a 96px box whose text starts at the top.
+ */
+export type TextAreaFieldProps = Omit<ComponentProps<"textarea">, "className" | "children" | "id"> & {
+  label: string;
+  hint?: ReactNode;
+  error?: ReactNode;
+  id?: string;
+  className?: string;
+};
+
+export function TextAreaField({ label, hint, error, id, className, rows = 3, ...textarea }: TextAreaFieldProps) {
+  const generated = useId();
+  const fieldId = id ?? generated;
+  const hintId = `${fieldId}-hint`;
+  const errorId = `${fieldId}-error`;
+  const describedBy = [hint !== undefined && hintId, error !== undefined && errorId].filter(Boolean).join(" ");
+
+  return (
+    <div className={cx("flex flex-col gap-2", className)}>
+      <label htmlFor={fieldId} className="px-1 text-secondary font-medium text-ink-muted">
+        {label}
+      </label>
+      <textarea
+        id={fieldId}
+        rows={rows}
+        aria-invalid={error !== undefined || undefined}
+        aria-describedby={describedBy || undefined}
+        className={cx(
+          "block min-h-24 w-full resize-none rounded-md bg-surface px-4 py-3.5 text-body text-ink shadow-[inset_0_0_0_1px_var(--control-line)] outline-offset-2 field-sizing-content placeholder:text-ink-muted",
+          error !== undefined && "shadow-[inset_0_0_0_2px_var(--danger-text)]",
+        )}
+        {...textarea}
+      />
+      {hint !== undefined && (
+        <p id={hintId} className="px-1 text-secondary text-ink-muted">
+          {hint}
+        </p>
+      )}
+      {error !== undefined && (
+        <p id={errorId} className="flex items-start gap-2 px-1 text-secondary font-medium text-danger-text">
+          <Icon icon={CircleAlert} className="mt-0.5 flex-none" size={16} />
+          <span>{error}</span>
+        </p>
+      )}
+    </div>
+  );
+}

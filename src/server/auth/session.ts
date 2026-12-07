@@ -10,7 +10,7 @@ import type { Actor, ActorKos } from "../permissions/can";
 import { auth, ensureAuthReady } from "./better-auth";
 import { demoCookieFromHeaders, readDemoCookie } from "../demo/cookie";
 import { demoOrgStatus } from "../demo/launch";
-import { CHOOSE_PLACE_PATH, DEMO_ENDED_PATH, ROLE_HOME, SIGN_IN_PATH, START_PATH } from "./paths";
+import { CHOOSE_PLACE_PATH, DEMO_ENDED_PATH, ROLE_HOME, SET_UP_KOS_PATH, SIGN_IN_PATH, START_PATH } from "./paths";
 import { tagSentryActor } from "../observability/sentry-tags";
 import { isRole, type Role } from "./roles";
 
@@ -74,9 +74,22 @@ async function chooserFor(headers: Headers, userId: string): Promise<MemberLooku
 }
 
 /**
+ * An owner whose org has no kos at all: setup stopped between the org and its
+ * first kos. They finish it on "Set up your kos" instead of opening owner Home.
+ */
+export function needsFirstKos(actor: Actor): boolean {
+  return actor.role === "owner" && Object.keys(actor.kos).length === 0;
+}
+
+/** Where a member lands: their role's home, or "Set up your kos" to finish setup. */
+export function memberHome(actor: Actor): string {
+  return needsFirstKos(actor) ? SET_UP_KOS_PATH : ROLE_HOME[actor.role];
+}
+
+/**
  * The actor for this request, or a redirect: signed out → sign-in; no
  * membership → "No kos yet"; memberships but no valid active org → the org
- * chooser. Cached for the request, so the layout and the page share one lookup.
+ * chooser; an owner with no kos → "Set up your kos". Cached for the request, so the layout and the page share one lookup.
  */
 export const requireMember = cache(async (): Promise<Actor> => {
   const result = await lookupMember(await requestHeaders());
@@ -90,6 +103,7 @@ export const requireMember = cache(async (): Promise<Actor> => {
     case "demo-ended":
       redirect(DEMO_ENDED_PATH);
     case "member":
+      if (needsFirstKos(result.actor)) redirect(SET_UP_KOS_PATH);
       tagSentryActor(result.actor);
       return result.actor;
   }
@@ -112,7 +126,8 @@ export type SwitchResult = { ok: true; home: string; actor: Actor } | { ok: fals
 /**
  * Makes `orgId` the session's active org (Account's org switch and the org
  * chooser). Better Auth refuses an org the user doesn't belong to; the session
- * update hook stores it as `last_org_id`. Returns the role's home to open.
+ * update hook stores it as `last_org_id`. Returns the page to open: the
+ * role's home, or "Set up your kos" for an owner whose org has no kos yet.
  * Callers in a server action redirect to `home`.
  *
  * Membership is checked first: Better Auth clears the active org when asked to
@@ -134,7 +149,7 @@ export async function switchOrg(headers: Headers, orgId: string): Promise<Switch
   const result = await lookupMember(headers);
   if (result.status === "signed-out") return { ok: false, reason: "signed-out" };
   if (result.status !== "member" || result.actor.orgId !== orgId) return { ok: false, reason: "not-a-member" };
-  return { ok: true, home: ROLE_HOME[result.actor.role], actor: result.actor };
+  return { ok: true, home: memberHome(result.actor), actor: result.actor };
 }
 
 const kosColumns = {

@@ -1,13 +1,11 @@
-import { Key, User, Wrench } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/card";
 import { ListRow } from "@/components/list-row";
+import { ROLE_ICONS } from "@/components/role-icons";
 import { Section } from "@/components/section";
 
 export const DEMO_ROLES = ["tenant", "owner", "caretaker"] as const;
 export type DemoRoleRow = (typeof DEMO_ROLES)[number];
-
-const icons = { tenant: User, owner: Key, caretaker: Wrench };
 
 /**
  * "Try the demo" (or "Continue your demo"): one row per role, each a submit
@@ -22,7 +20,7 @@ export function DemoRows({ heading, action, riseStep }: { heading: "tryTitle" | 
           {DEMO_ROLES.map((role) => (
             <ListRow
               key={role}
-              icon={icons[role]}
+              icon={ROLE_ICONS[role]}
               title={t(role)}
               secondary={t(`${role}Detail`)}
               chevron

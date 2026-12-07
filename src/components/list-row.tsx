@@ -33,20 +33,22 @@ export type ListRowProps = {
   unread?: boolean;
   /** The secondary line is an error: danger-text, 500, announced politely. */
   error?: boolean;
+  /** A destructive row (Sign out): icon and title in danger-text. */
+  danger?: boolean;
   className?: string;
 };
 
 const rowBase = "flex min-h-row w-full items-center gap-3 px-5 py-2.5 text-left text-ink not-first:border-t not-first:border-hairline";
 
-export function ListRow({ title, secondary, value, amount, icon, href, action, button, chevron, unread, error, className }: ListRowProps) {
+export function ListRow({ title, secondary, value, amount, icon, href, action, button, chevron, unread, error, danger, className }: ListRowProps) {
   const t = useTranslations("common.a11y");
   const muted = button?.["aria-disabled"] === true || button?.["aria-disabled"] === "true";
   const showChevron = !action && (href !== undefined || chevron === true);
   const content = (
     <>
-      {icon && <Icon icon={icon} className="flex-none" />}
+      {icon && <Icon icon={icon} className={cx("flex-none", danger && "text-danger-text")} />}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cx("line-clamp-2 break-words", unread ? "font-semibold" : "font-medium", muted && "text-ink-muted")}>{title}</span>
+        <span className={cx("line-clamp-2 break-words", unread ? "font-semibold" : "font-medium", muted && "text-ink-muted", danger && "text-danger-text")}>{title}</span>
         {secondary !== undefined && (
           <span
             className={cx("line-clamp-2 break-words text-secondary", error ? "font-medium text-danger-text" : "text-ink-muted")}

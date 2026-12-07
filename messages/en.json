@@ -14,8 +14,51 @@
     }
   },
   "onboarding": {
+    "start": {
+      "welcome": "Welcome, {name}",
+      "welcomeNoName": "Welcome",
+      "how": "How do you use Huni?",
+      "own": "I own a kos",
+      "ownDetail": "Set it up, then invite tenants",
+      "code": "I have a code from my kos",
+      "codeDetail": "Tenants and caretakers start here",
+      "account": "Account"
+    },
+    "signOut": "Sign out",
+    "setUp": {
+      "title": "Set up your kos",
+      "name": "Kos name",
+      "address": "Address",
+      "timeZone": "Time zone",
+      "zones": {
+        "Asia/Jakarta": "WIB",
+        "Asia/Makassar": "WITA",
+        "Asia/Jayapura": "WIT"
+      },
+      "zoneCities": {
+        "Asia/Jakarta": "Jakarta, Medan, Pontianak",
+        "Asia/Makassar": "Denpasar, Makassar, Balikpapan",
+        "Asia/Jayapura": "Ambon, Jayapura"
+      },
+      "hint": "Picked from the address. Due dates and late fees follow it.",
+      "create": "Create kos",
+      "errors": {
+        "nameRequired": "Enter the kos name",
+        "nameLong": "Use 60 characters or fewer",
+        "addressLong": "Use 200 characters or fewer",
+        "timeZone": "Choose a time zone",
+        "generic": "Couldn't create the kos. Try again."
+      }
+    },
     "choosePlace": {
-      "kosAndMore": "{name} and {count, plural, one {# more} other {# more}}"
+      "title": "Choose a place",
+      "heading": "Your places",
+      "owner": "Owner",
+      "caretaker": "Caretaker",
+      "tenant": "Tenant",
+      "tenantRoom": "Tenant, room {room}",
+      "kosAndMore": "{name} and {count, plural, one {# more} other {# more}}",
+      "hint": "Last used first. You can switch any time from your account."
     }
   },
   "email": {
