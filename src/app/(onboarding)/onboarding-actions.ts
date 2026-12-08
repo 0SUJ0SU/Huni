@@ -5,8 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { KOS_TIME_ZONES, type KosTimeZone } from "@/i18n/format";
 import type { Messages } from "@/i18n/messages";
-import { callAuth } from "@/server/auth/call-auth";
-import { ROLE_HOME, SIGN_IN_PATH } from "@/server/auth/paths";
+import { ROLE_HOME } from "@/server/auth/paths";
 import { lookupMember, switchOrg } from "@/server/auth/session";
 import { landingPath } from "@/server/auth/landing";
 import { text } from "@/server/auth/form-input";
@@ -19,12 +18,6 @@ export type SetUpState = {
   errors?: Partial<Record<"name" | "address" | "timeZone" | "form", SetUpErrorKey>>;
   values?: { name: string; address: string; timeZone: string };
 };
-
-/** Signs out through Better Auth's endpoint. The browser's demo cookie stays, so sign-in can still offer "Continue your demo". */
-export async function signOut(): Promise<never> {
-  await callAuth("/sign-out", {});
-  redirect(SIGN_IN_PATH);
-}
 
 /**
  * "Create kos" (spec section 10, Set up your kos). For someone with no

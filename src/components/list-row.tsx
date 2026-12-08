@@ -23,6 +23,8 @@ export type ListRowProps = {
   /** Body style, for money. Never wraps. */
   amount?: ReactNode;
   icon?: LucideIcon;
+  /** A custom leading mark in place of the icon (a step number), up to 28px. */
+  leading?: ReactNode;
   href?: string;
   /** A row button (Button variant="row"). Rows with an action have no chevron. */
   action?: ReactNode;
@@ -40,13 +42,14 @@ export type ListRowProps = {
 
 const rowBase = "flex min-h-row w-full items-center gap-3 px-5 py-2.5 text-left text-ink not-first:border-t not-first:border-hairline";
 
-export function ListRow({ title, secondary, value, amount, icon, href, action, button, chevron, unread, error, danger, className }: ListRowProps) {
+export function ListRow({ title, secondary, value, amount, icon, leading, href, action, button, chevron, unread, error, danger, className }: ListRowProps) {
   const t = useTranslations("common.a11y");
   const muted = button?.["aria-disabled"] === true || button?.["aria-disabled"] === "true";
   const showChevron = !action && (href !== undefined || chevron === true);
   const content = (
     <>
       {icon && <Icon icon={icon} className={cx("flex-none", danger && "text-danger-text")} />}
+      {!icon && leading}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className={cx("line-clamp-2 break-words", unread ? "font-semibold" : "font-medium", muted && "text-ink-muted", danger && "text-danger-text")}>{title}</span>
         {secondary !== undefined && (

@@ -4,6 +4,8 @@
  */
 export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 128;
+/** A person's name, as Account edits it. */
+export const NAME_MAX = 60;
 
 export type FieldError = "required" | "invalid" | "short" | "long";
 

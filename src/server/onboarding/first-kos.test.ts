@@ -104,7 +104,7 @@ describe("createFirstKos", () => {
   });
 
   it("only owners with no kos and people with no membership may use set up", async () => {
-    const base = { userId: "u", orgId: "o", memberId: "m", isDemo: false, caretakerKosIds: [], tenantKosId: null, tenantRoomId: null };
+    const base = { userId: "u", orgId: "o", memberId: "m", isDemo: false, caretakerKosIds: [], tenantKosId: null, tenantRoomId: null, ownerName: null };
     expect(setUpStage({ status: "signed-out" })).toBeNull();
     expect(setUpStage({ status: "choose-place", userId: "u" })).toBeNull();
     expect(setUpStage({ status: "member", actor: { ...base, role: "tenant", kos: {} } })).toBeNull();

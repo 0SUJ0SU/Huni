@@ -39,7 +39,7 @@ export function TabBar({
     <nav
       aria-label={label}
       className={cx(
-        floating && "fixed inset-x-4 bottom-6 z-20",
+        floating && "fixed inset-x-4 bottom-6 z-20 mx-auto max-w-[calc(var(--container-app)-2rem)]",
         "grid h-tabbar grid-cols-4 items-center rounded-full border border-tabbar-glass-edge p-[3px] shadow-tabbar",
         "bg-tabbar-glass backdrop-blur-[16px] backdrop-saturate-[1.6]",
         "supports-[not(backdrop-filter:blur(1px))]:bg-surface",

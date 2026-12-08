@@ -44,7 +44,7 @@ for (const { theme, lang } of panels) {
     test("text fields use 16px text so iOS doesn't zoom", async ({ page }) => {
       const sizes = await page
         .getByTestId(`panel-${theme}-${lang}`)
-        .locator("input:not([type=radio])")
+        .locator("input:not([type=radio]), textarea")
         .evaluateAll((inputs) => inputs.map((i) => getComputedStyle(i).fontSize));
       expect(sizes.length).toBeGreaterThan(0);
       for (const size of sizes) expect(size).toBe("16px");
@@ -65,9 +65,23 @@ for (const { theme, lang } of panels) {
 
     test("the theme choice is a radio group", async ({ page }) => {
       const panel = page.getByTestId(`panel-${theme}-${lang}`);
-      const radios = panel.getByRole("radio");
+      const radios = panel.getByRole("group", { name: lang === "en" ? "Theme" : "Tema" }).getByRole("radio");
       await expect(radios).toHaveCount(3);
       await radios.nth(2).check({ force: true });
+      await expect(radios.nth(2)).toBeChecked();
+    });
+
+    test("the time zone rows are a radio group with 68px rows, the hint linked, and arrow keys", async ({ page }) => {
+      const group = page.getByTestId(`panel-${theme}-${lang}`).getByRole("group", { name: lang === "en" ? "Time zone" : "Zona waktu" });
+      await expect(group).toHaveAccessibleDescription(lang === "en" ? /Picked from the address/ : /Dipilih dari alamat/);
+      const radios = group.getByRole("radio");
+      await expect(radios).toHaveCount(3);
+      await expect(radios.nth(1)).toBeChecked();
+      for (const height of await group.locator("label").evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().height))) {
+        expect(height).toBeGreaterThanOrEqual(68);
+      }
+      await radios.nth(1).focus();
+      await page.keyboard.press("ArrowDown");
       await expect(radios.nth(2)).toBeChecked();
     });
   });

@@ -26,6 +26,8 @@ export type Actor = {
   tenantKosId: string | null;
   tenantRoomId: string | null;
   kos: Readonly<Record<string, ActorKos>>;
+  /** The org owner's display name, for "Only Ibu Sari can change this". Null if it can't be read. */
+  ownerName: string | null;
 };
 
 const readActions: readonly Action[] = READ_ACTIONS;

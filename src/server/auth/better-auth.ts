@@ -12,6 +12,7 @@ import { pickActiveOrg } from "./active-org";
 import { MAX_PASSWORD, MIN_PASSWORD } from "./form-input";
 import { SIGN_IN_EMAIL_PATH } from "./paths";
 import { demoPlugin, demoSignInOnly, isDemoSignIn } from "./demo-plugin";
+import { memberPrivacyPlugin } from "./member-privacy";
 import { organizationSchemaOptions, rateLimitSchemaOptions, userAdditionalFields } from "./schema-options";
 
 const baseURL = process.env.BETTER_AUTH_URL;
@@ -179,6 +180,7 @@ export const auth = betterAuth({
       },
     }),
     demoPlugin(),
+    memberPrivacyPlugin(),
     nextCookies(),
   ],
 });

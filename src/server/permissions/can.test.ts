@@ -78,6 +78,7 @@ function actorFor(role: Role, column: Column, togglesOn: boolean): Actor {
     caretakerKosIds: role === "caretaker" ? [KOS.own, KOS.archived] : [],
     tenantKosId: role === "tenant" ? home : null,
     tenantRoomId: role === "tenant" ? ROOM.ownRoom : null,
+    ownerName: "Ibu Sari",
     kos: {
       [KOS.own]: kosRow(false, togglesOn),
       [KOS.unassigned]: kosRow(false, togglesOn),

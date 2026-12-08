@@ -164,5 +164,149 @@
       "expiredText": "Reset links work for 1 hour. Ask for a new one from sign in.",
       "expiredAction": "Go to sign in"
     }
+  },
+  "shell": {
+    "tabsLabel": "Main",
+    "tabs": {
+      "home": "Home",
+      "bills": "Bills",
+      "board": "Board",
+      "kos": "Kos",
+      "money": "Money",
+      "rooms": "Rooms",
+      "today": "Today",
+      "requests": "Requests"
+    },
+    "greeting": "Hi, {name}",
+    "greetingNoName": "Hi",
+    "inbox": "Inbox",
+    "account": "Account",
+    "switcher": {
+      "label": "Kos",
+      "all": "All kos"
+    },
+    "tenantHome": {
+      "room": "Your room",
+      "roomTitle": "Room {room}"
+    },
+    "firstDay": {
+      "title": "Get set up",
+      "done": "Done",
+      "step": "Step {n}",
+      "kos": "Add your kos",
+      "rooms": "Add rooms",
+      "roomsDetail": "One or many at once",
+      "billing": "Set up billing",
+      "billingDetail": "Rent, due date, late fees",
+      "tenants": "Invite tenants",
+      "tenantsDetail": "A code or QR per room",
+      "caretaker": "Add a caretaker",
+      "caretakerDetail": "Optional"
+    },
+    "rooms": {
+      "status": {
+        "vacant": "Vacant",
+        "occupied": "Occupied",
+        "reserved": "Reserved",
+        "maintenance": "Under repair"
+      },
+      "ungrouped": "Rooms"
+    },
+    "empty": {
+      "tenantBills": {
+        "title": "No bills yet",
+        "text": "Your monthly bill shows up here, with what's included and when it's due."
+      },
+      "tenantBoard": {
+        "title": "No posts yet",
+        "text": "News, events and votes from your kos show up here."
+      },
+      "tenantKos": {
+        "title": "No kos info yet",
+        "text": "Wi-Fi, house rules and who to call show up here."
+      },
+      "ownerMoney": {
+        "title": "No bills yet",
+        "text": "Rent collected, late payments and deposits show up here once rooms have tenants."
+      },
+      "ownerBoard": {
+        "title": "No posts yet",
+        "text": "Posts, events and votes you share with tenants show up here."
+      },
+      "ownerRooms": {
+        "title": "No rooms in {kos}",
+        "text": "Rooms you add show up here, grouped by floor."
+      },
+      "careToday": {
+        "title": "All done for today",
+        "text": "New requests, parcels and check-ins will show up here."
+      },
+      "careRequests": {
+        "title": "No open requests",
+        "text": "When a tenant reports something, it lands here and on Today."
+      },
+      "careBoard": {
+        "title": "No posts yet",
+        "text": "Posts and events for your kos show up here."
+      },
+      "careRooms": {
+        "title": "No rooms in {kos}",
+        "text": "Rooms the owner adds show up here, grouped by floor."
+      },
+      "careNoKos": {
+        "title": "No kos yet",
+        "text": "{owner} hasn't given you a kos yet. It shows up here once they do.",
+        "textNoName": "The owner hasn't given you a kos yet. It shows up here once they do."
+      }
+    },
+    "inboxPage": {
+      "title": "Inbox",
+      "segments": "Inbox",
+      "todo": "To do",
+      "updates": "Updates",
+      "todoEmpty": {
+        "title": "You're all caught up",
+        "tenant": "Bills, packages and votes that need you will show up here.",
+        "owner": "Payments, requests and move-outs that need you will show up here.",
+        "caretaker": "New requests, parcels and check-ins that need you will show up here."
+      },
+      "updatesEmpty": {
+        "title": "No updates yet",
+        "text": "Posts, receipts and changes to your kos show up here."
+      }
+    },
+    "accountPage": {
+      "title": "Account",
+      "profile": "Profile",
+      "name": "Name",
+      "email": "Email",
+      "settings": "Settings",
+      "theme": "Theme",
+      "themes": {
+        "light": "Light",
+        "dark": "Dark",
+        "system": "Match phone"
+      },
+      "place": "Place",
+      "switchPlace": "Switch place",
+      "switchPlaceDetail": "{count, plural, one {# place} other {# places}}",
+      "roleLabel": {
+        "owner": "Owner",
+        "caretaker": "Caretaker",
+        "tenant": "Tenant"
+      },
+      "editName": "Change your name",
+      "save": "Save",
+      "cancel": "Cancel",
+      "nameRequired": "Enter your name",
+      "nameLong": "Use 60 characters or fewer",
+      "saveFailed": "Couldn't save. Try again.",
+      "demo": "Demo",
+      "seeAs": "See this demo as",
+      "fresh": "Start a fresh demo",
+      "freshDetail": "A new copy, with the data as it started",
+      "signOut": "Sign out",
+      "current": "Current"
+    }
   }
 }

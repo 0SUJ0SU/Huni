@@ -14,9 +14,9 @@ import { Section } from "@/components/section";
 import { SegmentedNav } from "@/components/segmented-control";
 import { Loading, SkeletonRows, SkeletonTiles } from "@/components/skeleton";
 import { TabBar } from "@/components/tab-bar";
-import { TextField } from "@/components/text-field";
+import { TextAreaField, TextField } from "@/components/text-field";
 import { BIG_AMOUNT, KOS_NAME, NEG_AMOUNT, SAMPLES_EN, SAMPLES_ID, type Samples, TENANT } from "./samples";
-import { ThemeChoiceDemo } from "./theme-choice";
+import { RadioRowsDemo, ThemeChoiceDemo } from "./theme-choice";
 
 /**
  * Every base component in light and dark, with English and Indonesian-length
@@ -97,7 +97,10 @@ function Panel({ theme, lang }: { theme: "light" | "dark"; lang: Lang }) {
         <Card className="flex flex-col gap-4 p-5">
           <TextField id={`${id}-email`} label={S.email} type="email" autoComplete="email" hint={S.emailHint} />
           <TextField id={`${id}-password`} label={S.password} type="password" autoComplete="new-password" error={S.passwordError} />
+          <TextAreaField id={`${id}-address`} label={S.address} defaultValue={S.addressValue} />
         </Card>
+
+        <RadioRowsDemo name={`${id}-zone`} s={S} />
 
         <div className="flex flex-col items-stretch gap-3">
           <Button block>{S.main}</Button>

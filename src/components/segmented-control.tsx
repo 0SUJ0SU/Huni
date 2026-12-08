@@ -12,7 +12,7 @@ import { m, spring } from "@/motion/react";
  */
 const track = "flex gap-1 rounded-full bg-segment-track p-1";
 const item =
-  "relative flex h-target min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-secondary font-medium whitespace-nowrap text-ink-2";
+  "relative flex h-target min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-1.5 text-secondary font-medium whitespace-nowrap text-ink-2";
 const selectedText = "text-ink";
 
 function Thumb({ group }: { group: string }) {

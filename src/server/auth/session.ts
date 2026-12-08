@@ -1,6 +1,6 @@
 import "server-only";
 import { APIError } from "better-auth";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -51,7 +51,10 @@ export async function lookupMember(headers: Headers): Promise<MemberLookup> {
   const memberId = row.id;
   const isDemo = (session.user as { isDemo?: boolean | null }).isDemo === true;
   if (isDemo && (await demoOrgStatus(orgId)) !== "live") return { status: "demo-ended" };
-  const actor = await withOrg({ orgId, userId }, (tx) => loadActor(tx, { userId, orgId, memberId, role, isDemo }));
+  const actor = await withOrg({ orgId, userId }, async (tx) => {
+    const ownerName = await orgOwnerName(tx);
+    return loadActor(tx, { userId, orgId, memberId, role, isDemo, ownerName });
+  });
   return { status: "member", actor };
 }
 
@@ -168,9 +171,18 @@ function toKosMap(rows: KosRow[]): Record<string, ActorKos> {
   return map;
 }
 
+/**
+ * The org owner's display name, through the app_org_owner_name() function
+ * (migration 0004): only the name, only for the org and member withOrg() set.
+ */
+export async function orgOwnerName(tx: OrgTx): Promise<string | null> {
+  const { rows } = await tx.execute<{ name: string | null }>(sql`select app_org_owner_name() as name`);
+  return rows[0]?.name ?? null;
+}
+
 async function loadActor(
   tx: OrgTx,
-  base: { userId: string; orgId: string; memberId: string; role: Role; isDemo: boolean },
+  base: { userId: string; orgId: string; memberId: string; role: Role; isDemo: boolean; ownerName: string | null },
 ): Promise<Actor> {
   const empty = { caretakerKosIds: [], tenantKosId: null, tenantRoomId: null };
 

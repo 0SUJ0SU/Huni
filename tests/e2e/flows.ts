@@ -42,3 +42,14 @@ export async function ownIp(page: Page) {
   const octet = () => Math.floor(Math.random() * 254) + 1;
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${octet()}.${octet()}.${octet()}` });
 }
+
+/** Signs up, sets up "Kos Melati 12" and ends on owner Home. */
+export async function ownerWithKos(page: Page, label: string): Promise<string> {
+  const email = await confirmedUser(page, label);
+  await page.goto("/start/kos");
+  await page.getByLabel("Kos name").fill("Kos Melati 12");
+  await page.getByLabel("Address").fill("Jl. Melati No. 12, Tebet, Jakarta Selatan");
+  await page.getByRole("button", { name: "Create kos" }).click();
+  await expect(page).toHaveURL(/\/owner$/);
+  return email;
+}

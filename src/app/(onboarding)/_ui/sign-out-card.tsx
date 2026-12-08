@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Card } from "@/components/card";
 import { ListRow } from "@/components/list-row";
-import { signOut } from "../onboarding-actions";
+import { signOut } from "../../session-actions";
 
 /**
  * A card ending in the "Sign out" danger row. The card is the form, so the

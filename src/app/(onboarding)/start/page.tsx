@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/card";
 import { ListRow } from "@/components/list-row";
 import { Section } from "@/components/section";
+import { firstName } from "@/lib/first-name";
 import { flags } from "@/lib/flags";
 import { currentSession } from "@/server/auth/current-session";
 import { landingPath } from "@/server/auth/landing";
@@ -23,13 +24,13 @@ export default async function StartPage() {
   const session = await currentSession();
   if (!session) redirect("/");
   const t = await getTranslations("onboarding");
-  const firstName = session.user.name.trim().split(/\s+/)[0];
+  const name = firstName(session.user.name);
 
   return (
     <div className="flex min-h-dvh flex-col gap-7 px-4 pt-14 pb-10">
       <SmallWordmark />
       <h1 className="px-1 font-display text-title break-words text-ink">
-        {firstName ? t("start.welcome", { name: firstName }) : t("start.welcomeNoName")}
+        {name ? t("start.welcome", { name }) : t("start.welcomeNoName")}
       </h1>
       <Section title={t("start.how")}>
         <Card>
