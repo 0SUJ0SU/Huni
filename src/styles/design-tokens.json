@@ -1,0 +1,513 @@
+{
+  "name": "Huni",
+  "version": 1,
+  "color": {
+    "themes": [
+      {
+        "id": "light",
+        "name": "Light"
+      },
+      {
+        "id": "dark",
+        "name": "Dark"
+      }
+    ],
+    "tokens": [
+      {
+        "name": "bg",
+        "value": {
+          "light": "#F3F4F6",
+          "dark": "#0B0C0D"
+        },
+        "usage": "Page background. Light is a clean, slightly cool neutral; dark is near-black, never tinted green."
+      },
+      {
+        "name": "surface",
+        "value": {
+          "light": "#FFFFFF",
+          "dark": "#17181A"
+        },
+        "usage": "Cards, list groups, tiles, inputs."
+      },
+      {
+        "name": "surface-sunken",
+        "value": {
+          "light": "#E9EBEE",
+          "dark": "#2A2C2F"
+        },
+        "usage": "Segmented control track, photo placeholders, meter track."
+      },
+      {
+        "name": "surface-inset",
+        "value": {
+          "light": "#F3F4F6",
+          "dark": "#1E1F22"
+        },
+        "usage": "Boxes inside a card (receipt meta, form hint)."
+      },
+      {
+        "name": "ink",
+        "value": {
+          "light": "#111315",
+          "dark": "#F2F3F5"
+        },
+        "usage": "Primary text and icons on bg and surface. Neutral near-black."
+      },
+      {
+        "name": "ink-2",
+        "value": {
+          "light": "#3D4146",
+          "dark": "#C7CAD0"
+        },
+        "usage": "Body paragraphs, inactive tab labels."
+      },
+      {
+        "name": "ink-muted",
+        "value": {
+          "light": "#5E6268",
+          "dark": "#9A9EA5"
+        },
+        "usage": "Secondary line, section labels, right-column values. 5.6:1 on bg, 6.1:1 on surface."
+      },
+      {
+        "name": "ink-faint",
+        "value": {
+          "light": "#8B8F95",
+          "dark": "#6E7279"
+        },
+        "usage": "Chevrons and decorative marks only, never text. 3.2:1."
+      },
+      {
+        "name": "hairline",
+        "value": {
+          "light": "rgba(17,19,21,0.08)",
+          "dark": "rgba(255,255,255,0.08)"
+        },
+        "usage": "Row dividers, card edges."
+      },
+      {
+        "name": "control-line",
+        "value": {
+          "light": "rgba(17,19,21,0.14)",
+          "dark": "rgba(255,255,255,0.16)"
+        },
+        "usage": "Outline of white pill buttons, inputs, chips."
+      },
+      {
+        "name": "action",
+        "value": {
+          "light": "#111315",
+          "dark": "#F2F3F5"
+        },
+        "usage": "Main action fill: the black pill (Pay now, Book, Done) and the active tab. In dark mode it flips to an off-white pill."
+      },
+      {
+        "name": "on-action",
+        "value": {
+          "light": "#FFFFFF",
+          "dark": "#111315"
+        },
+        "usage": "Text and icons on action."
+      },
+      {
+        "name": "lime",
+        "value": {
+          "light": "#9FE870",
+          "dark": "#9FE870"
+        },
+        "usage": "The bold brand block: the bill card on Home and the Paid sheet. A background only, never a button, never text on white."
+      },
+      {
+        "name": "on-lime",
+        "value": {
+          "light": "#163300",
+          "dark": "#163300"
+        },
+        "usage": "Text and icons on lime. 9.5:1."
+      },
+      {
+        "name": "lime-ink",
+        "value": {
+          "light": "#0E2000",
+          "dark": "#0E2000"
+        },
+        "usage": "Big numbers on lime (the bill amount). 13:1."
+      },
+      {
+        "name": "lime-soft",
+        "value": {
+          "light": "#E2F6D5",
+          "dark": "#23361A"
+        },
+        "usage": "Rare quiet highlight. Not for buttons."
+      },
+      {
+        "name": "on-lime-soft",
+        "value": {
+          "light": "#163300",
+          "dark": "#C8F0AE"
+        },
+        "usage": "Text on lime-soft. 12:1 light, 10:1 dark."
+      },
+      {
+        "name": "hero",
+        "value": {
+          "light": "#111315",
+          "dark": "#1C1E20"
+        },
+        "usage": "Dark blocks: the wifi card on Kos, the avatar. Neutral, never tinted."
+      },
+      {
+        "name": "on-hero",
+        "value": {
+          "light": "#FFFFFF",
+          "dark": "#F2F3F5"
+        },
+        "usage": "Main text on hero."
+      },
+      {
+        "name": "on-hero-muted",
+        "value": {
+          "light": "#A9ADB3",
+          "dark": "#A9ADB3"
+        },
+        "usage": "Secondary text on hero. 8:1."
+      },
+      {
+        "name": "chart-fill",
+        "value": {
+          "light": "rgba(159,232,112,0.28)",
+          "dark": "rgba(159,232,112,0.18)"
+        },
+        "usage": "Area under the current-month line."
+      },
+      {
+        "name": "warn-bg",
+        "value": {
+          "light": "#FFC23D",
+          "dark": "#FFC23D"
+        },
+        "usage": "Bold amber fill for warnings (electricity over the limit). Same weight as lime, same in both themes. A background only."
+      },
+      {
+        "name": "warn-ink",
+        "value": {
+          "light": "#3A2600",
+          "dark": "#3A2600"
+        },
+        "usage": "Text and icon on warn-bg. 9:1."
+      },
+      {
+        "name": "warn-text",
+        "value": {
+          "light": "#8A5600",
+          "dark": "#F0B860"
+        },
+        "usage": "Inline warning text on surface, e.g. Paid late. 6.2:1."
+      },
+      {
+        "name": "warn-mark",
+        "value": {
+          "light": "#B26B00",
+          "dark": "#F0B860"
+        },
+        "usage": "Chart marks over the limit. Graphic only, 3:1+."
+      },
+      {
+        "name": "danger-bg",
+        "value": {
+          "light": "#FF6B57",
+          "dark": "#FF6B57"
+        },
+        "usage": "Bold coral fill: the Emergency button and urgent banners. Same in both themes. A background only."
+      },
+      {
+        "name": "danger-ink",
+        "value": {
+          "light": "#2A0602",
+          "dark": "#2A0602"
+        },
+        "usage": "Text and icon on danger-bg. 6.7:1."
+      },
+      {
+        "name": "danger-text",
+        "value": {
+          "light": "#9B2C1F",
+          "dark": "#FF8A7A"
+        },
+        "usage": "Red text on surface, e.g. Sign out, Overdue. 5.5:1+."
+      },
+      {
+        "name": "focus",
+        "value": {
+          "light": "#111315",
+          "dark": "#F2F3F5"
+        },
+        "usage": "2px focus ring, 2px offset. White on dark blocks."
+      }
+    ]
+  },
+  "type": {
+    "fonts": [],
+    "families": {
+      "display": "\"Bricolage Grotesque\", system-ui, sans-serif",
+      "text": "\"Instrument Sans\", system-ui, sans-serif"
+    },
+    "groups": [
+      {
+        "name": "Display",
+        "family": "display",
+        "styles": [
+          {
+            "name": "amount-xl",
+            "fontSize": "44px",
+            "lineHeight": "48px",
+            "fontWeight": 700,
+            "letterSpacing": "-0.025em",
+            "sample": "Rp1.818.000",
+            "usage": "The bill amount on the lime block, in lime-ink. Tabular numbers."
+          },
+          {
+            "name": "value-l",
+            "fontSize": "34px",
+            "lineHeight": "40px",
+            "fontWeight": 700,
+            "letterSpacing": "-0.025em",
+            "sample": "22 kWh",
+            "usage": "Tile values, amounts on Bills and Deposit."
+          },
+          {
+            "name": "title",
+            "fontSize": "32px",
+            "lineHeight": "38px",
+            "fontWeight": 700,
+            "letterSpacing": "-0.025em",
+            "sample": "Hi, Rani",
+            "usage": "Page title, one per screen, no subtitle. Home greets by name; every other screen names the place (Bills, Kos)."
+          },
+          {
+            "name": "heading",
+            "fontSize": "20px",
+            "lineHeight": "26px",
+            "fontWeight": 700,
+            "letterSpacing": "-0.025em",
+            "sample": "Water off Wednesday, 09:00–12:00",
+            "usage": "Card headings: posts, polls, a request."
+          }
+        ]
+      },
+      {
+        "name": "Text",
+        "family": "text",
+        "styles": [
+          {
+            "name": "body",
+            "fontSize": "16px",
+            "lineHeight": "22px",
+            "fontWeight": 400,
+            "sample": "Water is dripping from the AC onto the bed.",
+            "usage": "Default text, paragraphs."
+          },
+          {
+            "name": "row-title",
+            "fontSize": "16px",
+            "lineHeight": "22px",
+            "fontWeight": 500,
+            "sample": "Collect 2 packages",
+            "usage": "First line of a list row. Unread: 600."
+          },
+          {
+            "name": "secondary",
+            "fontSize": "14px",
+            "lineHeight": "20px",
+            "fontWeight": 400,
+            "sample": "Shopee and JNE",
+            "usage": "Second line of a row, right-column values, captions. One fact only."
+          },
+          {
+            "name": "section",
+            "fontSize": "18px",
+            "lineHeight": "24px",
+            "fontWeight": 600,
+            "sample": "Today at the kos",
+            "usage": "Section heading above a card, in ink. 12px above its card."
+          },
+          {
+            "name": "tile-label",
+            "fontSize": "14px",
+            "lineHeight": "20px",
+            "fontWeight": 500,
+            "sample": "Electricity left",
+            "usage": "Label at the top of a tile, in ink-muted."
+          },
+          {
+            "name": "button",
+            "fontSize": "15px",
+            "lineHeight": "20px",
+            "fontWeight": 600,
+            "sample": "Pay now",
+            "usage": "Every button label, main or in a row. One size only."
+          },
+          {
+            "name": "meta",
+            "fontSize": "13px",
+            "lineHeight": "18px",
+            "fontWeight": 400,
+            "sample": "at this pace",
+            "usage": "Inside tiles and callouts, chart legends."
+          },
+          {
+            "name": "caption",
+            "fontSize": "12px",
+            "lineHeight": "16px",
+            "fontWeight": 500,
+            "sample": "Home",
+            "usage": "Tab labels, chart axis, badges. Never smaller."
+          }
+        ]
+      }
+    ]
+  },
+  "spacing": {
+    "tokens": [
+      {
+        "name": "space-1",
+        "value": "4px",
+        "usage": "Title to secondary line; tab pill inset."
+      },
+      {
+        "name": "space-2",
+        "value": "8px",
+        "usage": "Between tiles; button gaps."
+      },
+      {
+        "name": "space-3",
+        "value": "12px",
+        "usage": "Section heading to its card; icon to text in a row."
+      },
+      {
+        "name": "space-4",
+        "value": "16px",
+        "usage": "Page side margin; tile padding; inside callouts."
+      },
+      {
+        "name": "space-5",
+        "value": "20px",
+        "usage": "Card padding; row horizontal padding."
+      },
+      {
+        "name": "space-6",
+        "value": "24px",
+        "usage": "Bottom inset of floating bars; gaps between form fields."
+      },
+      {
+        "name": "space-7",
+        "value": "28px",
+        "usage": "Between sections on a screen."
+      },
+      {
+        "name": "space-14",
+        "value": "56px",
+        "usage": "Top inset of every screen (status bar area)."
+      },
+      {
+        "name": "space-32",
+        "value": "128px",
+        "usage": "Bottom inset when the tab bar is shown; 120 with a sticky button, 40 with neither."
+      }
+    ]
+  },
+  "radius": {
+    "tokens": [
+      {
+        "name": "radius-sm",
+        "value": "12px",
+        "usage": "Surfaces inside a card: callouts, receipt meta, segment items, photos in a timeline."
+      },
+      {
+        "name": "radius-md",
+        "value": "14px",
+        "usage": "Inputs and small inner controls that are not buttons."
+      },
+      {
+        "name": "radius-lg",
+        "value": "16px",
+        "usage": "Search field, poll options."
+      },
+      {
+        "name": "radius-xl",
+        "value": "20px",
+        "usage": "Cards, list groups, tiles."
+      },
+      {
+        "name": "radius-2xl",
+        "value": "28px",
+        "usage": "The lime bill block."
+      },
+      {
+        "name": "radius-full",
+        "value": "999px",
+        "usage": "Every button (pill), chips, segmented control, tab bar and its active pill, round icon buttons."
+      }
+    ]
+  },
+  "shadow": {
+    "tokens": [
+      {
+        "name": "shadow-card",
+        "value": {
+          "light": "0 1px 2px rgba(16,24,40,0.05), 0 8px 24px rgba(16,24,40,0.05)",
+          "dark": "none"
+        },
+        "usage": "Cards on bg. Dark mode uses surface steps instead."
+      },
+      {
+        "name": "shadow-float",
+        "value": {
+          "light": "0 0 0 0.5px rgba(23,35,28,0.10), 0 8px 24px rgba(16,24,40,0.10)",
+          "dark": "0 0 0 0.5px rgba(255,255,255,0.10), 0 8px 24px rgba(0,0,0,0.5)"
+        },
+        "usage": "Tab bar and sticky bottom buttons."
+      },
+      {
+        "name": "shadow-segment",
+        "value": "0 1px 3px rgba(16,24,40,0.12)",
+        "usage": "Selected item in a segmented control."
+      }
+    ]
+  },
+  "size": {
+    "tokens": [
+      {
+        "name": "target-min",
+        "value": "44px",
+        "usage": "Smallest tap target anywhere."
+      },
+      {
+        "name": "row-min",
+        "value": "68px",
+        "usage": "List row minimum height: a 48px button plus 10px above and below, so rows with and without buttons match."
+      },
+      {
+        "name": "button",
+        "value": "48px",
+        "usage": "Every button, main or in a row: one height, full pill, 15px 600 label. Row buttons are at least 88px wide."
+      },
+      {
+        "name": "tabbar-height",
+        "value": "64px",
+        "usage": "Floating tab bar; its pill is 56."
+      },
+      {
+        "name": "icon",
+        "value": "20px",
+        "usage": "All icons, stroke 1.75. Chevrons 16."
+      },
+      {
+        "name": "trailing-slot",
+        "value": "16px",
+        "usage": "Width of the last element in a row (chevron or unread dot, centred), so values to its left line up."
+      }
+    ]
+  }
+}

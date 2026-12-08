@@ -1,0 +1,61 @@
+{
+  "name": "huni",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "build:vercel": "pnpm db:migrate && next build",
+    "db:setup-role": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/db/migrate/setup-role.ts",
+    "db:migrate": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/db/migrate/run.ts",
+    "demo:measure": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/demo/measure.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check",
+    "auth:generate": "node scripts/generate-auth-schema.mjs",
+    "email:send-test": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/email/send-test.ts"
+  },
+  "dependencies": {
+    "@better-auth/core": "1.7.29",
+    "@better-auth/drizzle-adapter": "1.7.29",
+    "@neondatabase/serverless": "1.2.2",
+    "@sentry/nextjs": "11.23.0",
+    "better-auth": "1.7.29",
+    "drizzle-orm": "0.45.4",
+    "lucide-react": "1.75.0",
+    "motion": "14.14.0",
+    "next": "16.5.0",
+    "next-intl": "4.16.3",
+    "nodemailer": "10.6.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "auth": "1.7.29",
+    "drizzle-kit": "0.31.11",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.0",
+    "eslint-plugin-react": "7.37.5",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,335 @@
+{
+  "common": {
+    "brand": {
+      "wordmark": "huni"
+    },
+    "button": {
+      "tryAgain": "Try again",
+      "back": "Back"
+    },
+    "a11y": {
+      "unread": "Unread",
+      "loading": "Loading",
+      "showPassword": "Show password"
+    },
+    "offline": {
+      "savedAt": "You're offline. Saved at {time}",
+      "noTime": "You're offline"
+    },
+    "error": {
+      "title": "Something went wrong",
+      "text": "This page didn't load. Try again, and if it keeps happening, come back in a few minutes."
+    },
+    "notFound": {
+      "title": "This page doesn't exist",
+      "text": "The link may be old or mistyped.",
+      "home": "Go home"
+    }
+  },
+  "onboarding": {
+    "start": {
+      "welcome": "Welcome, {name}",
+      "welcomeNoName": "Welcome",
+      "how": "How do you use Huni?",
+      "own": "I own a kos",
+      "ownDetail": "Set it up, then invite tenants",
+      "code": "I have a code from my kos",
+      "codeDetail": "Tenants and caretakers start here",
+      "account": "Account"
+    },
+    "signOut": "Sign out",
+    "setUp": {
+      "title": "Set up your kos",
+      "name": "Kos name",
+      "address": "Address",
+      "timeZone": "Time zone",
+      "zones": {
+        "Asia/Jakarta": "WIB",
+        "Asia/Makassar": "WITA",
+        "Asia/Jayapura": "WIT"
+      },
+      "zoneCities": {
+        "Asia/Jakarta": "Jakarta, Medan, Pontianak",
+        "Asia/Makassar": "Denpasar, Makassar, Balikpapan",
+        "Asia/Jayapura": "Ambon, Jayapura"
+      },
+      "hint": "Picked from the address. Due dates and late fees follow it.",
+      "create": "Create kos",
+      "errors": {
+        "nameRequired": "Enter the kos name",
+        "nameLong": "Use 60 characters or fewer",
+        "addressLong": "Use 200 characters or fewer",
+        "timeZone": "Choose a time zone",
+        "generic": "Couldn't create the kos. Try again."
+      }
+    },
+    "choosePlace": {
+      "title": "Choose a place",
+      "heading": "Your places",
+      "owner": "Owner",
+      "caretaker": "Caretaker",
+      "tenant": "Tenant",
+      "tenantRoom": "Tenant, room {room}",
+      "kosAndMore": "{name} and {count, plural, one {# more} other {# more}}",
+      "hint": "Last used first. You can switch any time from your account."
+    }
+  },
+  "email": {
+    "greeting": "Hi {name},",
+    "greetingNoName": "Hi,",
+    "verify": {
+      "subject": "Confirm your email for Huni",
+      "intro": "Open this link to confirm your email and finish creating your Huni account:",
+      "ignore": "If you didn't create an account, you can ignore this email."
+    },
+    "reset": {
+      "subject": "Set a new password for Huni",
+      "intro": "Open this link to set a new password:",
+      "ignore": "If you didn't ask for this, you can ignore this email. Your password stays the same."
+    },
+    "existing": {
+      "subject": "You already have a Huni account",
+      "intro": "Someone tried to create a Huni account with this email, but you already have one. Sign in here:",
+      "ignore": "If that wasn't you, you can ignore this email. Nothing has changed."
+    }
+  },
+  "auth": {
+    "tagline": "Bills, notices and packages for your kos, in one place",
+    "demo": {
+      "tryTitle": "Try the demo",
+      "continueTitle": "Continue your demo",
+      "tenant": "As a tenant",
+      "tenantDetail": "Rani, room 7B",
+      "owner": "As an owner",
+      "ownerDetail": "Ibu Sari, 2 kos",
+      "caretaker": "As a caretaker",
+      "caretakerDetail": "Pak Joko",
+      "note": "No sign-up. Your demo is your own copy and clears after 24 hours.",
+      "startedAt": "You started this demo at {time}. Everything you changed is still there.",
+      "fresh": "Start a fresh demo",
+      "freshDetail": "Clears what you changed",
+      "ended": "Your last demo ended after 24 hours. Pick a role to start a fresh one.",
+      "confirmTitle": "Start a fresh demo?",
+      "confirmText": "Everything you changed in this demo is cleared, for all three roles. You can't undo this.",
+      "confirmYes": "Start fresh",
+      "confirmNo": "Keep my demo",
+      "errors": {
+        "title": "Couldn't open the demo",
+        "rateLimited": "Too many demos from this connection. Try again in 10 minutes.",
+        "demoCap": "Lots of people are trying Huni right now. Try again in a few minutes.",
+        "generic": "Something went wrong. Try again."
+      }
+    },
+    "fields": {
+      "name": "Your name",
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password",
+      "emailHint": "We'll send a link to confirm it",
+      "passwordRule": "At least 8 characters",
+      "ruleDone": ", done",
+      "ruleNotYet": ", not yet"
+    },
+    "errors": {
+      "nameRequired": "Enter your name.",
+      "emailRequired": "Enter your email.",
+      "emailInvalid": "Enter an email like name@example.com.",
+      "passwordRequired": "Enter your password.",
+      "passwordShort": "Use at least 8 characters.",
+      "passwordLong": "Use 128 characters or fewer.",
+      "wrongPassword": "That email and password don't match.",
+      "forgotNeedsEmail": "Enter your email, then tap Forgot password? again.",
+      "google": "Google sign-in didn't finish. Try again.",
+      "tooMany": "Too many tries. Wait a minute, then try again.",
+      "generic": "Something went wrong. Try again."
+    },
+    "signIn": {
+      "button": "Sign in",
+      "title": "Sign in",
+      "forgot": "Forgot password?",
+      "or": "or",
+      "google": "Continue with Google",
+      "newHere": "New to Huni?",
+      "createAccount": "Create an account",
+      "confirmed": "Your email is confirmed. Sign in to carry on."
+    },
+    "signUp": {
+      "title": "Create an account",
+      "button": "Create an account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "checkEmail": {
+      "title": "Check your email",
+      "sentAt": "Sent at {time}",
+      "verifyText": "Open the link to finish creating your account. It works for 1 hour. This page moves on by itself once you've confirmed.",
+      "resetText": "Open the link to set a new password. It works for 1 hour.",
+      "didntGet": "Didn't get it?",
+      "resend": "Send it again",
+      "availableIn": "Available in {time}",
+      "availableNow": "You can send it again now.",
+      "sentAgain": "Sent again.",
+      "differentEmail": "Use a different email",
+      "spam": "Check your spam folder too.",
+      "spamFrom": "Check your spam folder too. The email comes from {address}.",
+      "openGmail": "Open Gmail"
+    },
+    "newPassword": {
+      "title": "Set a new password",
+      "back": "Back to sign in",
+      "button": "Save and sign in",
+      "signedOutElsewhere": "You'll be signed out on your other devices.",
+      "expiredTitle": "This link has expired",
+      "expiredText": "Reset links work for 1 hour. Ask for a new one from sign in.",
+      "expiredAction": "Go to sign in"
+    }
+  },
+  "shell": {
+    "tabsLabel": "Main",
+    "tabs": {
+      "home": "Home",
+      "bills": "Bills",
+      "board": "Board",
+      "kos": "Kos",
+      "money": "Money",
+      "rooms": "Rooms",
+      "today": "Today",
+      "requests": "Requests"
+    },
+    "greeting": "Hi, {name}",
+    "greetingNoName": "Hi",
+    "inbox": "Inbox",
+    "account": "Account",
+    "switcher": {
+      "label": "Kos",
+      "all": "All kos"
+    },
+    "tenantHome": {
+      "room": "Your room",
+      "roomTitle": "Room {room}"
+    },
+    "firstDay": {
+      "title": "Get set up",
+      "done": "Done",
+      "step": "Step {n}",
+      "kos": "Add your kos",
+      "rooms": "Add rooms",
+      "roomsDetail": "One or many at once",
+      "billing": "Set up billing",
+      "billingDetail": "Rent, due date, late fees",
+      "tenants": "Invite tenants",
+      "tenantsDetail": "A code or QR per room",
+      "caretaker": "Add a caretaker",
+      "caretakerDetail": "Optional"
+    },
+    "rooms": {
+      "status": {
+        "vacant": "Vacant",
+        "occupied": "Occupied",
+        "reserved": "Reserved",
+        "maintenance": "Under repair"
+      },
+      "ungrouped": "Rooms"
+    },
+    "empty": {
+      "tenantBills": {
+        "title": "No bills yet",
+        "text": "Your monthly bill shows up here, with what's included and when it's due."
+      },
+      "tenantBoard": {
+        "title": "No posts yet",
+        "text": "News, events and votes from your kos show up here."
+      },
+      "tenantKos": {
+        "title": "No kos info yet",
+        "text": "Wi-Fi, house rules and who to call show up here."
+      },
+      "ownerMoney": {
+        "title": "No bills yet",
+        "text": "Rent collected, late payments and deposits show up here once rooms have tenants."
+      },
+      "ownerBoard": {
+        "title": "No posts yet",
+        "text": "Posts, events and votes you share with tenants show up here."
+      },
+      "ownerRooms": {
+        "title": "No rooms in {kos}",
+        "text": "Rooms you add show up here, grouped by floor."
+      },
+      "careToday": {
+        "title": "All done for today",
+        "text": "New requests, parcels and check-ins will show up here."
+      },
+      "careRequests": {
+        "title": "No open requests",
+        "text": "When a tenant reports something, it lands here and on Today."
+      },
+      "careBoard": {
+        "title": "No posts yet",
+        "text": "Posts and events for your kos show up here."
+      },
+      "careRooms": {
+        "title": "No rooms in {kos}",
+        "text": "Rooms the owner adds show up here, grouped by floor."
+      },
+      "careNoKos": {
+        "title": "No kos yet",
+        "text": "{owner} hasn't given you a kos yet. It shows up here once they do.",
+        "textNoName": "The owner hasn't given you a kos yet. It shows up here once they do."
+      }
+    },
+    "inboxPage": {
+      "title": "Inbox",
+      "segments": "Inbox",
+      "todo": "To do",
+      "updates": "Updates",
+      "todoEmpty": {
+        "title": "You're all caught up",
+        "tenant": "Bills, packages and votes that need you will show up here.",
+        "owner": "Payments, requests and move-outs that need you will show up here.",
+        "caretaker": "New requests, parcels and check-ins that need you will show up here."
+      },
+      "updatesEmpty": {
+        "title": "No updates yet",
+        "text": "Posts, receipts and changes to your kos show up here."
+      }
+    },
+    "accountPage": {
+      "title": "Account",
+      "profile": "Profile",
+      "name": "Name",
+      "email": "Email",
+      "settings": "Settings",
+      "theme": "Theme",
+      "themes": {
+        "light": "Light",
+        "dark": "Dark",
+        "system": "Match phone"
+      },
+      "place": "Place",
+      "switchPlace": "Switch place",
+      "switchPlaceDetail": "{count, plural, one {# place} other {# places}}",
+      "roleLabel": {
+        "owner": "Owner",
+        "caretaker": "Caretaker",
+        "tenant": "Tenant"
+      },
+      "editName": "Change your name",
+      "save": "Save",
+      "cancel": "Cancel",
+      "nameRequired": "Enter your name",
+      "nameLong": "Use 60 characters or fewer",
+      "saveFailed": "Couldn't save. Try again.",
+      "demo": "Demo",
+      "seeAs": "See this demo as",
+      "fresh": "Start a fresh demo",
+      "freshDetail": "A new copy, with the data as it started",
+      "signOut": "Sign out",
+      "current": "Current"
+    },
+    "notAllowed": {
+      "title": "Only {owner} can change this",
+      "titleNoName": "Only the owner can change this"
+    }
+  }
+}

@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+      CI_BRANCH: ci/${{ github.run_id }}
+      # Tests call Better Auth's API without a request, so links need a base URL.
+      BETTER_AUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v7
+
+      # A fresh secret per run: it only signs sessions on the throwaway ci/<run-id> branch.
+      - name: Generate Better Auth secret
+        run: |
+          secret=$(openssl rand -base64 32)
+          echo "::add-mask::$secret"
+          echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Check migrations and generated schema
+        run: |
+          pnpm db:check
+          pnpm auth:generate
+          pnpm db:generate
+          if [ -n "$(git status --porcelain -- drizzle src/server/db/schema)" ]; then
+            git status --porcelain -- drizzle src/server/db/schema
+            git diff -- drizzle src/server/db/schema
+            echo "::error title=Ungenerated schema changes::Run pnpm auth:generate and pnpm db:generate, then commit the result."
+            exit 1
+          fi
+
+      # The Free plan allows 10 branches per project. Fail with a clear message
+      # before branch creation would fail with a vague one.
+      - name: Check Neon branch count
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          branches=$(curl -sfS -H "Authorization: Bearer $NEON_API_KEY" -H "Accept: application/json" \
+            "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches")
+          count=$(echo "$branches" | jq '.branches | length')
+          echo "Neon branches: $count"
+          echo "$branches" | jq -r '.branches[].name' | sed 's/^/  /'
+          if [ "$count" -ge 9 ]; then
+            echo "::error title=Neon branch limit::The Neon project has $count of 10 branches. Delete stale preview/* or ci/* branches in the Neon console, then re-run this job."
+            exit 1
+          fi
+
+      - name: Compute CI branch expiry
+        id: expiry
+        # Backstop: Neon deletes the branch by itself if the delete step never runs.
+        run: echo "at=$(date -u -d '+2 hours' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Create Neon branch ci/<run-id> from dev
+        id: neon
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ secrets.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          parent_branch: dev
+          branch_name: ${{ env.CI_BRANCH }}
+          database: neondb
+          role: neondb_owner
+          expires_at: ${{ steps.expiry.outputs.at }}
+
+      - name: Migrate CI branch
+        env:
+          DATABASE_URL_ADMIN: ${{ steps.neon.outputs.db_url }}
+        run: pnpm db:migrate
+
+      - name: Unit and database tests
+        env:
+          DATABASE_URL_ADMIN: ${{ steps.neon.outputs.db_url }}
+          APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
+        run: pnpm test
+
+      - name: Build
+        env:
+          DATABASE_URL_ADMIN: ${{ steps.neon.outputs.db_url }}
+          APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
+        run: pnpm build
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Playwright
+        env:
+          DATABASE_URL_ADMIN: ${{ steps.neon.outputs.db_url }}
+          APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
+        run: pnpm test:e2e
+
+      # CI reports to the log only; the traces of failed tests are in test-results/.
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
+
+      # Runs after failures and cancellations too.
+      - name: Delete Neon branch
+        if: always() && steps.neon.outputs.branch_id != ''
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ secrets.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: ${{ steps.neon.outputs.branch_id }}

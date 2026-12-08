@@ -1,0 +1,37 @@
+import { createHmac } from "node:crypto";
+import { and, eq, inArray } from "drizzle-orm";
+import { getAdminDb } from "../../src/server/db/admin-client";
+import { member, organization, user } from "../../src/server/db/schema/auth";
+
+/**
+ * Database and cookie steps the demo e2e tests can't do through the UI. The
+ * cookie is signed as src/server/demo/cookie.ts signs it (that module is
+ * server-only); cookie.test.ts checks the two agree.
+ */
+export function signDemoCookie(orgId: string, expiresAt: Date, secret = process.env.BETTER_AUTH_SECRET): string {
+  if (!secret) throw new Error("BETTER_AUTH_SECRET must be set for the demo e2e tests");
+  const payload = `${orgId}.${expiresAt.getTime()}`;
+  return `${payload}.${createHmac("sha256", `huni-demo-cookie:${secret}`).update(payload).digest("base64url")}`;
+}
+
+/** The demo org a `huni_demo` cookie names. */
+export const demoOrgOf = (cookie: string): string => cookie.split(".")[0]!;
+
+/**
+ * Deletes a demo org alone, as if cleanup removed it while someone was signed
+ * in, and returns a function that deletes its users afterwards (cleanup finds
+ * users through their membership, so it would never see these).
+ */
+export async function deleteDemoOrg(orgId: string): Promise<() => Promise<void>> {
+  const db = getAdminDb();
+  const rows = await db
+    .select({ id: user.id })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(and(eq(member.organizationId, orgId), eq(user.isDemo, true)));
+  await db.delete(organization).where(eq(organization.id, orgId));
+  const ids = rows.map((r) => r.id);
+  return async () => {
+    if (ids.length) await db.delete(user).where(and(inArray(user.id, ids), eq(user.isDemo, true)));
+  };
+}
