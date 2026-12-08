@@ -1,0 +1,135 @@
+import { expect, type Page, test } from "@playwright/test";
+import { ownerWithKos, ownIp } from "./flows";
+import { addTenantPlace } from "./seed";
+
+/**
+ * The tenant and caretaker shells, the owner's two-kos switcher and Rooms,
+ * role routing for every role, and switching place with two memberships
+ * (spec sections 10 and 14). The demo provides the tenant, caretaker and a
+ * two-kos owner; shell.spec.ts covers a new owner.
+ */
+test.use({ reducedMotion: "reduce" });
+test.beforeEach(({ page }) => ownIp(page));
+
+const tabs = (page: Page) => page.getByRole("navigation", { name: "Main" });
+const switcher = (page: Page) => page.getByRole("group", { name: "Kos" });
+const section = (page: Page, title: string) => page.locator("section", { has: page.getByRole("heading", { level: 2, name: title, exact: true }) });
+
+async function demoAs(page: Page, row: string, path: string): Promise<void> {
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: new RegExp(`^${row}`) }).click();
+  await expect(page).toHaveURL(new RegExp(`${path}$`), { timeout: 20_000 });
+}
+
+async function sendsHome(page: Page, paths: string[], home: string): Promise<void> {
+  for (const path of paths) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(new RegExp(`${home}$`));
+  }
+}
+
+test("tenant: your room on Home, each tab's empty state, and other roles' pages send them home", async ({ page }) => {
+  await demoAs(page, "As a tenant", "/tenant");
+  const room = section(page, "Your room");
+  await expect(room).toContainText("Room 7B");
+  await expect(room).toContainText("Kos Anggrek");
+  // Tenants have one kos: no switcher.
+  await expect(switcher(page)).toHaveCount(0);
+
+  for (const [tab, empty] of [
+    ["Bills", "No bills yet"],
+    ["Board", "No posts yet"],
+    ["Kos", "No kos info yet"],
+  ] as const) {
+    await tabs(page).getByRole("link", { name: tab }).click();
+    await expect(page.getByRole("heading", { level: 1, name: tab })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: empty })).toBeVisible();
+  }
+
+  await sendsHome(page, ["/owner", "/owner/rooms", "/caretaker", "/caretaker/account"], "/tenant");
+});
+
+test("caretaker: the assigned kos only, rooms by floor with names and no status, and other roles' pages send them home", async ({ page }) => {
+  await demoAs(page, "As a caretaker", "/caretaker");
+  await expect(page.getByRole("heading", { level: 2, name: "All done for today" })).toBeVisible();
+  // Pak Joko has one kos: no switcher.
+  await expect(switcher(page)).toHaveCount(0);
+
+  await tabs(page).getByRole("link", { name: "Rooms" }).click();
+  await expect(page).toHaveURL(/\/caretaker\/rooms$/);
+  await expect(section(page, "Floor 1")).toContainText("3A");
+  await expect(section(page, "Floor 2")).toContainText("7B");
+  // Names only: no statuses for caretakers.
+  await expect(page.getByText("Occupied")).toHaveCount(0);
+  await expect(page.getByText("Under repair")).toHaveCount(0);
+
+  await tabs(page).getByRole("link", { name: "Requests" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "No open requests" })).toBeVisible();
+
+  // The caretaker header has the avatar, so Account is reachable.
+  await tabs(page).getByRole("link", { name: "Today" }).click();
+  await page.getByRole("link", { name: "Account" }).click();
+  await expect(page).toHaveURL(/\/caretaker\/account$/);
+
+  await sendsHome(page, ["/owner", "/owner/money", "/tenant", "/tenant/bills"], "/caretaker");
+});
+
+test("owner with two kos: All kos by default, a chosen kos sticks across tabs, and Rooms shows one kos with statuses", async ({ page }) => {
+  await demoAs(page, "As an owner", "/owner");
+  const chip = (name: string) => switcher(page).getByRole("button", { name, exact: true });
+  await expect(switcher(page).getByRole("button")).toHaveText(["All kos", "Kos Anggrek", "Kos Melati"]);
+  await expect(chip("All kos")).toHaveAttribute("aria-pressed", "true");
+
+  await chip("Kos Melati").click();
+  await expect(chip("Kos Melati")).toHaveAttribute("aria-pressed", "true");
+  await expect(chip("All kos")).toHaveAttribute("aria-pressed", "false");
+
+  // Rooms is about one kos: no All chip, the chosen kos, its floors and statuses.
+  await tabs(page).getByRole("link", { name: "Rooms" }).click();
+  await expect(switcher(page).getByRole("button")).toHaveText(["Kos Anggrek", "Kos Melati"]);
+  await expect(chip("Kos Melati")).toHaveAttribute("aria-pressed", "true");
+  await expect(section(page, "Floor 2")).toContainText(/5B\s*Under repair/);
+  await expect(section(page, "Floor 1")).toContainText(/1C\s*Vacant/);
+  await expect(section(page, "Floor 1")).toContainText(/2B\s*Reserved/);
+  await expect(page.getByText("7B", { exact: true })).toHaveCount(0);
+
+  await chip("Kos Anggrek").click();
+  await expect(chip("Kos Anggrek")).toHaveAttribute("aria-pressed", "true");
+  await expect(section(page, "Floor 2")).toContainText(/7B\s*Occupied/);
+  await expect(section(page, "Floor 1")).toContainText(/3A\s*Under repair/);
+
+  // The choice is kept for the other tabs.
+  await tabs(page).getByRole("link", { name: "Home" }).click();
+  await expect(chip("Kos Anggrek")).toHaveAttribute("aria-pressed", "true");
+  await tabs(page).getByRole("link", { name: "Board" }).click();
+  await expect(chip("Kos Anggrek")).toHaveAttribute("aria-pressed", "true");
+
+  await sendsHome(page, ["/tenant", "/tenant/kos", "/caretaker", "/caretaker/requests"], "/owner");
+});
+
+test("two places: Switch place in Account and the chooser both open the other place, by its role", async ({ page }) => {
+  const email = await ownerWithKos(page, "roles-places");
+  const removePlace = await addTenantPlace(email, "Kos Kenanga");
+  try {
+    await page.getByRole("link", { name: "Account" }).click();
+    await page.getByRole("button", { name: /^Switch place/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Switch place" });
+    await expect(sheet.getByRole("button", { name: /Kos Melati 12/ })).toHaveAttribute("aria-current", "true");
+    await sheet.getByRole("button", { name: /Kos Kenanga/ }).click();
+    await expect(page).toHaveURL(/\/tenant$/);
+    // A tenant with no room yet: no "Your room".
+    await expect(page.getByRole("heading", { level: 2, name: "Your room" })).toHaveCount(0);
+
+    await page.goto("/choose-place");
+    const rows = page.getByRole("button", { name: /Kos (Kenanga|Melati 12)/ });
+    // Last used first.
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toContainText("Kos Kenanga");
+    await expect(rows.first()).toContainText("Tenant");
+    await expect(rows.nth(1)).toContainText("Owner");
+    await rows.nth(1).click();
+    await expect(page).toHaveURL(/\/owner$/);
+  } finally {
+    await removePlace();
+  }
+});
