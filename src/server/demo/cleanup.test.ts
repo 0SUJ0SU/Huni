@@ -6,7 +6,7 @@ import { newId } from "@/server/db/id";
 import { demoLaunch } from "@/server/db/schema/admin";
 import { member, organization, session, user } from "@/server/db/schema/auth";
 import { kos, occupancy, room } from "@/server/db/schema/huni";
-import { cleanUpExpiredDemos, DEMO_LAUNCH_RETENTION_MS } from "./cleanup";
+import { cleanUpExpiredDemos, DEMO_LAUNCH_RETENTION_MS, ORPHAN_DEMO_USER_AGE_MS } from "./cleanup";
 
 const HOUR = 60 * 60 * 1000;
 const created = { orgIds: [] as string[], userIds: [] as string[], launchIds: [] as string[] };
@@ -64,6 +64,27 @@ async function seedOrg(opts: { demo: boolean; expiresAt: Date | null; demoUsers?
   await db.insert(room).values({ id: roomId, orgId, kosId, name: "7B", status: "occupied" });
   await db.insert(occupancy).values({ id: newId(), orgId, roomId, memberId: memberIds[2]!, startsOn: "2026-12-01" });
   return { orgId, userIds, sessionIds, kosId };
+}
+
+/** A user with no membership and one session, created `ageMs` ago. */
+async function loneUser(opts: { demo: boolean; ageMs: number }): Promise<{ userId: string; sessionId: string }> {
+  const db = getAdminDb();
+  const tag = newId(8).toLowerCase();
+  const userId = newId();
+  const sessionId = newId();
+  created.userIds.push(userId);
+  const createdAt = new Date(Date.now() - opts.ageMs);
+  await db.insert(user).values({
+    id: userId,
+    name: `Lone ${tag}`,
+    email: opts.demo ? `demo-tenant-${tag}@huni.invalid` : `lone-${tag}@example.com`,
+    emailVerified: true,
+    isDemo: opts.demo,
+    createdAt,
+    updatedAt: createdAt,
+  });
+  await db.insert(session).values({ id: sessionId, token: newId(), userId, expiresAt: new Date(Date.now() + 24 * HOUR) });
+  return { userId, sessionId };
 }
 
 async function launch(ageMs: number): Promise<string> {
@@ -141,5 +162,27 @@ describe("cleanUpExpiredDemos", () => {
     await cleanUpExpiredDemos();
     expect(await existing(organization, [demo.orgId])).toEqual([]);
     expect(await existing(user, demo.userIds)).toEqual([...demo.userIds].sort());
+  });
+
+  it("deletes demo users left with no membership after a day, with their sessions, and nobody else", async () => {
+    const oldOrphan = await loneUser({ demo: true, ageMs: ORPHAN_DEMO_USER_AGE_MS + HOUR });
+    const youngOrphan = await loneUser({ demo: true, ageMs: HOUR });
+    const oldRealUser = await loneUser({ demo: false, ageMs: 30 * 24 * HOUR });
+    // Demo users of a live demo still have their membership, however old they are.
+    const live = await seedOrg({ demo: true, expiresAt: new Date(Date.now() + 12 * HOUR) });
+    await getAdminDb()
+      .update(user)
+      .set({ createdAt: new Date(Date.now() - ORPHAN_DEMO_USER_AGE_MS - HOUR) })
+      .where(inArray(user.id, live.userIds));
+
+    const result = await cleanUpExpiredDemos();
+    expect(result.deletedOrphanUsers).toBeGreaterThanOrEqual(1);
+
+    expect(await existing(user, [oldOrphan.userId])).toEqual([]);
+    expect(await existing(session, [oldOrphan.sessionId])).toEqual([]);
+    const kept = [youngOrphan, oldRealUser];
+    expect(await existing(user, kept.map((u) => u.userId))).toEqual(kept.map((u) => u.userId).sort());
+    expect(await existing(session, kept.map((u) => u.sessionId))).toEqual(kept.map((u) => u.sessionId).sort());
+    expect(await existing(user, live.userIds)).toEqual([...live.userIds].sort());
   });
 });

@@ -14,7 +14,7 @@ vi.mock("@sentry/nextjs", async (importOriginal) => ({
 // The cleanup itself is tested in server/demo/cleanup.test.ts. Running it here
 // too would race that file's tests (both delete every expired demo on the branch).
 vi.mock("@/server/demo/cleanup", () => ({ cleanUpExpiredDemos: cleanup }));
-cleanup.mockResolvedValue({ orgIds: ["org_a", "org_b"], deletedOrgs: 2, deletedUsers: 6, deletedLaunches: 1 });
+cleanup.mockResolvedValue({ orgIds: ["org_a", "org_b"], deletedOrgs: 2, deletedUsers: 6, deletedOrphanUsers: 3, deletedLaunches: 1 });
 // Pruning is tested in server/auth/rate-limit.test.ts.
 vi.mock("@/server/auth/rate-limit", () => ({ pruneRateLimits: prune }));
 prune.mockResolvedValue(4);
@@ -63,7 +63,7 @@ describe("GET /api/cron/daily", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; runId: string; deletedOrgs: number };
     runIds.push(body.runId);
-    expect(body).toMatchObject({ ok: true, deletedOrgs: 2, deletedUsers: 6, deletedLaunches: 1, deletedRateLimits: 4 });
+    expect(body).toMatchObject({ ok: true, deletedOrgs: 2, deletedUsers: 6, deletedOrphanUsers: 3, deletedLaunches: 1, deletedRateLimits: 4 });
     expect(prune).toHaveBeenCalledOnce();
     expect(body).not.toHaveProperty("orgIds");
     expect(await runRow(body.runId)).toMatchObject({

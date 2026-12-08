@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { signDemoCookie } from "../../../tests/e2e/demo-db";
 import { DEMO_COOKIE, demoCookie, demoCookieFromHeaders, demoCookieValue, readDemoCookie } from "./cookie";
 
 const SECRET = "test-secret-for-demo-cookies-0123456789";
@@ -56,5 +57,12 @@ describe("demo cookie", () => {
     expect(demoCookieFromHeaders(headers)).toBe(value);
     expect(demoCookieFromHeaders(new Headers({ cookie: "theme=dark" }))).toBeUndefined();
     expect(demoCookieFromHeaders(new Headers())).toBeUndefined();
+  });
+});
+
+describe("the e2e tests' copy of the signing", () => {
+  it("signs exactly as the app does", () => {
+    const expiresAt = new Date("2026-12-09T00:00:00Z");
+    expect(signDemoCookie("Org123", expiresAt, "a-secret")).toBe(demoCookieValue("Org123", expiresAt, "a-secret"));
   });
 });

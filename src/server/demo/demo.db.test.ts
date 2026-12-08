@@ -12,7 +12,7 @@ import { demoLaunch } from "@/server/db/schema/admin";
 import { account, member, organization, session, user } from "@/server/db/schema/auth";
 import { caretakerAssignment, kos, occupancy, room } from "@/server/db/schema/huni";
 import { sessionHeaders } from "../../../tests/helpers/auth";
-import { type DemoRole, hashIp } from "./clone";
+import { type DemoRole, hashIp, launchLock } from "./clone";
 import { DEMO_COOKIE, demoCookieValue } from "./cookie";
 import { demoFixture } from "./fixture";
 import { demoUserFor, launchDemo } from "./launch";
@@ -300,6 +300,21 @@ describe("demo ended", () => {
     await expect(lookupMember(headers)).resolves.toEqual({ status: "demo-ended" });
   });
 
+  it("sends a signed-in demo user whose org was deleted mid-session to Demo ended, not to onboarding", async () => {
+    const demo = await launchReady({ role: "owner", cookie: undefined, ip: testIp() });
+    const headers = await signedInHeaders(demo.userId);
+    const members = await getAdminDb().select({ id: member.userId }).from(member).where(eq(member.organizationId, demo.orgId));
+    // The org alone, before cleanup gets to the users and their sessions.
+    await getAdminDb().delete(organization).where(eq(organization.id, demo.orgId));
+    try {
+      await expect(lookupMember(headers)).resolves.toEqual({ status: "demo-ended" });
+    } finally {
+      // Cleanup finds demo users through their membership, so remove these by hand.
+      const ids = members.map((m) => m.id);
+      await getAdminDb().delete(user).where(and(inArray(user.id, ids), eq(user.isDemo, true)));
+    }
+  });
+
   it("sends a signed-out browser whose demo was cleaned up to Demo ended", async () => {
     const demo = await launchReady({ role: "owner", cookie: undefined, ip: testIp() });
     await getAdminDb().delete(organization).where(eq(organization.id, demo.orgId));
@@ -346,6 +361,34 @@ describe("rate limits", () => {
     const results = await Promise.all(Array.from({ length: 7 }, () => launch({ role: "tenant", cookie: undefined, ip })));
     expect(results.filter((r) => r.status === "ready")).toHaveLength(5);
     expect(results.filter((r) => r.status === "rate-limited")).toHaveLength(2);
+  });
+
+  it("doesn't make launches from different IPs wait on each other", async () => {
+    const [busyIp, otherIp] = [testIp(), testIp()];
+    // Hold busyIp's launch lock, as a launch from it would while cloning.
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let holding!: () => void;
+    const held = new Promise<void>((resolve) => (holding = resolve));
+    const holder = getAdminDb().transaction(async (tx) => {
+      await tx.execute(launchLock(hashIp(busyIp)));
+      holding();
+      await released;
+    });
+    await held;
+    try {
+      let busyDone = false;
+      const busy = launch({ role: "tenant", cookie: undefined, ip: busyIp }).finally(() => (busyDone = true));
+      // Another IP clones straight through while busyIp's lock is held...
+      await expect(launch({ role: "tenant", cookie: undefined, ip: otherIp })).resolves.toMatchObject({ status: "ready" });
+      // ...and the same IP waits for it.
+      expect(busyDone).toBe(false);
+      release();
+      await expect(busy).resolves.toMatchObject({ status: "ready" });
+    } finally {
+      release();
+      await holder;
+    }
   });
 
   it("refuses at the live demo cap, creates nothing, and clears a bad cookie while saying so", async () => {

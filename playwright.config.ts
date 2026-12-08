@@ -1,7 +1,13 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+
+// Some demo tests sign cookies and change the database, as Vitest does; CI sets the env itself.
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const port = Number(process.env.PORT ?? 3000);
 const baseURL = `http://localhost:${port}`;
+/** A second server with the live demo cap at 0, for the cap error row (tests/e2e/demo.spec.ts uses the same port). */
+const capPort = port + 1;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -15,11 +21,15 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: { baseURL, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Pixel 7"] } }],
-  webServer: {
-    // Runs against the production build; run `pnpm build` first.
-    command: `pnpm start --port ${port}`,
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  // Both run the production build; run `pnpm build` first.
+  webServer: [
+    { command: `pnpm start --port ${port}`, url: baseURL, reuseExistingServer: !process.env.CI, timeout: 60_000 },
+    {
+      command: `pnpm start --port ${capPort}`,
+      url: `http://localhost:${capPort}`,
+      env: { DEMO_MAX_LIVE_DEMOS: "0", BETTER_AUTH_URL: `http://localhost:${capPort}` },
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
 });

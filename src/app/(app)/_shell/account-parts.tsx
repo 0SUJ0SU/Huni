@@ -4,6 +4,8 @@ import { ArrowLeftRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActionState, useId, useState, useTransition } from "react";
 import { Button } from "@/components/button";
+import { Card } from "@/components/card";
+import { InlineErrorRow } from "@/components/inline-error-row";
 import { ListRow } from "@/components/list-row";
 import { ROLE_ICONS } from "@/components/role-icons";
 import { SegmentedChoice } from "@/components/segmented-control";
@@ -13,6 +15,7 @@ import type { Role } from "@/server/auth/roles";
 import { NAME_MAX } from "@/server/auth/form-input";
 import { applyThemePreference, type ThemePreference } from "@/theme/theme";
 import { choosePlace } from "../../(onboarding)/onboarding-actions";
+import { type DemoState, seeDemoAs } from "../../demo-actions";
 import { type NameState, saveName, saveTheme } from "../shell-actions";
 
 /** The Name row; it opens a sheet with the field and Save. */
@@ -130,5 +133,57 @@ export function SwitchPlace({ places, detail }: { places: PlaceChoice[]; detail:
         </form>
       </Sheet>
     </>
+  );
+}
+
+/**
+ * "See this demo as" (demo users only): a row for each of the other two
+ * roles. The tapped row breathes while the switch happens and every row
+ * ignores taps until it has; a failure adds an error row with Try again.
+ */
+export function SeeDemoAs({ roles, labels }: { roles: Role[]; labels: Record<Role, string> }) {
+  const t = useTranslations("auth.demo.errors");
+  const tButton = useTranslations("common.button");
+  const [state, action, pending] = useActionState<DemoState, FormData>(seeDemoAs, {});
+  const [tapped, setTapped] = useState<string | null>(null);
+  const ignore = pending ? (event: { preventDefault(): void }) => event.preventDefault() : undefined;
+  return (
+    <form
+      action={(form) => {
+        setTapped(String(form.get("role")));
+        action(form);
+      }}
+    >
+      <Card>
+        {roles.map((role) => (
+          <ListRow
+            key={role}
+            icon={ROLE_ICONS[role]}
+            title={labels[role]}
+            chevron
+            className={pending && tapped === role ? "motion-breath" : undefined}
+            button={{
+              type: "submit",
+              name: "role",
+              value: role,
+              "aria-busy": (pending && tapped === role) || undefined,
+              "aria-disabled": pending || undefined,
+              onClick: ignore,
+            }}
+          />
+        ))}
+        {state.error && !pending && (
+          <InlineErrorRow
+            title={t("title")}
+            message={t(state.error)}
+            retry={
+              <Button type="submit" variant="row" name="role" value={state.role ?? tapped ?? roles[0]}>
+                {tButton("tryAgain")}
+              </Button>
+            }
+          />
+        )}
+      </Card>
+    </form>
   );
 }

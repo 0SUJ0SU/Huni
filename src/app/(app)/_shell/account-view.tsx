@@ -3,7 +3,6 @@ import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { ListRow } from "@/components/list-row";
-import { ROLE_ICONS } from "@/components/role-icons";
 import { ScreenHeader } from "@/components/screen-header";
 import { Section } from "@/components/section";
 import { currentSession } from "@/server/auth/current-session";
@@ -15,14 +14,14 @@ import { parseTheme } from "@/theme/theme";
 import { headers } from "next/headers";
 import { FreshDemo } from "../../(public)/_ui/fresh-demo";
 import { signOut } from "../../session-actions";
-import { NameRow, type PlaceChoice, SwitchPlace, ThemeSetting } from "./account-parts";
+import { NameRow, type PlaceChoice, SeeDemoAs, SwitchPlace, ThemeSetting } from "./account-parts";
 import { firstName } from "@/lib/first-name";
 
 /**
  * Account (Me and OwnerSettings boards), for every role, from the avatar:
  * who you are, your name (editable) and email, the theme, "Switch place" with
  * more than one membership, and Sign out. Demo users see "See this demo as"
- * and "Start a fresh demo" instead of the email (wired in the demo checkpoint).
+ * and "Start a fresh demo" instead of the email.
  * Owner settings rows for later phases aren't shown yet.
  */
 export async function AccountView({ actor }: { actor: Actor }) {
@@ -77,15 +76,9 @@ export async function AccountView({ actor }: { actor: Actor }) {
       {actor.isDemo && (
         <>
           <Section title={t("shell.accountPage.seeAs")}>
-            <form>
-              <Card>
-                {ROLES.filter((r) => r !== role).map((r) => (
-                  <ListRow key={r} icon={ROLE_ICONS[r]} title={roleLabel(r)} chevron button={{ type: "button", name: "role", value: r }} />
-                ))}
-              </Card>
-            </form>
+            <SeeDemoAs roles={ROLES.filter((r) => r !== role)} labels={{ owner: roleLabel("owner"), caretaker: roleLabel("caretaker"), tenant: roleLabel("tenant") }} />
           </Section>
-          <FreshDemo />
+          <FreshDemo title={t("shell.accountPage.fresh")} detail={t("shell.accountPage.freshDetail")} />
         </>
       )}
 

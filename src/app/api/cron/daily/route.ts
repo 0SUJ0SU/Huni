@@ -21,6 +21,6 @@ export async function GET(request: Request): Promise<Response> {
     return { ...demos, deletedRateLimits };
   });
   if (!outcome.ok) return Response.json({ ok: false, runId: outcome.runId }, { status: 500 });
-  const { deletedOrgs, deletedUsers, deletedLaunches, deletedRateLimits } = outcome.result;
-  return Response.json({ ok: true, runId: outcome.runId, deletedOrgs, deletedUsers, deletedLaunches, deletedRateLimits });
+  const { deletedOrgs, deletedUsers, deletedOrphanUsers, deletedLaunches, deletedRateLimits } = outcome.result;
+  return Response.json({ ok: true, runId: outcome.runId, deletedOrgs, deletedUsers, deletedOrphanUsers, deletedLaunches, deletedRateLimits });
 }

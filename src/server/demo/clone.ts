@@ -13,8 +13,14 @@ export const LAUNCHES_PER_IP = 5;
 export const LAUNCH_WINDOW_MS = 10 * 60 * 1000;
 export const MAX_LIVE_DEMOS = 300;
 
-/** Holders of this advisory lock are checking the limits and cloning. */
-const CLONE_LOCK = 4_812_002;
+/**
+ * The advisory lock a launch holds while it checks its IP's limit and clones:
+ * one per hashed IP, so launches from one IP queue (and can't both slip under
+ * the limit) while different visitors clone in parallel.
+ */
+export function launchLock(ipHash: string) {
+  return sql`select pg_advisory_xact_lock(hashtextextended(${`huni-demo-launch:${ipHash}`}, 0))`;
+}
 
 export type DemoRole = "owner" | "caretaker" | "tenant";
 
@@ -55,9 +61,10 @@ export const DEMO_EMAIL_PREFIX: Record<DemoRole, string> = {
  * Makes a fresh demo org from the fixture (spec section 11), in one admin
  * transaction:
  *
- * 1. Rate check under an advisory lock, so two launches can't both slip under
- *    a limit: at most 5 launches per IP per 10 minutes, 300 live demo orgs.
- *    Over either limit nothing is created.
+ * 1. Rate check: at most 5 launches per IP per 10 minutes, under an advisory
+ *    lock on the hashed IP so one IP's launches can't both slip under it; and
+ *    at most 300 live demo orgs, a plain count (simultaneous launches from
+ *    different IPs may pass it by a few). Over either limit nothing is created.
  * 2. The org (`is_demo`, expires in 24 hours) and a `demo_launch` row.
  * 3. Demo users (`is_demo`, `demo-<random>@huni.invalid`, verified, no account
  *    row so no password), their members, the kos, rooms, the caretaker's
@@ -65,7 +72,17 @@ export const DEMO_EMAIL_PREFIX: Record<DemoRole, string> = {
  */
 export type DemoLimits = { launchesPerIp: number; maxLiveDemos: number };
 
-export const DEMO_LIMITS: DemoLimits = { launchesPerIp: LAUNCHES_PER_IP, maxLiveDemos: MAX_LIVE_DEMOS };
+/**
+ * `DEMO_MAX_LIVE_DEMOS` can lower the cap (the e2e cap server sets 0), never
+ * raise it past MAX_LIVE_DEMOS, so a stray value can't lift the free-tier guard.
+ */
+export function maxLiveDemos(env: Record<string, string | undefined> = process.env): number {
+  const raw = env.DEMO_MAX_LIVE_DEMOS;
+  const value = raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : MAX_LIVE_DEMOS;
+  return Math.min(value, MAX_LIVE_DEMOS);
+}
+
+export const DEMO_LIMITS: DemoLimits = { launchesPerIp: LAUNCHES_PER_IP, maxLiveDemos: maxLiveDemos() };
 
 export async function cloneDemo(opts: {
   ip: string;
@@ -80,7 +97,7 @@ export async function cloneDemo(opts: {
   const ipHash = hashIp(opts.ip);
 
   return getAdminDb().transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(${CLONE_LOCK})`);
+    await tx.execute(launchLock(ipHash));
 
     const [launches] = await tx
       .select({ n: count() })

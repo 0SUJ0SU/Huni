@@ -35,22 +35,24 @@ export async function lookupMember(headers: Headers): Promise<MemberLookup> {
   const session = await auth.api.getSession({ headers });
   if (!session) return (await demoCookieEnded(headers)) ? { status: "demo-ended" } : { status: "signed-out" };
   const userId = session.user.id;
+  const isDemo = (session.user as { isDemo?: boolean | null }).isDemo === true;
+  // A demo user belongs to their demo org alone: with no usable membership, that org is gone.
+  const noMembership = (): Promise<MemberLookup> => (isDemo ? Promise.resolve({ status: "demo-ended" }) : chooserFor(headers, userId));
   const orgId = session.session.activeOrganizationId;
-  if (!orgId) return chooserFor(headers, userId);
+  if (!orgId) return noMembership();
 
   let row: { id: string; organizationId: string; userId: string; role: string } | null;
   try {
     row = await auth.api.getActiveMember({ headers });
   } catch (error) {
-    if (error instanceof APIError) return chooserFor(headers, userId);
+    if (error instanceof APIError) return noMembership();
     throw error;
   }
-  if (!row || row.organizationId !== orgId || row.userId !== userId) return chooserFor(headers, userId);
+  if (!row || row.organizationId !== orgId || row.userId !== userId) return noMembership();
   if (!isRole(row.role)) throw new Error(`Member ${row.id} has an unknown role`);
 
   const role = row.role;
   const memberId = row.id;
-  const isDemo = (session.user as { isDemo?: boolean | null }).isDemo === true;
   if (isDemo && (await demoOrgStatus(orgId)) !== "live") return { status: "demo-ended" };
   const actor = await withOrg({ orgId, userId }, async (tx) => {
     const ownerName = await orgOwnerName(tx);

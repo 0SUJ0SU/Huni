@@ -112,7 +112,13 @@
       "confirmTitle": "Start a fresh demo?",
       "confirmText": "Everything you changed in this demo is cleared, for all three roles. You can't undo this.",
       "confirmYes": "Start fresh",
-      "confirmNo": "Keep my demo"
+      "confirmNo": "Keep my demo",
+      "errors": {
+        "title": "Couldn't open the demo",
+        "rateLimited": "Too many demos from this connection. Try again in 10 minutes.",
+        "demoCap": "Lots of people are trying Huni right now. Try again in a few minutes.",
+        "generic": "Something went wrong. Try again."
+      }
     },
     "fields": {
       "name": "Your name",

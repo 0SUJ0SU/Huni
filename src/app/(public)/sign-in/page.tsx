@@ -5,7 +5,7 @@ import { Button } from "@/components/button";
 import { formatTime } from "@/i18n/format";
 import { currentSession } from "@/server/auth/current-session";
 import { browserDemo } from "@/server/auth/landing";
-import { withNext } from "@/server/auth/next-path";
+import { cleanNextPath, withNext } from "@/server/auth/next-path";
 import { DEMO_ENDED_PATH, SIGN_IN_EMAIL_PATH, SIGN_UP_PATH } from "@/server/auth/paths";
 import { DEMO_TIME_ZONE } from "@/server/demo/time-zone";
 import { DemoRows } from "../_ui/demo-rows";
@@ -36,7 +36,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <div className="flex min-h-dvh flex-col px-4 pt-14 pb-6">
         <Hero />
         <div className="mt-8">
-          <DemoRows heading={open ? "continueTitle" : "tryTitle"} riseStep={1} />
+          <DemoRows heading={open ? "continueTitle" : "tryTitle"} riseStep={1} next={cleanNextPath(next) ?? undefined} />
         </div>
         {open ? (
           <>

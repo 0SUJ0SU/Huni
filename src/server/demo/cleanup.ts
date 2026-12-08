@@ -1,11 +1,14 @@
 import "server-only";
-import { and, eq, inArray, lt, lte, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, lte, notExists, sql } from "drizzle-orm";
 import { getAdminDb } from "../db/admin-client";
 import { demoLaunch } from "../db/schema/admin";
 import { member, organization, user } from "../db/schema/auth";
 
 /** demo_launch rows only matter for the 10-minute rate window; a day is plenty. */
 export const DEMO_LAUNCH_RETENTION_MS = 24 * 60 * 60 * 1000;
+
+/** A demo user with no membership this old is left over from a demo that's gone. */
+export const ORPHAN_DEMO_USER_AGE_MS = 24 * 60 * 60 * 1000;
 
 /** Arbitrary constant: holders of this advisory lock are cleaning up demos. */
 const CLEANUP_LOCK = 4_812_001;
@@ -15,12 +18,17 @@ export type DemoCleanupResult = {
   orgIds: string[];
   deletedOrgs: number;
   deletedUsers: number;
+  /** `is_demo` users with no membership, older than a day, from demos removed some other way. */
+  deletedOrphanUsers: number;
   deletedLaunches: number;
 };
 
 /**
  * Deletes every demo org whose `demo_expires_at` has passed (spec section 11),
- * however overdue, with its demo users, then `demo_launch` rows past retention.
+ * however overdue, with its demo users; then `is_demo` users with no
+ * membership left, older than a day (their org was deleted without them, so
+ * the org pass can't find them through members); then `demo_launch` rows past
+ * retention.
  *
  * One transaction, so a failure leaves nothing half-deleted. Deleting the org
  * cascades to members, invitations, kos, rooms, assignments and occupancy;
@@ -50,11 +58,30 @@ export async function cleanUpExpiredDemos(now: Date = new Date()): Promise<DemoC
       if (userIds.length) await tx.delete(user).where(and(inArray(user.id, userIds), eq(user.isDemo, true)));
     }
 
+    // A clone writes a user and its member in one transaction, so a demo user
+    // without one is never mid-clone; the day's margin is a second guard.
+    const orphans = await tx
+      .delete(user)
+      .where(
+        and(
+          eq(user.isDemo, true),
+          lt(user.createdAt, new Date(now.getTime() - ORPHAN_DEMO_USER_AGE_MS)),
+          notExists(tx.select({ id: member.id }).from(member).where(eq(member.userId, user.id))),
+        ),
+      )
+      .returning({ id: user.id });
+
     const launches = await tx
       .delete(demoLaunch)
       .where(lt(demoLaunch.createdAt, new Date(now.getTime() - DEMO_LAUNCH_RETENTION_MS)))
       .returning({ id: demoLaunch.id });
 
-    return { orgIds, deletedOrgs: orgIds.length, deletedUsers: userIds.length, deletedLaunches: launches.length };
+    return {
+      orgIds,
+      deletedOrgs: orgIds.length,
+      deletedUsers: userIds.length,
+      deletedOrphanUsers: orphans.length,
+      deletedLaunches: launches.length,
+    };
   });
 }
