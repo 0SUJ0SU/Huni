@@ -50,24 +50,27 @@ The app never connects as the branch owner. It connects as `app_user`, which has
 
 Copy `.env.example` to `.env.local` and fill it in. `.env.local` is never committed.
 
-| Variable | Local (`.env.local`) | Vercel | What it is |
-|---|---|---|---|
-| `DATABASE_URL_ADMIN` | `dev` owner URL | Production: `main` owner URL. Previews: leave unset (falls back to the Neon integration's `DATABASE_URL_UNPOOLED`) | Owner role. Migrations, cron, demo clone and cleanup only |
-| `DATABASE_URL_ADMIN_MAIN` | `main` owner URL | Not needed | Only for `db:setup-role` on main. Tests refuse to run if `DATABASE_URL_ADMIN` points at the same host |
-| `DATABASE_URL_APP` | Leave empty | Leave unset | `app_user` URL. When empty it's built from the admin URL's host and `APP_DB_PASSWORD` |
-| `APP_DB_PASSWORD` | The `app_user` password | Same | |
-| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` | A different random value per environment | Signs sessions and the demo cookie |
-| `BETTER_AUTH_URL` | `http://localhost:3000` | Production: the production URL. Previews: see step 7 | Base URL for auth links and callbacks |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From step 5 | Same | Google sign-in. Leave both empty to turn it off |
-| `EMAIL_TRANSPORT` | `log` | Leave unset | `log` writes emails to `.mail/`; `smtp` sends through Gmail. Unset means `smtp` on Vercel, `log` elsewhere |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | From step 4 | Same | Sending account |
-| `CRON_SECRET` | Any random value | A random value | Vercel Cron sends it as a bearer token to `/api/cron/daily` |
-| `NEXT_PUBLIC_SENTRY_DSN` | From step 6 | Same | Leave empty to turn Sentry off |
-| `SENTRY_ORG`, `SENTRY_PROJECT` | `huni-9m`, `huni` | Same | |
-| `SENTRY_AUTH_TOKEN` | From step 6 | Same | Uploads source maps during the Vercel build |
-| `NEON_API_KEY`, `NEON_PROJECT_ID` | Optional | Not needed | Used by CI to create and delete `ci/*` branches |
-| `FEATURE_INDONESIAN` | Leave empty | Leave unset | `1` turns on Indonesian and the language row in Account (Phase 6). Off, everyone gets English |
-| `FEATURE_JOIN` | Leave empty | Leave unset | `1` turns on "I have a code from my kos" (Phase 1) |
+| Variable | Local (`.env.local`) | Vercel Production | Vercel Preview | What it is |
+|---|---|---|---|---|
+| `DATABASE_URL_ADMIN` | `dev` owner URL | `main` owner URL (direct, role `neondb_owner`) | **Never set.** Falls back to the Neon integration's `DATABASE_URL_UNPOOLED`, the preview's own branch; set here, every preview would migrate and write to `main` | Owner role. Migrations, cron, demo clone and cleanup only |
+| `DATABASE_URL_ADMIN_MAIN` | `main` owner URL | Not needed | Not needed | Only for `db:setup-role` on main. Tests refuse to run if `DATABASE_URL_ADMIN` points at the same host |
+| `DATABASE_URL_APP` | Leave empty | Leave unset | Leave unset | `app_user` URL. When empty it's built from the admin URL's host and `APP_DB_PASSWORD` |
+| `APP_DB_PASSWORD` | The `app_user` password | Same | Same | Preview branches copy `app_user` from `main` |
+| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` | Its own random value | Its own random value | Signs sessions and the demo cookie |
+| `BETTER_AUTH_URL` | `http://localhost:3000` | `https://<production-domain>`, no trailing slash | Leave unset: the origin comes from the request (step 7) | Base URL for auth links and callbacks |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From step 5 | Same | Same | Google sign-in. Leave both empty to turn it off |
+| `EMAIL_TRANSPORT` | `log` | Leave unset | Leave unset | `log` writes emails to `.mail/`; `smtp` sends through Gmail. Unset means `smtp` on Vercel, `log` elsewhere |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | From step 4 | Same | Same | Sending account |
+| `CRON_SECRET` | Any random value | `openssl rand -hex 32` | A different `openssl rand -hex 32` | Vercel Cron sends it as a bearer token to `/api/cron/daily`; it also opens `/api/dev/sentry-test` (step 6) |
+| `NEXT_PUBLIC_SENTRY_DSN` | From step 6 | Same | Same | Leave empty to turn Sentry off |
+| `SENTRY_ORG`, `SENTRY_PROJECT` | `huni-9m`, `huni` | Same | Same | |
+| `SENTRY_AUTH_TOKEN` | From step 6 | Same | Same | Uploads source maps during the Vercel build |
+| `ENABLE_EXPERIMENTAL_COREPACK` | Not needed | `1` | `1` | Makes Vercel install the pnpm version pinned in `package.json` (`packageManager`) instead of picking one from the lockfile |
+| `NEON_API_KEY`, `NEON_PROJECT_ID` | Optional | Not needed | Not needed | Used by CI to create and delete `ci/*` branches |
+| `FEATURE_INDONESIAN` | Leave empty | Leave unset | Leave unset | `1` turns on Indonesian and the language row in Account (Phase 6). Off, everyone gets English |
+| `FEATURE_JOIN` | Leave empty | Leave unset | Leave unset | `1` turns on "I have a code from my kos" (Phase 1) |
+
+Set for you on Vercel: `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and the `PG*` variables by the Neon integration, and `VERCEL`, `VERCEL_ENV` and `VERCEL_GIT_COMMIT_SHA` by Vercel (keep "Automatically expose System Environment Variables" on; Sentry's environment and release come from them).
 
 ## 4. Gmail (sending email)
 
@@ -100,10 +103,11 @@ Google doesn't accept wildcard redirect URIs, so Google sign-in only works on UR
 1. In Sentry, the org is `huni-9m` and the project `huni` (platform Next.js).
 2. Copy the project's DSN (**Settings → Projects → huni → Client Keys**) into `NEXT_PUBLIC_SENTRY_DSN`.
 3. Create an **organization auth token** (**Settings → Developer Settings → Organization Tokens**) and put it in `SENTRY_AUTH_TOKEN`. The build uses it to upload source maps, which are then deleted from the output, never served.
-4. Check events arrive: run `pnpm dev`, open <http://localhost:3000/api/dev/sentry-test>, and look for "Sentry test error from development" in Sentry. On a preview, the same URL throws. In production it's a 404 unless you send the cron secret:
+4. Check events arrive: run `pnpm dev`, open <http://localhost:3000/api/dev/sentry-test>, and look for "Sentry test error from development" in Sentry. On a preview or in production it's a 404 unless you send that environment's cron secret:
 
    ```sh
    curl -H "Authorization: Bearer $CRON_SECRET" https://<production-domain>/api/dev/sentry-test
+   curl -H "Authorization: Bearer $PREVIEW_CRON_SECRET" https://<preview-url>/api/dev/sentry-test
    ```
 
 Events carry no user, no email addresses and no names; org ids are hashed.
@@ -111,11 +115,13 @@ Events carry no user, no email addresses and no names; org ids are hashed.
 ## 7. Vercel
 
 1. Import the GitHub repo into Vercel (Hobby plan). Framework: Next.js. `vercel.json` already sets the install and build commands, the `sin1` region and the daily cron (19:00 UTC, 02:00 WIB).
-2. Install Neon's Vercel integration and connect it to the Neon project, with preview branches enabled. Each preview then gets its own `preview/<git-branch>` Neon branch, migrated by its own build.
-3. Add the environment variables from step 3 for **Production** and **Preview**.
-4. `BETTER_AUTH_URL` on previews: each preview has its own URL. Leave it unset there so the origin comes from the request, and check sign-in on the first preview.
-5. Deploy. The build runs `pnpm db:migrate` against that environment's branch, then `next build`.
-6. After the first production deploy, check:
+2. **Settings → Build and Deployment**: Node.js Version 24.x. **Settings → Deployment Protection**: turn off Vercel Authentication, so the preview link opens without a Vercel login.
+3. Install Neon's Vercel integration (Link Existing Neon Account) and connect it to the Neon project: production on `main`, preview branches on, obsolete branches deleted with their git branch. Each preview then gets its own `preview/<git-branch>` Neon branch, made from `main` and migrated by its own build.
+4. Add the environment variables from step 3 for **Production** and **Preview**.
+5. `BETTER_AUTH_URL` on previews: each preview has its own URL. Leave it unset there so the origin comes from the request, and check sign-in on the first preview.
+6. Google sign-in on previews: Google doesn't take wildcard redirect URIs, so add the branch alias, `https://<project>-git-<git-branch>-<team>.vercel.app/api/auth/callback/google` (and the host as a JavaScript origin). It stays the same across pushes to that branch; a deployment's own URL won't work with Google. While the consent screen is in Testing, only its test users can sign in.
+7. Deploy. The build runs `pnpm db:migrate` against that environment's branch, then `next build`.
+8. After the first production deploy, check:
    - **Settings → Functions** shows region `sin1`
    - **Settings → Cron Jobs** lists `/api/cron/daily`
    - a test error from production and from a preview arrives in Sentry (step 6)

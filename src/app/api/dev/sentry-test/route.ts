@@ -12,11 +12,12 @@ class SentryTestError extends Error {
 }
 
 /**
- * Previews and local dev: always throws. Production: 404 unless the request
- * carries the CRON_SECRET bearer, so the public can't fill the Sentry quota.
+ * Local dev: always throws. Previews and production: 404 unless the request
+ * carries that environment's CRON_SECRET bearer, so the public can't fill the
+ * Sentry quota from a shared link.
  */
 export function GET(request: Request): Response {
   const environment = sentryEnvironment(process.env.VERCEL_ENV);
-  if (environment === "production" && !hasCronSecret(request)) return new Response(null, { status: 404 });
+  if (environment !== "development" && !hasCronSecret(request)) return new Response(null, { status: 404 });
   throw new SentryTestError(environment);
 }
