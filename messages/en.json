@@ -11,6 +11,19 @@
       "unread": "Unread",
       "loading": "Loading",
       "showPassword": "Show password"
+    },
+    "offline": {
+      "savedAt": "You're offline. Saved at {time}",
+      "noTime": "You're offline"
+    },
+    "error": {
+      "title": "Something went wrong",
+      "text": "This page didn't load. Try again, and if it keeps happening, come back in a few minutes."
+    },
+    "notFound": {
+      "title": "This page doesn't exist",
+      "text": "The link may be old or mistyped.",
+      "home": "Go home"
     }
   },
   "onboarding": {
@@ -307,6 +320,10 @@
       "freshDetail": "A new copy, with the data as it started",
       "signOut": "Sign out",
       "current": "Current"
+    },
+    "notAllowed": {
+      "title": "Only {owner} can change this",
+      "titleNoName": "Only the owner can change this"
     }
   }
 }

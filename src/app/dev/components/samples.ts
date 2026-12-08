@@ -10,6 +10,8 @@ import { formatRupiah } from "@/i18n/format";
 export const KOS_NAME = "Kos Putri Melati Indah Residence Jalan Kaliurang Kilometer 7";
 export const TENANT = "Muhammad Rizky Pratama";
 export const ROOM = "Deluxe 12A";
+/** The owner "Not allowed" names: a long name, as for TENANT. */
+export const OWNER = "Ibu Sri Rahayu Kusumawardhani";
 export const BIG_AMOUNT = formatRupiah(31_450_000);
 export const NEG_AMOUNT = formatRupiah(-50_000);
 
@@ -38,6 +40,8 @@ export const SAMPLES_ID = {
   emptyAction: "Tambah penyewa",
   offline: "Anda sedang luring. Terakhir disimpan pukul 09.12",
   info: "Pak Joko sudah mencatat pembayaran ini pukul 09.05",
+  notAllowed: `Hanya ${OWNER} yang bisa mengubah ini`,
+  notAllowedReason: "Pengaturan tagihan dan denda keterlambatan hanya untuk pemilik kos.",
   main: "Simpan dan lanjutkan",
   white: "Lewati untuk sekarang",
   row: "Tandai",
@@ -98,6 +102,9 @@ export const SAMPLES_EN: Samples = {
   emptyAction: "Add a tenant",
   offline: "You're offline. Saved at 09:12",
   info: "Pak Joko recorded this payment at 09:05",
+  // The English panels render the real message; this is for symmetry with the Indonesian set.
+  notAllowed: `Only ${OWNER} can change this`,
+  notAllowedReason: "Billing setup is for the owner.",
   main: "Save and continue",
   white: "Skip for now",
   row: "Mark",

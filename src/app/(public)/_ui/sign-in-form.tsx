@@ -13,9 +13,10 @@ const ORDER = ["email", "password"] as const satisfies Array<"email" | "password
 /**
  * Email, password, "Forgot password?" under the password, then Sign in
  * straight after (spec section 10). Forgot password uses the email typed
- * above it; Enter in either field signs in.
+ * above it; Enter in either field signs in. `next` is the role page to open
+ * afterwards, if any.
  */
-export function SignInForm({ initialEmail = "" }: { initialEmail?: string }) {
+export function SignInForm({ initialEmail = "", next }: { initialEmail?: string; next?: string }) {
   const t = useTranslations("auth");
   const form = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState(initialEmail);
@@ -41,6 +42,7 @@ export function SignInForm({ initialEmail = "" }: { initialEmail?: string }) {
       }}
       className="flex flex-col gap-7"
     >
+      {next !== undefined && <input type="hidden" name="next" value={next} />}
       <div className="flex flex-col gap-6">
         <TextField
           name="email"

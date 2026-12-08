@@ -35,6 +35,10 @@ describe("MOTION_CSS", () => {
     expect(MOTION_CSS).toContain(".motion-breath{animation:motion-breath 1400ms");
   });
 
+  it("fades content in over 180ms, on its own or as each child is added", () => {
+    expect(MOTION_CSS).toContain(".motion-fade-in,.motion-fade-children>*{animation:motion-fade-in var(--motion-fade-duration)");
+  });
+
   it("turns movement into cross-fades, numbers into final values, and stills press and breath with reduced motion", () => {
     const reduced = MOTION_CSS.slice(MOTION_CSS.indexOf("@media (prefers-reduced-motion: reduce)"));
     expect(reduced).toContain("--motion-default-duration:150ms;--motion-default-ease:ease-out;");

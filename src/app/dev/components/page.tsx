@@ -15,7 +15,8 @@ import { SegmentedNav } from "@/components/segmented-control";
 import { Loading, SkeletonRows, SkeletonTiles } from "@/components/skeleton";
 import { TabBar } from "@/components/tab-bar";
 import { TextAreaField, TextField } from "@/components/text-field";
-import { BIG_AMOUNT, KOS_NAME, NEG_AMOUNT, SAMPLES_EN, SAMPLES_ID, type Samples, TENANT } from "./samples";
+import { NotAllowed, NotAllowedCard } from "../../(app)/_shell/states";
+import { BIG_AMOUNT, KOS_NAME, NEG_AMOUNT, OWNER, SAMPLES_EN, SAMPLES_ID, type Samples, TENANT } from "./samples";
 import { RadioRowsDemo, ThemeChoiceDemo } from "./theme-choice";
 
 /**
@@ -93,6 +94,15 @@ function Panel({ theme, lang }: { theme: "light" | "dark"; lang: Lang }) {
             </Button>
           }
         />
+
+        {/* "Not allowed": the real component and message in English; Indonesian has no messages yet. */}
+        <div data-testid={`not-allowed-${theme}-${lang}`}>
+          {lang === "en" ? (
+            <NotAllowed ownerName={OWNER} reason={S.notAllowedReason} />
+          ) : (
+            <NotAllowedCard title={S.notAllowed} reason={S.notAllowedReason} />
+          )}
+        </div>
 
         <Card className="flex flex-col gap-4 p-5">
           <TextField id={`${id}-email`} label={S.email} type="email" autoComplete="email" hint={S.emailHint} />

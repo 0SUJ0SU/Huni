@@ -22,10 +22,11 @@ export function EmptyState({
   text?: ReactNode;
   /** One next step: a white Button with `edge`. */
   action?: ReactNode;
-  headingLevel?: 2 | 3;
+  /** 1 when the state is the whole page (errors, not found). */
+  headingLevel?: 1 | 2 | 3;
   className?: string;
 }) {
-  const Heading = headingLevel === 2 ? "h2" : "h3";
+  const Heading = headingLevel === 1 ? "h1" : headingLevel === 2 ? "h2" : "h3";
   return (
     <Card className={cx("flex flex-col items-start gap-2 px-5 py-6", className)}>
       <span className="flex size-target items-center justify-center rounded-full bg-surface-sunken text-ink-2">

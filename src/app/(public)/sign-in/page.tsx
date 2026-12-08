@@ -5,6 +5,7 @@ import { Button } from "@/components/button";
 import { formatTime } from "@/i18n/format";
 import { currentSession } from "@/server/auth/current-session";
 import { browserDemo } from "@/server/auth/landing";
+import { withNext } from "@/server/auth/next-path";
 import { DEMO_ENDED_PATH, SIGN_IN_EMAIL_PATH, SIGN_UP_PATH } from "@/server/auth/paths";
 import { DEMO_TIME_ZONE } from "@/server/demo/time-zone";
 import { DemoRows } from "../_ui/demo-rows";
@@ -16,10 +17,12 @@ export const metadata: Metadata = { title: "Huni" };
 
 /**
  * Sign in (SignIn board), or "Continue your demo" when this browser has a demo
- * open (AuthDemoOpen board). Plays the intro on a cold start.
+ * open (AuthDemoOpen board). Plays the intro on a cold start. `?next=` is the
+ * role page that sent a signed-out visitor here; it goes on to the sign-in form.
  */
-export default async function SignInPage() {
-  if (await currentSession()) redirect("/");
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const { next } = await searchParams;
+  if (await currentSession()) redirect(withNext("/", next));
   const demo = await browserDemo();
   if (demo.status === "ended") redirect(DEMO_ENDED_PATH);
   const t = await getTranslations();
@@ -52,7 +55,7 @@ export default async function SignInPage() {
           </p>
         )}
         <div data-intro-rise="3" className="mt-auto flex flex-col gap-2 pt-7">
-          <Button href={SIGN_IN_EMAIL_PATH} variant={open ? "white" : "main"} edge={open} block>
+          <Button href={withNext(SIGN_IN_EMAIL_PATH, next)} variant={open ? "white" : "main"} edge={open} block>
             {t("auth.signIn.button")}
           </Button>
           <Button href={SIGN_UP_PATH} variant="white" edge block>

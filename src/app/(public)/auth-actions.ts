@@ -6,6 +6,7 @@ import { isEmailConfirmed, resetTokenEmail, userIdForEmail } from "@/server/auth
 import { callAuth } from "@/server/auth/call-auth";
 import { currentSession } from "@/server/auth/current-session";
 import { checkEmail, checkNewPassword, type FieldError, normalizeEmail, text } from "@/server/auth/form-input";
+import { NEXT_PARAM, withNext } from "@/server/auth/next-path";
 import { CHECK_EMAIL_PATH, NEW_PASSWORD_PATH, SIGN_IN_EMAIL_PATH } from "@/server/auth/paths";
 import { type Pending, PENDING_COOKIE, pendingCookie, readPending, resendWait } from "@/server/auth/pending-email";
 import type { AuthErrorKey, FormState } from "./form-state";
@@ -57,7 +58,8 @@ export async function signInWithPassword(_: FormState, form: FormData): Promise<
   if (errors.email || errors.password) return { errors, values };
 
   const result = await callAuth("/sign-in/email", { email, password, callbackURL: "/" });
-  if (result.ok) redirect("/");
+  // "/" checks `next` belongs to the role signed in as; anything else is dropped here.
+  if (result.ok) redirect(withNext("/", form.get(NEXT_PARAM)));
   if (result.code === "EMAIL_NOT_VERIFIED") {
     const userId = (await userIdForEmail(email)) ?? undefined;
     return startPending({ kind: "verify", email, userId, sentAt: Date.now() });
@@ -100,12 +102,13 @@ export async function signUpWithPassword(_: FormState, form: FormData): Promise<
   return startPending({ kind: "verify", email, userId: result.data.user.id, sentAt: Date.now() });
 }
 
-/** Continue with Google: Better Auth returns Google's URL and sets its state cookie. */
-export async function signInWithGoogle(): Promise<FormState> {
+/** Continue with Google: Better Auth returns Google's URL and sets its state cookie. Google comes back to `/`, with `next` if there was one. */
+export async function signInWithGoogle(_: FormState, form: FormData): Promise<FormState> {
+  const next = form.get(NEXT_PARAM);
   const result = await callAuth<{ url: string }>("/sign-in/social", {
     provider: "google",
-    callbackURL: "/",
-    errorCallbackURL: `${SIGN_IN_EMAIL_PATH}?error=google`,
+    callbackURL: withNext("/", next),
+    errorCallbackURL: withNext(`${SIGN_IN_EMAIL_PATH}?error=google`, next),
   });
   if (!result.ok || !result.data.url) return { errors: { form: failure(result.ok ? 500 : result.status, result.ok ? "" : result.code) } };
   redirect(result.data.url);

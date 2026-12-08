@@ -81,6 +81,8 @@ const cssEase = (ease: Timing["ease"]) => (ease === "easeOut" ? "ease-out" : `cu
  * - `.motion-press`: the press feedback (scale while held; a tint only with reduced motion)
  * - `.motion-breath`: the skeleton breath (still with reduced motion)
  * - `.motion-fade-in`: content replacing a skeleton
+ * - `.motion-fade-children`: the same for each child as it's added, on the
+ *   role pages' columns, so a page fades in where its loading skeleton was
  */
 export const MOTION_CSS = [
   `:root{${Object.entries(TIMINGS)
@@ -91,7 +93,7 @@ export const MOTION_CSS = [
   `@keyframes motion-breath{0%,100%{opacity:1}50%{opacity:.55}}`,
   `.motion-breath{animation:motion-breath ${MOTION.breath}ms ease-in-out infinite}`,
   `@keyframes motion-fade-in{from{opacity:0}to{opacity:1}}`,
-  `.motion-fade-in{animation:motion-fade-in var(--motion-fade-duration) var(--motion-fade-ease) both}`,
+  `.motion-fade-in,.motion-fade-children>*{animation:motion-fade-in var(--motion-fade-duration) var(--motion-fade-ease) both}`,
   `@media (prefers-reduced-motion: reduce){:root{${Object.keys(TIMINGS)
     .filter((name) => name !== "fade")
     // Numbers show their final value straight away; everything else cross-fades.

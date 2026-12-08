@@ -63,6 +63,14 @@ for (const { theme, lang } of panels) {
       expect(describedBy).toContain("-error");
     });
 
+    test("not allowed names the owner", async ({ page }) => {
+      const state = page.getByTestId(`not-allowed-${theme}-${lang}`);
+      const owner = "Ibu Sri Rahayu Kusumawardhani";
+      await expect(state.getByRole("heading", { level: 2 })).toHaveText(
+        lang === "en" ? `Only ${owner} can change this` : `Hanya ${owner} yang bisa mengubah ini`,
+      );
+    });
+
     test("the theme choice is a radio group", async ({ page }) => {
       const panel = page.getByTestId(`panel-${theme}-${lang}`);
       const radios = panel.getByRole("group", { name: lang === "en" ? "Theme" : "Tema" }).getByRole("radio");

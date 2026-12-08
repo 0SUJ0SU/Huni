@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { IconLink } from "./icon-button";
+import { OfflineNote } from "./offline-note";
 
 /**
  * Page headers, one h1 per screen, no subtitles (design system, ScreenHeader):
@@ -10,6 +11,7 @@ import { IconLink } from "./icon-button";
  * - sub: a round back button, 8px, then the title (28/34) on one line; with
  *   no back link (finishing setup) the title stands alone, inset 4px
  * `below` holds what sits under the title row (the Inbox segmented control).
+ * The offline note comes last, under everything else in the header.
  */
 type HeaderProps =
   | { variant: "home"; title: string; date: string; actions?: ReactNode; below?: ReactNode; className?: string }
@@ -41,6 +43,7 @@ export function ScreenHeader(props: HeaderProps) {
     <header className={cx("flex flex-col gap-4", className)}>
       {row}
       {below}
+      <OfflineNote />
     </header>
   );
 }

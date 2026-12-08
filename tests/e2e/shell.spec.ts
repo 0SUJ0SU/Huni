@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { ownerWithKos, ownIp } from "./flows";
+import { expect, type Page, test } from "@playwright/test";
+import { ownerWithKos, ownIp, PASSWORD } from "./flows";
 
 /**
  * The role shells (spec section 10): tab bars, headers, Inbox, Account and
@@ -95,5 +95,57 @@ test("account: change the name, pick a theme that sticks, and sign out", async (
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.locator("html")).toHaveAttribute("data-theme-pref", "dark");
   await page.goto("/owner");
+  // Signed out: sign-in, keeping the page that was asked for.
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fowner$/);
+});
+
+async function signOutThenOpen(page: Page, path: string): Promise<void> {
+  await page.getByRole("link", { name: "Account" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
+  await page.goto(path);
+}
+
+async function signInWithEmail(page: Page, email: string): Promise<void> {
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/sign-in\/email\?next=/);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+test("a page asked for while signed out opens after signing in", async ({ page }) => {
+  const email = await ownerWithKos(page, "shell-next");
+  await signOutThenOpen(page, "/owner/inbox?tab=updates");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fowner%2Finbox%3Ftab%3Dupdates$/);
+  await signInWithEmail(page, email);
+  await expect(page).toHaveURL(/\/owner\/inbox\?tab=updates$/);
+  await expect(page.getByRole("heading", { level: 2, name: "No updates yet" })).toBeVisible();
+});
+
+test("another role's page asked for while signed out gives way to the person's own home", async ({ page }) => {
+  const email = await ownerWithKos(page, "shell-next-other");
+  await signOutThenOpen(page, "/tenant/bills");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Ftenant%2Fbills$/);
+  await signInWithEmail(page, email);
+  await expect(page).toHaveURL(/\/owner$/);
+});
+
+test("a path that doesn't exist says so and leads home", async ({ page }) => {
+  const response = await page.goto("/owner/nothing-here");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "This page doesn't exist" })).toBeVisible();
+  await page.getByRole("link", { name: "Go home" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test("going offline shows when the page was saved, under the header, and coming back clears it", async ({ page, context }) => {
+  await ownerWithKos(page, "shell-offline");
+  const note = page.getByRole("status").filter({ hasText: "You're offline" });
+  await expect(note).toHaveCount(0);
+  await context.setOffline(true);
+  await expect(note).toHaveText(/^You're offline\. Saved at \d{2}:\d{2}$/);
+  await expect(page.locator("header").getByText(/You're offline/)).toBeVisible();
+  await context.setOffline(false);
+  await expect(note).toHaveCount(0);
 });

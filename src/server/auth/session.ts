@@ -10,6 +10,7 @@ import type { Actor, ActorKos } from "../permissions/can";
 import { auth, ensureAuthReady } from "./better-auth";
 import { demoCookieFromHeaders, readDemoCookie } from "../demo/cookie";
 import { demoOrgStatus } from "../demo/launch";
+import { REQUESTED_PATH_HEADER, withNext } from "./next-path";
 import { CHOOSE_PLACE_PATH, DEMO_ENDED_PATH, ROLE_HOME, SET_UP_KOS_PATH, SIGN_IN_PATH, START_PATH } from "./paths";
 import { tagSentryActor } from "../observability/sentry-tags";
 import { isRole, type Role } from "./roles";
@@ -90,15 +91,17 @@ export function memberHome(actor: Actor): string {
 }
 
 /**
- * The actor for this request, or a redirect: signed out → sign-in; no
+ * The actor for this request, or a redirect: signed out → sign-in, keeping
+ * the role page that was asked for as `?next=` (the proxy passes it in); no
  * membership → "No kos yet"; memberships but no valid active org → the org
  * chooser; an owner with no kos → "Set up your kos". Cached for the request, so the layout and the page share one lookup.
  */
 export const requireMember = cache(async (): Promise<Actor> => {
-  const result = await lookupMember(await requestHeaders());
+  const headers = await requestHeaders();
+  const result = await lookupMember(headers);
   switch (result.status) {
     case "signed-out":
-      redirect(SIGN_IN_PATH);
+      redirect(withNext(SIGN_IN_PATH, headers.get(REQUESTED_PATH_HEADER)));
     case "no-membership":
       redirect(START_PATH);
     case "choose-place":
