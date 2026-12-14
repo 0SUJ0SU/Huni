@@ -1,10 +1,12 @@
 import "server-only";
-import { and, eq, isNull } from "drizzle-orm";
-import { kos, occupancy, room } from "../db/schema/huni";
+import { and, eq, gt, gte, inArray, isNull, or } from "drizzle-orm";
+import { todayIn } from "@/lib/dates";
+import { inviteCode, kos, occupancy, room, tenancy } from "../db/schema/huni";
 import { withOrg } from "../db/with-org";
 import { type Actor, can } from "../permissions/can";
+import { type RoomStatus, roomStatus } from "../rooms/status";
 
-export type RoomStatus = (typeof room.$inferSelect)["status"];
+export type { RoomStatus };
 export type RoomRow = { id: string; name: string; status: RoomStatus };
 export type RoomGroup = { label: string | null; rooms: RoomRow[] };
 
@@ -22,17 +24,51 @@ export function groupRooms(rows: Array<RoomRow & { groupLabel: string | null }>)
     .map(([label, rooms]) => ({ label, rooms: rooms.sort((x, y) => byName.compare(x.name, y.name)) }));
 }
 
-/** A kos's active rooms for Rooms (owner and caretaker), read-only. Refused unless can(actor, "room.read", kosId). */
-export async function roomsOf(actor: Actor, kosId: string): Promise<RoomGroup[]> {
+/**
+ * A kos's active rooms for Rooms (owner and caretaker), read-only, with the
+ * status `roomStatus()` computes from stays and open tenant codes on the kos's
+ * today. Refused unless can(actor, "room.read", kosId).
+ */
+export async function roomsOf(actor: Actor, kosId: string, now: Date = new Date()): Promise<RoomGroup[]> {
   if (!can(actor, "room.read", kosId)) throw new Error("Not allowed to read rooms of this kos");
-  const rows = await withOrg({ orgId: actor.orgId, userId: actor.userId }, (tx) =>
-    tx
+  const rows = await withOrg({ orgId: actor.orgId, userId: actor.userId }, async (tx) => {
+    const [place] = await tx.select({ timezone: kos.timezone }).from(kos).where(eq(kos.id, kosId));
+    if (!place) return [];
+    const today = todayIn(place.timezone, now);
+    const rooms = await tx
       .select({ id: room.id, name: room.name, status: room.status, groupLabel: room.groupLabel })
       .from(room)
-      .where(and(eq(room.kosId, kosId), isNull(room.archivedAt))),
-  );
+      .where(and(eq(room.kosId, kosId), isNull(room.archivedAt)));
+    const roomIds = rooms.map((r) => r.id);
+    if (!roomIds.length) return [];
+    const stays = await tx
+      .select({ roomId: tenancy.roomId, startsOn: tenancy.startsOn, endsOn: tenancy.endsOn })
+      .from(tenancy)
+      .where(and(inArray(tenancy.roomId, roomIds), or(isNull(tenancy.endsOn), gte(tenancy.endsOn, today))));
+    const invites = await tx
+      .select({ roomId: inviteCode.roomId })
+      .from(inviteCode)
+      .where(
+        and(
+          inArray(inviteCode.roomId, roomIds),
+          isNull(inviteCode.usedAt),
+          isNull(inviteCode.revokedAt),
+          gt(inviteCode.expiresAt, now),
+        ),
+      );
+    const staysOf = groupBy(stays, (s) => s.roomId);
+    const invitesOf = groupBy(invites, (i) => i.roomId);
+    return rooms.map((r) => ({ ...r, status: roomStatus(r, staysOf.get(r.id) ?? [], invitesOf.get(r.id) ?? [], today) }));
+  });
   return groupRooms(rows);
 }
+
+function groupBy<T, K>(rows: readonly T[], key: (row: T) => K): Map<K, T[]> {
+  const map = new Map<K, T[]>();
+  for (const row of rows) map.set(key(row), [...(map.get(key(row)) ?? []), row]);
+  return map;
+}
+
 
 export type TenantRoom = { roomName: string; kosName: string; timeZone: (typeof kos.$inferSelect)["timezone"] };
 

@@ -3,7 +3,7 @@
  */
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { createTestOrg, deleteTestOrgs } from "../../../tests/helpers/orgs";
+import { createTestOrg, deleteTestOrgs, insertRoom, insertStay } from "../../../tests/helpers/orgs";
 import { closeAdminPool, getAdminDb } from "./admin-client";
 import { newId } from "./id";
 import { member, organization, user } from "./schema/auth";
@@ -92,23 +92,24 @@ describe("member rules", () => {
 });
 
 describe("room and occupancy rules", () => {
-  it("allows one active occupancy per member", async () => {
+  it("never lets one member's stays overlap", async () => {
     const o = await createTestOrg("one-room");
+    const db = getAdminDb();
+    const other = await insertRoom(db, { orgId: o.orgId, kosId: o.kosId });
     const message = await failure(
-      getAdminDb()
-        .insert(occupancy)
-        .values({ orgId: o.orgId, roomId: o.roomId, memberId: o.tenantMemberId, startsOn: "2026-02-01" }),
+      insertStay(db, { orgId: o.orgId, roomId: other.roomId, memberIds: [o.tenantMemberId], startsOn: "2026-02-01" }),
     );
-    expect(message).toMatch(/occupancy_member_id_current_unique|duplicate key/);
+    expect(message).toMatch(/occupancy_member_no_overlap|conflicting key/);
   });
 
   it("keeps active room names unique per kos, and frees a name once archived", async () => {
     const o = await createTestOrg("room-names");
     const db = getAdminDb();
-    const message = await failure(db.insert(room).values({ orgId: o.orgId, kosId: o.kosId, name: "7B" }));
+    const typed = { orgId: o.orgId, kosId: o.kosId, roomTypeId: o.roomTypeId };
+    const message = await failure(db.insert(room).values({ ...typed, name: "7B" }));
     expect(message).toMatch(/room_kos_id_name_active_unique|duplicate key/);
     await db.update(room).set({ archivedAt: new Date() }).where(eq(room.id, o.roomId));
-    await expect(db.insert(room).values({ orgId: o.orgId, kosId: o.kosId, name: "7B" })).resolves.toBeDefined();
+    await expect(db.insert(room).values({ ...typed, name: "7B" })).resolves.toBeDefined();
   });
 
   it("rejects empty and too-long kos and room names", async () => {
@@ -116,7 +117,7 @@ describe("room and occupancy rules", () => {
     const db = getAdminDb();
     expect(await failure(db.insert(kos).values({ orgId: o.orgId, name: "   " }))).toMatch(/kos_name_length/);
     expect(await failure(db.insert(kos).values({ orgId: o.orgId, name: "x".repeat(61) }))).toMatch(/kos_name_length/);
-    expect(await failure(db.insert(room).values({ orgId: o.orgId, kosId: o.kosId, name: "x".repeat(21) }))).toMatch(
+    expect(await failure(db.insert(room).values({ orgId: o.orgId, kosId: o.kosId, roomTypeId: o.roomTypeId, name: "x".repeat(21) }))).toMatch(
       /room_name_length/,
     );
   });

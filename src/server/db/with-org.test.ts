@@ -60,8 +60,8 @@ const tables: {
     table: room as unknown as OrgTable,
     rowId: (o) => o.roomId,
     rawInsert: () => ({
-      text: `insert into room (id, org_id, kos_id, name) values ($1, $2, $3, $4)`,
-      values: [newId(), a.orgId, a.kosId, `R${newId(4)}`],
+      text: `insert into room (id, org_id, kos_id, room_type_id, name) values ($1, $2, $3, $4, $5)`,
+      values: [newId(), a.orgId, a.kosId, a.roomTypeId, `R${newId(4)}`],
     }),
   },
   {
@@ -78,8 +78,8 @@ const tables: {
     table: occupancy as unknown as OrgTable,
     rowId: (o) => o.occupancyId,
     rawInsert: () => ({
-      text: `insert into occupancy (id, org_id, room_id, member_id, starts_on, ends_on) values ($1, $2, $3, $4, '2025-01-01', '2025-06-30')`,
-      values: [newId(), a.orgId, a.roomId, a.ownerMemberId],
+      text: `insert into occupancy (id, org_id, room_id, tenancy_id, member_id, starts_on, ends_on) values ($1, $2, $3, $4, $5, '2026-01-01', '2026-06-30')`,
+      values: [newId(), a.orgId, a.roomId, a.tenancyId, a.ownerMemberId],
     }),
   },
 ];
@@ -165,14 +165,23 @@ function interpolate(text: string, values: unknown[]): string {
 
 describe("composite foreign keys", () => {
   it("block a room that points at another org's kos, even with the right context", async () => {
-    const message = await rlsError(asA((tx) => tx.insert(room).values({ orgId: a.orgId, kosId: b.kosId, name: "X1" })));
+    const message = await rlsError(
+      asA((tx) => tx.insert(room).values({ orgId: a.orgId, kosId: b.kosId, roomTypeId: a.roomTypeId, name: "X1" })),
+    );
     expect(message).toMatch(/room_kos_fk|foreign key/);
   });
 
   it("block an occupancy that points at another org's member", async () => {
     const message = await rlsError(
       asA((tx) =>
-        tx.insert(occupancy).values({ orgId: a.orgId, roomId: a.roomId, memberId: b.tenantMemberId, startsOn: "2025-01-01", endsOn: "2025-02-01" }),
+        tx.insert(occupancy).values({
+          orgId: a.orgId,
+          roomId: a.roomId,
+          tenancyId: a.tenancyId,
+          memberId: b.tenantMemberId,
+          startsOn: "2026-01-01",
+          endsOn: "2026-02-01",
+        }),
       ),
     );
     expect(message).toMatch(/occupancy_member_fk|foreign key/);

@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getAdminDb } from "@/server/db/admin-client";
 import { newId } from "@/server/db/id";
-import { caretakerAssignment, kos, occupancy, room } from "@/server/db/schema/huni";
+import { caretakerAssignment, kos } from "@/server/db/schema/huni";
+import { insertRoom, insertStay } from "../../../tests/helpers/orgs";
 import { can } from "@/server/permissions/can";
 import {
   createOrgAs,
@@ -32,9 +33,7 @@ async function addKos(orgId: string, opts: { archived?: boolean; canPost?: boole
 }
 
 async function addRoom(orgId: string, kosId: string): Promise<string> {
-  const id = newId();
-  await getAdminDb().insert(room).values({ id, orgId, kosId, name: id.slice(0, 6) });
-  return id;
+  return (await insertRoom(getAdminDb(), { orgId, kosId })).roomId;
 }
 
 async function join(owner: TestUser, orgId: string, label: string, role: "caretaker" | "tenant") {
@@ -101,12 +100,9 @@ describe("lookupMember", () => {
     const oldRoom = await addRoom(orgId, oldKos);
     const homeRoom = await addRoom(orgId, homeKos);
     const tenant = await join(owner, orgId, "tenant", "tenant");
-    await getAdminDb()
-      .insert(occupancy)
-      .values([
-        { id: newId(), orgId, roomId: oldRoom, memberId: tenant.memberId, startsOn: "2026-01-01", endsOn: "2026-06-30" },
-        { id: newId(), orgId, roomId: homeRoom, memberId: tenant.memberId, startsOn: "2026-07-01" },
-      ]);
+    const db = getAdminDb();
+    await insertStay(db, { orgId, roomId: oldRoom, memberIds: [tenant.memberId], startsOn: "2026-01-01", endsOn: "2026-06-30" });
+    await insertStay(db, { orgId, roomId: homeRoom, memberIds: [tenant.memberId], startsOn: "2026-07-01" });
 
     const actor = await actorOf(tenant.headers);
     expect(actor).toMatchObject({ role: "tenant", tenantKosId: homeKos, tenantRoomId: homeRoom });

@@ -3,7 +3,7 @@
  * with no policy, so even an accidental grant shows nothing. Only the admin
  * client (cron, demo clone and cleanup) touches them.
  */
-import { index, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { newId } from "../id";
 
 export const demoLaunch = pgTable(
@@ -33,4 +33,23 @@ export const cronRun = pgTable(
     error: text("error"),
   },
   (t) => [index("cron_run_job_started_at_idx").on(t.job, t.startedAt)],
+).enableRLS();
+
+/**
+ * Join-page lookups (spec section 5), for the rate limit: 10 failed lookups per
+ * key in 10 minutes. `key_hash` is an HMAC of the IP, and the user id when
+ * signed in, keyed from the auth secret. Written only by app_invite_lookup()
+ * (a SECURITY DEFINER function); pruned daily after 24 hours.
+ */
+export const joinAttempt = pgTable(
+  "join_attempt",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => newId()),
+    keyHash: text("key_hash").notNull(),
+    ok: boolean("ok").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("join_attempt_key_hash_created_at_idx").on(t.keyHash, t.createdAt)],
 ).enableRLS();

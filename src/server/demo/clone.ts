@@ -5,7 +5,8 @@ import { getAdminDb } from "../db/admin-client";
 import { newId } from "../db/id";
 import { demoLaunch } from "../db/schema/admin";
 import { member, organization, user } from "../db/schema/auth";
-import { caretakerAssignment, kos, occupancy, room } from "../db/schema/huni";
+import { rupiah } from "@/i18n/format";
+import { caretakerAssignment, kos, memberProfile, occupancy, room, roomType, tenancy, tenancyRent } from "../db/schema/huni";
 import { type DemoFixture, demoFixture, monthsAgoInZone } from "./fixture";
 
 export const DEMO_LIFETIME_MS = 24 * 60 * 60 * 1000;
@@ -150,31 +151,50 @@ export async function cloneDemo(opts: {
     const caretaker = people[1]!;
     const tenants = people.slice(2);
 
-    const kosRows = fixture.kos.map((k) => ({ ...k, id: newId() }));
+    await tx.insert(memberProfile).values(people.map((p) => ({ orgId, memberId: p.memberId, displayName: p.name })));
+
+    const kosRows = fixture.kos.map((k) => ({ ...k, id: newId(), roomTypeId: newId() }));
     await tx
       .insert(kos)
       .values(kosRows.map((k) => ({ id: k.id, orgId, name: k.name, address: k.address, timezone: k.timezone })));
+    await tx.insert(roomType).values(
+      kosRows.map((k) => ({ id: k.roomTypeId, orgId, kosId: k.id, name: "Standard", maxOccupants: 1, price: rupiah(1_350_000) })),
+    );
 
     const roomRows = kosRows.flatMap((k) =>
-      k.rooms.map((r) => ({ ...r, id: newId(), kosId: k.id, timezone: k.timezone })),
+      k.rooms.map((r) => ({ ...r, id: newId(), kosId: k.id, roomTypeId: k.roomTypeId, timezone: k.timezone })),
     );
-    await tx
-      .insert(room)
-      .values(roomRows.map((r) => ({ id: r.id, orgId, kosId: r.kosId, name: r.name, groupLabel: r.floor, status: r.status })));
+    await tx.insert(room).values(
+      roomRows.map((r) => ({
+        id: r.id,
+        orgId,
+        kosId: r.kosId,
+        roomTypeId: r.roomTypeId,
+        name: r.name,
+        groupLabel: r.floor,
+        // "Occupied" comes from the stay; the column holds the owner's setting only.
+        status: r.status === "occupied" ? ("vacant" as const) : r.status,
+      })),
+    );
 
     await tx
       .insert(caretakerAssignment)
       .values({ id: newId(), orgId, memberId: caretaker.memberId, kosId: kosRows[fixture.caretaker.kos]!.id });
 
-    const occupied = roomRows.filter((r) => r.tenant !== undefined);
-    await tx.insert(occupancy).values(
-      occupied.map((r) => ({
-        id: newId(),
-        orgId,
-        roomId: r.id,
+    const stays = roomRows
+      .filter((r) => r.tenant !== undefined)
+      .map((r) => ({
+        room: r,
+        tenancyId: newId(),
         memberId: tenants[r.tenant!]!.memberId,
         startsOn: monthsAgoInZone(now, fixture.tenants[r.tenant!]!.monthsAgo, r.timezone),
-      })),
+      }));
+    await tx.insert(tenancy).values(stays.map((s) => ({ id: s.tenancyId, orgId, roomId: s.room.id, startsOn: s.startsOn })));
+    await tx.insert(tenancyRent).values(
+      stays.map((s) => ({ orgId, tenancyId: s.tenancyId, amount: rupiah(1_350_000), fromDate: s.startsOn, reason: "start" as const })),
+    );
+    await tx.insert(occupancy).values(
+      stays.map((s) => ({ id: newId(), orgId, roomId: s.room.id, tenancyId: s.tenancyId, memberId: s.memberId, startsOn: s.startsOn })),
     );
 
     return {

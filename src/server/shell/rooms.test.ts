@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { createTestOrg, deleteTestOrgs } from "../../../tests/helpers/orgs";
+import { createTestOrg, deleteTestOrgs, insertStay, testInviteCode } from "../../../tests/helpers/orgs";
 import { getAdminDb } from "../db/admin-client";
-import { room } from "../db/schema/huni";
+import { inviteCode, room } from "../db/schema/huni";
 import type { Actor } from "../permissions/can";
 import { groupRooms, roomsOf, tenantRoom } from "./rooms";
 
@@ -25,10 +25,28 @@ describe("rooms on Neon", () => {
   it("lists a kos's active rooms for those who may read them, and refuses others", async () => {
     const org = await createTestOrg("shell-rooms");
     const db = getAdminDb();
-    await db.insert(room).values([
-      { orgId: org.orgId, kosId: org.kosId, name: "1A", groupLabel: "Floor 1" },
-      { orgId: org.orgId, kosId: org.kosId, name: "OLD", archivedAt: new Date() },
-    ]);
+    const typed = { orgId: org.orgId, kosId: org.kosId, roomTypeId: org.roomTypeId };
+    const [, , reservedByCode, reservedByStay] = await db
+      .insert(room)
+      .values([
+        { ...typed, name: "1A", groupLabel: "Floor 1" },
+        { ...typed, name: "1B", groupLabel: "Floor 1", status: "maintenance" },
+        { ...typed, name: "1C", groupLabel: "Floor 1" },
+        { ...typed, name: "1D", groupLabel: "Floor 1" },
+        { ...typed, name: "1E", groupLabel: "Floor 1", status: "reserved" },
+        { ...typed, name: "OLD", archivedAt: new Date() },
+      ])
+      .returning({ id: room.id });
+    await db.insert(inviteCode).values({
+      orgId: org.orgId,
+      kind: "tenant",
+      code: testInviteCode(),
+      kosId: org.kosId,
+      roomId: reservedByCode!.id,
+      moveInOn: "2026-12-20",
+      createdBy: org.ownerMemberId,
+    });
+    await insertStay(db, { orgId: org.orgId, roomId: reservedByStay!.id, memberIds: [org.caretakerMemberId], startsOn: "2099-01-01" });
     const on = { archived: false, caretakerCanPost: false, caretakerCanBroadcast: false, caretakerCanRecordCash: false };
     const owner: Actor = {
       userId: org.ownerUserId,
@@ -42,9 +60,18 @@ describe("rooms on Neon", () => {
       kos: { [org.kosId]: on },
     };
     const groups = await roomsOf(owner, org.kosId);
-    expect(groups).toEqual([
-      { label: "Floor 1", rooms: [expect.objectContaining({ name: "1A", status: "vacant" })] },
-      { label: null, rooms: [expect.objectContaining({ name: "7B", status: "occupied" })] },
+    expect(groups.map((g) => [g.label, g.rooms.map((x) => [x.name, x.status])])).toEqual([
+      [
+        "Floor 1",
+        [
+          ["1A", "vacant"],
+          ["1B", "maintenance"],
+          ["1C", "reserved"],
+          ["1D", "reserved"],
+          ["1E", "reserved"],
+        ],
+      ],
+      [null, [["7B", "occupied"]]],
     ]);
     await expect(roomsOf({ ...owner, kos: {} }, org.kosId)).rejects.toThrow("Not allowed");
   });

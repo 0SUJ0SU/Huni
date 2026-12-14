@@ -5,7 +5,8 @@ import { getAdminDb } from "@/server/db/admin-client";
 import { newId } from "@/server/db/id";
 import { demoLaunch } from "@/server/db/schema/admin";
 import { member, organization, session, user } from "@/server/db/schema/auth";
-import { kos, occupancy, room } from "@/server/db/schema/huni";
+import { kos, room } from "@/server/db/schema/huni";
+import { insertRoomType, insertStay } from "../../../tests/helpers/orgs";
 import { cleanUpExpiredDemos, DEMO_LAUNCH_RETENTION_MS, ORPHAN_DEMO_USER_AGE_MS } from "./cleanup";
 
 const HOUR = 60 * 60 * 1000;
@@ -61,8 +62,9 @@ async function seedOrg(opts: { demo: boolean; expiresAt: Date | null; demoUsers?
     })),
   );
   await db.insert(kos).values({ id: kosId, orgId, name: `Kos ${tag}` });
-  await db.insert(room).values({ id: roomId, orgId, kosId, name: "7B", status: "occupied" });
-  await db.insert(occupancy).values({ id: newId(), orgId, roomId, memberId: memberIds[2]!, startsOn: "2026-12-01" });
+  const roomTypeId = await insertRoomType(db, { orgId, kosId });
+  await db.insert(room).values({ id: roomId, orgId, kosId, roomTypeId, name: "7B" });
+  await insertStay(db, { orgId, roomId, memberIds: [memberIds[2]!], startsOn: "2026-12-01" });
   return { orgId, userIds, sessionIds, kosId };
 }
 
