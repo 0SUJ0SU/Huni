@@ -119,7 +119,7 @@ test("two places: Switch place in Account and the chooser both open the other pl
     await expect(sheet.getByRole("button", { name: /Kos Melati 12/ })).toHaveAttribute("aria-current", "true");
     await sheet.getByRole("button", { name: /Kos Kenanga/ }).click();
     await expect(page).toHaveURL(/\/tenant$/);
-    // A tenant with no room yet: no "Your room".
+    // A tenant who moved out yesterday: no "Your room".
     await expect(page.getByRole("heading", { level: 2, name: "Your room" })).toHaveCount(0);
 
     await page.goto("/choose-place");
