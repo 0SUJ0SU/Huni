@@ -37,3 +37,27 @@ export async function withOrg<T>(ctx: OrgContext, fn: (tx: OrgTx) => Promise<T>)
     return fn(tx);
   });
 }
+
+/**
+ * A transaction before there's an org: joining with a code (spec section 6,
+ * "Pre-org lookups"). Sets `app.user_id` (or nothing when signed out) and
+ * leaves `app.org_id` empty, so every org table shows no rows; only the named
+ * SECURITY DEFINER functions answer anything. `setOrgContext()` moves the
+ * same transaction into an org once the code says which one.
+ */
+export async function withoutOrg<T>(ctx: { userId: string | null }, fn: (tx: OrgTx) => Promise<T>): Promise<T> {
+  if (ctx.userId !== null && (typeof ctx.userId !== "string" || ctx.userId.trim() === "")) {
+    throw new Error("withoutOrg: userId must be a user id or null");
+  }
+  await ensureSafeAppRole();
+  return getAppDb().transaction(async (tx) => {
+    await tx.execute(sql`select set_config('app.org_id', '', true), set_config('app.user_id', ${ctx.userId ?? ""}, true)`);
+    return fn(tx);
+  });
+}
+
+/** Sets the org for the rest of a `withoutOrg()` transaction, once a claimed code has named it. */
+export async function setOrgContext(tx: OrgTx, orgId: string): Promise<void> {
+  if (typeof orgId !== "string" || orgId.trim() === "") throw new Error("setOrgContext: orgId is required");
+  await tx.execute(sql`select set_config('app.org_id', ${orgId}, true)`);
+}

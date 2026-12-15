@@ -32,7 +32,7 @@ import {
   tenancy,
   tenancyRent,
 } from "./schema/huni";
-import { withOrg } from "./with-org";
+import { setOrgContext, withOrg, withoutOrg } from "./with-org";
 
 let a: TestOrg;
 let b: TestOrg;
@@ -274,6 +274,17 @@ describe("withOrg()", () => {
     expect(inside).toEqual({ org: a.orgId, user: a.ownerUserId });
   });
 
+  it("withoutOrg() sees no org rows until setOrgContext() names an org", async () => {
+    const seen = await withoutOrg({ userId: a.tenantUserId }, async (tx) => {
+      const before = await tx.select({ id: kos.id }).from(kos);
+      await setOrgContext(tx, a.orgId);
+      const after = await tx.select({ orgId: kos.orgId }).from(kos);
+      return { before: before.length, after: [...new Set(after.map((r) => r.orgId))] };
+    });
+    expect(seen).toEqual({ before: 0, after: [a.orgId] });
+    await expect(withoutOrg({ userId: " " }, async () => 1)).rejects.toThrow(/userId/);
+  });
+
   it("rolls back when the callback throws", async () => {
     const name = `Rollback ${newId(6)}`;
     await expect(
@@ -361,22 +372,26 @@ describe("composite foreign keys", () => {
   });
 
   it("block Phase 1 rows that point at another org's kos, room, stay or member", async () => {
-    const cases: Array<[string, Promise<unknown>, RegExp]> = [
+    // Each case runs only when its turn comes, so no rejection waits unhandled.
+    const cases: Array<[string, () => Promise<unknown>, RegExp]> = [
       [
         "room type in org B's kos",
-        asA((tx) => tx.insert(roomType).values({ orgId: a.orgId, kosId: b.kosId, name: "X", price: rupiah(1_000_000) })),
+        () =>
+          asA((tx) => tx.insert(roomType).values({ orgId: a.orgId, kosId: b.kosId, name: "X", price: rupiah(1_000_000) })),
         /room_type_kos_fk|foreign key/,
       ],
       [
         "rent for org B's stay",
-        asA((tx) =>
+        () =>
+          asA((tx) =>
           tx.insert(tenancyRent).values({ orgId: a.orgId, tenancyId: b.tenancyId, amount: rupiah(1_000_000), fromDate: "2030-01-01", reason: "price_change" }),
         ),
         /tenancy_rent_tenancy_fk|foreign key/,
       ],
       [
         "invite for org B's room",
-        asA((tx) =>
+        () =>
+          asA((tx) =>
           tx.insert(inviteCode).values({
             orgId: a.orgId,
             kind: "tenant",
@@ -391,17 +406,19 @@ describe("composite foreign keys", () => {
       ],
       [
         "profile for org B's member",
-        asA((tx) => tx.insert(memberProfile).values({ orgId: a.orgId, memberId: b.ownerMemberId, displayName: "X" })),
+        () =>
+          asA((tx) => tx.insert(memberProfile).values({ orgId: a.orgId, memberId: b.ownerMemberId, displayName: "X" })),
         // The member already has a profile in org B, so the unique index can answer first.
         /member_profile_member_fk|member_profile_member_id_unique|foreign key/,
       ],
       [
         "notification to org B's member",
-        asA((tx) => tx.insert(notification).values({ orgId: a.orgId, memberId: b.ownerMemberId, kosId: a.kosId, kind: "x" })),
+        () =>
+          asA((tx) => tx.insert(notification).values({ orgId: a.orgId, memberId: b.ownerMemberId, kosId: a.kosId, kind: "x" })),
         /notification_member_fk|foreign key/,
       ],
     ];
-    for (const [label, promise, pattern] of cases) expect(await rlsError(promise), label).toMatch(pattern);
+    for (const [label, run, pattern] of cases) expect(await rlsError(run()), label).toMatch(pattern);
   });
 });
 
