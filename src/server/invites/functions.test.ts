@@ -16,6 +16,7 @@ import { organization } from "../db/schema/auth";
 import { inviteCode, kos, memberProfile, room, roomType } from "../db/schema/huni";
 import { withoutOrg } from "../db/with-org";
 import { syncProfileName } from "../profiles/sync-name";
+import { normalizeInviteCode } from "@/lib/invite-code";
 import { claimInvite, joinKeyHash, lookupInvite, releaseInvite } from "./functions";
 
 afterAll(async () => {
@@ -266,6 +267,19 @@ describe("app_sync_profile_name", () => {
 
     expect(await syncProfileName({ userId: o.tenantUserId, orgId: o.orgId }, "   ")).toBe(0);
     expect(await syncProfileName({ userId: o.tenantUserId, orgId: o.orgId }, "Rani Pratiwi")).toBe(0);
+  });
+});
+
+describe("normalising", () => {
+  it("normalizeInviteCode() matches app_normalize_invite_code() exactly", async () => {
+    const inputs = ["MLT-7B4K2Q", "mlt7b4k2q", " mlt - 7b4	k2q ", "MLT--7B4K2Q", "mlt7b4k2", "mlt7b4k2q9", "", "é-abc"];
+    const fromDb = await Promise.all(
+      inputs.map(async (input) => {
+        const { rows } = await db().execute<{ code: string }>(sql`select app_normalize_invite_code(${input}) as code`);
+        return rows[0]!.code;
+      }),
+    );
+    expect(fromDb).toEqual(inputs.map(normalizeInviteCode));
   });
 });
 

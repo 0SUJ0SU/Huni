@@ -103,3 +103,16 @@ export function formatGreetingDate(date: Date, options: DateOptions): string {
 export function formatTime(date: Date, { locale, timeZone }: DateOptions): string {
   return dateFormat(locale, timeZone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
 }
+
+/**
+ * An Indonesian E.164 number the way people write it: the leading 0, then
+ * groups of four, the last group taking what's left (`+6281234567890` →
+ * `0812 3456 7890`, `+628123456789` → `0812 3456 789`). Anything that isn't
+ * `+62` comes back as stored.
+ */
+export function formatPhone(e164: string): string {
+  if (!/^\+62\d+$/.test(e164)) return e164;
+  const local = `0${e164.slice(3)}`;
+  if (local.length <= 8) return local;
+  return `${local.slice(0, 4)} ${local.slice(4, 8)} ${local.slice(8)}`;
+}
