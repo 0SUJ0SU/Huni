@@ -163,6 +163,26 @@ export async function createTestOrg(label: string): Promise<TestOrg> {
   return { orgId, ...ids, roomId, roomTypeId, tenancyId: stay.tenancyId, occupancyId: stay.occupancyIds[0]! };
 }
 
+/**
+ * Another member of a test org: a user and member row (the trigger adds the
+ * profile), with a phone for tenants and caretakers.
+ */
+export async function insertMember(
+  orgId: string,
+  role: "owner" | "caretaker" | "tenant",
+  label: string,
+): Promise<{ userId: string; memberId: string }> {
+  const db = getAdminDb();
+  const userId = newId();
+  const memberId = newId();
+  const tag = `${label}-${newId(8)}`.toLowerCase();
+  created.userIds.push(userId);
+  await db.insert(user).values({ id: userId, name: `${role} ${tag}`, email: `${role}-${tag}@test.invalid`, emailVerified: true });
+  await db.insert(member).values({ id: memberId, organizationId: orgId, userId, role, createdAt: new Date() });
+  if (role !== "owner") await db.update(memberProfile).set({ phone: "+6281234567890" }).where(inArray(memberProfile.memberId, [memberId]));
+  return { userId, memberId };
+}
+
 /** Deletes every org and user this file created. Orgs first: their rows cascade. */
 export async function deleteTestOrgs(): Promise<void> {
   const db = getAdminDb();

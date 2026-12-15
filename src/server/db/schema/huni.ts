@@ -608,7 +608,7 @@ export const notification = pgTable(
     memberId: text("member_id").notNull(),
     kosId: text("kos_id").notNull(),
     kind: text("kind").notNull(),
-    params: jsonb("params").$type<Record<string, string | number | null>>().notNull().default(sql`'{}'::jsonb`),
+    params: jsonb("params").$type<Record<string, string | number | boolean | null>>().notNull().default(sql`'{}'::jsonb`),
     readAt: timestamp("read_at", { withTimezone: true }),
     ...timestamps,
   },
