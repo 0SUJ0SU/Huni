@@ -52,7 +52,23 @@ async function publicTables(): Promise<TableRow[]> {
 describe("RLS meta-test", () => {
   it("every table with org_id has RLS enabled and forced, an org_isolation policy for app_user, and app_user grants", async () => {
     const tables = (await publicTables()).filter((t) => t.has_org_id);
-    expect(tables.map((t) => t.table)).toEqual(expect.arrayContaining(["kos", "room", "caretaker_assignment", "occupancy"]));
+    expect(tables.map((t) => t.table)).toEqual(expect.arrayContaining([
+        "kos",
+        "room",
+        "caretaker_assignment",
+        "occupancy",
+        "room_type",
+        "tenancy",
+        "tenancy_rent",
+        "member_profile",
+        "invite_code",
+        "condition_check",
+        "condition_item",
+        "move_request",
+        "move_out_notice",
+        "notification",
+      ]),
+    );
 
     const { rows: policies } = await getAdminPool().query<{
       tablename: string;
@@ -89,7 +105,7 @@ describe("RLS meta-test", () => {
 
   it("admin-only tables have RLS enabled and forced, no policies, and no app_user grants", async () => {
     const adminTables = tableNames(adminSchema);
-    expect(adminTables).toEqual(expect.arrayContaining(["demo_launch", "cron_run"]));
+    expect(adminTables).toEqual(expect.arrayContaining(["demo_launch", "cron_run", "join_attempt"]));
     const rows = (await publicTables()).filter((t) => adminTables.includes(t.table));
     expect(rows).toHaveLength(adminTables.length);
     for (const t of rows) {

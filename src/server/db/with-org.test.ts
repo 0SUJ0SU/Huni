@@ -4,22 +4,96 @@
  * - org A context never sees org B rows
  * - an update can't move a row to org B
  * - concurrent withOrg() calls for different orgs on one pool stay isolated
+ *
+ * Every org-owned table is listed below; the RLS meta-test fails when a table
+ * with org_id is missing its policy, and this list gives each one its rows.
  */
 import { eq, sql } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createTestOrg, deleteTestOrgs, type TestOrg } from "../../../tests/helpers/orgs";
-import { closeAdminPool } from "./admin-client";
+import { createTestOrg, deleteTestOrgs, insertRoom, type TestOrg, testInviteCode } from "../../../tests/helpers/orgs";
+import { rupiah } from "@/i18n/format";
+import { closeAdminPool, getAdminDb } from "./admin-client";
 import { getAppPool } from "./app-client";
 import { newId } from "./id";
-import { caretakerAssignment, kos, occupancy, room } from "./schema/huni";
+import {
+  caretakerAssignment,
+  conditionCheck,
+  conditionItem,
+  inviteCode,
+  kos,
+  memberProfile,
+  moveOutNotice,
+  moveRequest,
+  notification,
+  occupancy,
+  room,
+  roomType,
+  tenancy,
+  tenancyRent,
+} from "./schema/huni";
 import { withOrg } from "./with-org";
 
 let a: TestOrg;
 let b: TestOrg;
 
+/** One row in each Phase 1 table for an org, beyond what createTestOrg() makes. */
+type Phase1Rows = {
+  freeRoomId: string;
+  rentId: string;
+  profileId: string;
+  inviteId: string;
+  checkId: string;
+  itemId: string;
+  moveRequestId: string;
+  noticeId: string;
+  notificationId: string;
+};
+const rows = new Map<string, Phase1Rows>();
+const row = (o: TestOrg) => rows.get(o.orgId)!;
+
+async function addPhase1Rows(o: TestOrg): Promise<Phase1Rows> {
+  const db = getAdminDb();
+  const { roomId: freeRoomId } = await insertRoom(db, { orgId: o.orgId, kosId: o.kosId, roomTypeId: o.roomTypeId, name: "2C" });
+  const [rent] = await db.select({ id: tenancyRent.id }).from(tenancyRent).where(eq(tenancyRent.tenancyId, o.tenancyId));
+  const [profile] = await db.select({ id: memberProfile.id }).from(memberProfile).where(eq(memberProfile.memberId, o.tenantMemberId));
+  const [invite] = await db
+    .insert(inviteCode)
+    .values({ orgId: o.orgId, kind: "tenant", code: testInviteCode(), kosId: o.kosId, roomId: freeRoomId, moveInOn: "2026-12-20", createdBy: o.ownerMemberId })
+    .returning({ id: inviteCode.id });
+  const [check] = await db
+    .insert(conditionCheck)
+    .values({ orgId: o.orgId, roomId: o.roomId, tenancyId: o.tenancyId, occupancyId: o.occupancyId, kind: "move_in", doneBy: o.caretakerMemberId })
+    .returning({ id: conditionCheck.id });
+  const [item] = await db.insert(conditionItem).values({ orgId: o.orgId, checkId: check!.id, area: "bed" }).returning({ id: conditionItem.id });
+  const [request] = await db
+    .insert(moveRequest)
+    .values({ orgId: o.orgId, kosId: o.kosId, memberId: o.tenantMemberId, fromRoomId: o.roomId, toRoomId: freeRoomId, status: "pending", position: 1 })
+    .returning({ id: moveRequest.id });
+  const [notice] = await db
+    .insert(moveOutNotice)
+    .values({ orgId: o.orgId, memberId: o.tenantMemberId, occupancyId: o.occupancyId, lastDay: "2027-01-31" })
+    .returning({ id: moveOutNotice.id });
+  const [note] = await db
+    .insert(notification)
+    .values({ orgId: o.orgId, memberId: o.ownerMemberId, kosId: o.kosId, kind: "moveOut.sent", params: { noticeId: notice!.id } })
+    .returning({ id: notification.id });
+  return {
+    freeRoomId,
+    rentId: rent!.id,
+    profileId: profile!.id,
+    inviteId: invite!.id,
+    checkId: check!.id,
+    itemId: item!.id,
+    moveRequestId: request!.id,
+    noticeId: notice!.id,
+    notificationId: note!.id,
+  };
+}
+
 beforeAll(async () => {
   [a, b] = await Promise.all([createTestOrg("rls-a"), createTestOrg("rls-b")]);
+  for (const o of [a, b]) rows.set(o.orgId, await addPhase1Rows(o));
 });
 
 afterAll(async () => {
@@ -82,7 +156,106 @@ const tables: {
       values: [newId(), a.orgId, a.roomId, a.tenancyId, a.ownerMemberId],
     }),
   },
+  {
+    name: "room_type",
+    table: roomType as unknown as OrgTable,
+    rowId: (o) => o.roomTypeId,
+    rawInsert: () => ({
+      text: `insert into room_type (id, org_id, kos_id, name, price) values ($1, $2, $3, $4, 1000000)`,
+      values: [newId(), a.orgId, a.kosId, `T${newId(4)}`],
+    }),
+  },
+  {
+    name: "tenancy",
+    table: tenancy as unknown as OrgTable,
+    rowId: (o) => o.tenancyId,
+    rawInsert: () => ({
+      text: `insert into tenancy (id, org_id, room_id, starts_on) values ($1, $2, $3, '2030-01-01')`,
+      values: [newId(), a.orgId, row(a).freeRoomId],
+    }),
+  },
+  {
+    name: "tenancy_rent",
+    table: tenancyRent as unknown as OrgTable,
+    rowId: (o) => row(o).rentId,
+    rawInsert: () => ({
+      text: `insert into tenancy_rent (id, org_id, tenancy_id, amount, from_date, reason) values ($1, $2, $3, 1500000, '2030-01-01', 'price_change')`,
+      values: [newId(), a.orgId, a.tenancyId],
+    }),
+  },
+  {
+    name: "member_profile",
+    table: memberProfile as unknown as OrgTable,
+    rowId: (o) => row(o).profileId,
+    rawInsert: () => ({
+      text: `insert into member_profile (id, org_id, member_id, display_name) values ($1, $2, $3, 'Raw')`,
+      values: [newId(), a.orgId, a.ownerMemberId],
+    }),
+  },
+  {
+    name: "invite_code",
+    table: inviteCode as unknown as OrgTable,
+    rowId: (o) => row(o).inviteId,
+    rawInsert: () => ({
+      text: `insert into invite_code (id, org_id, kind, code, kos_id, created_by) values ($1, $2, 'caretaker', $3, $4, $5)`,
+      values: [newId(), a.orgId, testInviteCode(), a.kosId, a.ownerMemberId],
+    }),
+  },
+  {
+    name: "condition_check",
+    table: conditionCheck as unknown as OrgTable,
+    rowId: (o) => row(o).checkId,
+    rawInsert: () => ({
+      text: `insert into condition_check (id, org_id, room_id, tenancy_id, occupancy_id, kind, done_by) values ($1, $2, $3, $4, $5, 'move_out', $6)`,
+      values: [newId(), a.orgId, a.roomId, a.tenancyId, a.occupancyId, a.caretakerMemberId],
+    }),
+  },
+  {
+    name: "condition_item",
+    table: conditionItem as unknown as OrgTable,
+    rowId: (o) => row(o).itemId,
+    rawInsert: () => ({
+      text: `insert into condition_item (id, org_id, check_id, area) values ($1, $2, $3, 'wardrobe')`,
+      values: [newId(), a.orgId, row(a).checkId],
+    }),
+  },
+  {
+    name: "move_request",
+    table: moveRequest as unknown as OrgTable,
+    rowId: (o) => row(o).moveRequestId,
+    rawInsert: () => ({
+      text: `insert into move_request (id, org_id, kos_id, member_id, from_room_id, to_room_id, status, position) values ($1, $2, $3, $4, $5, $6, 'declined', 1)`,
+      values: [newId(), a.orgId, a.kosId, a.tenantMemberId, a.roomId, row(a).freeRoomId],
+    }),
+  },
+  {
+    name: "move_out_notice",
+    table: moveOutNotice as unknown as OrgTable,
+    rowId: (o) => row(o).noticeId,
+    rawInsert: () => ({
+      text: `insert into move_out_notice (id, org_id, member_id, occupancy_id, last_day, status) values ($1, $2, $3, $4, '2027-01-31', 'withdrawn')`,
+      values: [newId(), a.orgId, a.tenantMemberId, a.occupancyId],
+    }),
+  },
+  {
+    name: "notification",
+    table: notification as unknown as OrgTable,
+    rowId: (o) => row(o).notificationId,
+    rawInsert: () => ({
+      text: `insert into notification (id, org_id, member_id, kos_id, kind) values ($1, $2, $3, $4, 'tenant.joined')`,
+      values: [newId(), a.orgId, a.ownerMemberId, a.kosId],
+    }),
+  },
 ];
+
+describe("every org table is covered", () => {
+  it("lists each table with org_id exactly once", async () => {
+    const { rows: catalog } = await getAppPool().query<{ table_name: string }>(
+      `select table_name from information_schema.columns where table_schema = 'public' and column_name = 'org_id'`,
+    );
+    expect(tables.map((t) => t.name).sort()).toEqual(catalog.map((r) => r.table_name).sort());
+  });
+});
 
 describe("withOrg()", () => {
   it("throws when orgId or userId is empty", async () => {
@@ -185,6 +358,50 @@ describe("composite foreign keys", () => {
       ),
     );
     expect(message).toMatch(/occupancy_member_fk|foreign key/);
+  });
+
+  it("block Phase 1 rows that point at another org's kos, room, stay or member", async () => {
+    const cases: Array<[string, Promise<unknown>, RegExp]> = [
+      [
+        "room type in org B's kos",
+        asA((tx) => tx.insert(roomType).values({ orgId: a.orgId, kosId: b.kosId, name: "X", price: rupiah(1_000_000) })),
+        /room_type_kos_fk|foreign key/,
+      ],
+      [
+        "rent for org B's stay",
+        asA((tx) =>
+          tx.insert(tenancyRent).values({ orgId: a.orgId, tenancyId: b.tenancyId, amount: rupiah(1_000_000), fromDate: "2030-01-01", reason: "price_change" }),
+        ),
+        /tenancy_rent_tenancy_fk|foreign key/,
+      ],
+      [
+        "invite for org B's room",
+        asA((tx) =>
+          tx.insert(inviteCode).values({
+            orgId: a.orgId,
+            kind: "tenant",
+            code: testInviteCode(),
+            kosId: a.kosId,
+            roomId: b.roomId,
+            moveInOn: "2030-01-01",
+            createdBy: a.ownerMemberId,
+          }),
+        ),
+        /invite_code_room_fk|foreign key/,
+      ],
+      [
+        "profile for org B's member",
+        asA((tx) => tx.insert(memberProfile).values({ orgId: a.orgId, memberId: b.ownerMemberId, displayName: "X" })),
+        // The member already has a profile in org B, so the unique index can answer first.
+        /member_profile_member_fk|member_profile_member_id_unique|foreign key/,
+      ],
+      [
+        "notification to org B's member",
+        asA((tx) => tx.insert(notification).values({ orgId: a.orgId, memberId: b.ownerMemberId, kosId: a.kosId, kind: "x" })),
+        /notification_member_fk|foreign key/,
+      ],
+    ];
+    for (const [label, promise, pattern] of cases) expect(await rlsError(promise), label).toMatch(pattern);
   });
 });
 
