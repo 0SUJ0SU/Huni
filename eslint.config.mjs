@@ -26,6 +26,15 @@ const guards = {
     message:
       "Better Auth tables are read and written only through Better Auth (src/server/auth/*). Demo clone and cleanup are the one exception.",
   },
+  // withOrg() is for everyone; these two are for joining with a code only:
+  // setOrgContext() may only take the org app_invite_claim() returned in the
+  // same transaction, which only server/invites/* does.
+  preOrg: {
+    regex: "(^|/)with-org(\.ts)?$",
+    importNames: ["withoutOrg", "setOrgContext"],
+    message:
+      "withoutOrg() and setOrgContext() are for joining with a code (src/server/invites/*): setOrgContext() only takes the org app_invite_claim() returned in the same transaction. Use withOrg().",
+  },
   motion: {
     regex: "^(motion|framer-motion)(/.*)?$",
     message:
@@ -36,6 +45,7 @@ const guards = {
 /** Files allowed to bypass guards. Globs must not overlap between groups. */
 const allowGroups = [
   { files: ["src/server/db/with-org.ts"], allow: ["appClient"] },
+  { files: ["src/server/invites/**/*.ts"], allow: ["preOrg"] },
   { files: ["src/server/auth/better-auth.ts"], allow: ["appClient", "authSchema"] },
   { files: ["src/server/auth/**/*.{ts,tsx}"], ignores: ["src/server/auth/better-auth.ts"], allow: ["authSchema"] },
   { files: ["src/server/db/migrate/**/*.ts"], allow: ["adminClient"] },
@@ -46,13 +56,13 @@ const allowGroups = [
   // Huni tables reference organization and member in their foreign keys.
   { files: ["src/server/db/schema/**/*.ts"], allow: ["authSchema"] },
   // Tests seed and inspect data across orgs; they never ship.
-  { files: ["src/**/*.test.ts", "tests/**/*.ts"], allow: ["appClient", "adminClient", "authSchema"] },
+  { files: ["src/**/*.test.ts", "tests/**/*.ts"], allow: ["appClient", "adminClient", "authSchema", "preOrg"] },
 ];
 
 function restrictedImports(except = []) {
   const patterns = Object.entries(guards)
     .filter(([name]) => !except.includes(name))
-    .map(([, g]) => ({ regex: g.regex, message: g.message }));
+    .map(([, g]) => ({ regex: g.regex, message: g.message, ...(g.importNames ? { importNames: g.importNames } : {}) }));
   return patterns.length ? ["error", { patterns }] : "off";
 }
 

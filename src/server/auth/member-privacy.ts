@@ -15,6 +15,32 @@ export const OWNER_ONLY_PATHS: ReadonlySet<string> = new Set([
   "/organization/list-invitations",
 ]);
 
+/**
+ * Endpoints refused over HTTP for everyone, the owner included (spec section
+ * 7): members are never removed, never leave, never change role, and join
+ * only through a code. Huni does all of this on the server (`auth.api`, which
+ * never passes through the router, so `onRequest` doesn't see it).
+ */
+export const SERVER_ONLY_PATHS: ReadonlySet<string> = new Set([
+  "/organization/remove-member",
+  "/organization/leave",
+  "/organization/update-member-role",
+  "/organization/add-member",
+  "/organization/invite-member",
+  "/organization/accept-invitation",
+  "/organization/reject-invitation",
+  "/organization/cancel-invitation",
+  "/organization/get-invitation",
+  "/organization/list-invitations",
+  "/organization/list-user-invitations",
+]);
+
+export const notOverHttp = () =>
+  Response.json(
+    { code: "MEMBERS_ARE_MANAGED_BY_HUNI", message: "Huni manages members on the server" },
+    { status: 403 },
+  );
+
 /** Asking for another member's role is owner-only too; your own is fine. */
 const MEMBER_ROLE_PATH = "/organization/get-active-member-role";
 
@@ -26,6 +52,12 @@ type Query = { organizationId?: string; organizationSlug?: string; userId?: stri
 export const memberPrivacyPlugin = () =>
   ({
     id: "huni-member-privacy",
+    async onRequest(request, ctx) {
+      const basePath = ctx.options.basePath ?? "/api/auth";
+      const pathname = new URL(request.url).pathname.replace(/\/+$/, "");
+      const path = pathname.startsWith(basePath) ? pathname.slice(basePath.length) : pathname;
+      if (SERVER_ONLY_PATHS.has(path)) return { response: notOverHttp() };
+    },
     hooks: {
       before: [
         {

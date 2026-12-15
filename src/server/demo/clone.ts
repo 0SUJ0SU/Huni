@@ -6,7 +6,7 @@ import { newId } from "../db/id";
 import { demoLaunch } from "../db/schema/admin";
 import { member, organization, user } from "../db/schema/auth";
 import { rupiah } from "@/i18n/format";
-import { caretakerAssignment, kos, memberProfile, occupancy, room, roomType, tenancy, tenancyRent } from "../db/schema/huni";
+import { caretakerAssignment, kos, occupancy, room, roomType, tenancy, tenancyRent } from "../db/schema/huni";
 import { type DemoFixture, demoFixture, monthsAgoInZone } from "./fixture";
 
 export const DEMO_LIFETIME_MS = 24 * 60 * 60 * 1000;
@@ -151,7 +151,7 @@ export async function cloneDemo(opts: {
     const caretaker = people[1]!;
     const tenants = people.slice(2);
 
-    await tx.insert(memberProfile).values(people.map((p) => ({ orgId, memberId: p.memberId, displayName: p.name })));
+    // Each member's profile comes from the member trigger (migration 0009).
 
     const kosRows = fixture.kos.map((k) => ({ ...k, id: newId(), roomTypeId: newId() }));
     await tx

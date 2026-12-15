@@ -1,6 +1,7 @@
 import "server-only";
 import { getCurrentAdapter, tryGetCurrentAuthEndpointContext } from "@better-auth/core/context";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import * as Sentry from "@sentry/nextjs";
 import { APIError, betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins/organization";
@@ -13,6 +14,7 @@ import { MAX_PASSWORD, MIN_PASSWORD } from "./form-input";
 import { SIGN_IN_EMAIL_PATH } from "./paths";
 import { demoPlugin, demoSignInOnly, isDemoSignIn } from "./demo-plugin";
 import { memberPrivacyPlugin } from "./member-privacy";
+import { syncProfileName } from "../profiles/sync-name";
 import { organizationSchemaOptions, rateLimitSchemaOptions, userAdditionalFields } from "./schema-options";
 
 const baseURL = process.env.BETTER_AUTH_URL;
@@ -81,6 +83,27 @@ async function requestOrigin(request: Request | undefined): Promise<string> {
   return new URL(base).origin;
 }
 
+/**
+ * Keeps member_profile.display_name in step with user.name (spec section 5).
+ * app_sync_profile_name() updates every profile of the user, so one of their
+ * memberships is enough for withOrg(); with none, there's nothing to update.
+ * The rename has already been saved, so a failed sync is reported, not thrown:
+ * the next rename brings the profiles back in step.
+ */
+async function syncNameToProfiles(user: { id: string; name: string }): Promise<void> {
+  try {
+    const ctx = await auth.$context;
+    const membership = await ctx.adapter.findOne<{ organizationId: string }>({
+      model: "member",
+      where: [{ field: "userId", value: user.id }],
+    });
+    if (!membership) return;
+    await syncProfileName({ userId: user.id, orgId: membership.organizationId }, user.name);
+  } catch (error) {
+    Sentry.captureException(error, { tags: { area: "profile" } });
+  }
+}
+
 const oneOwnerOnly = () => APIError.from("FORBIDDEN", { code: "ONE_OWNER_PER_ORG", message: "An organization has exactly one owner" });
 
 export const auth = betterAuth({
@@ -139,6 +162,13 @@ export const auth = betterAuth({
   },
 
   databaseHooks: {
+    user: {
+      update: {
+        async after(user) {
+          await syncNameToProfiles(user);
+        },
+      },
+    },
     session: {
       create: {
         async before(session) {
@@ -166,6 +196,10 @@ export const auth = betterAuth({
     organization({
       ...organizationSchemaOptions,
       allowUserToCreateOrganization: true,
+      // Members are never deleted (former tenants stay for history), so the
+      // plugin's default of 100 members per org would close a busy kos within
+      // a few years.
+      membershipLimit: 100_000,
       organizationHooks: {
         // Runs for the creator too, so the first owner is allowed and any later one refused.
         async beforeAddMember({ member }) {

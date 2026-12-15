@@ -256,17 +256,16 @@ describe("app_sync_profile_name", () => {
       p.orgId,
       o.tenantUserId,
     ]);
-    await db().insert(memberProfile).values({ orgId: p.orgId, memberId, displayName: "Old name" });
 
-    expect(await syncProfileName(o.tenantUserId, "  Rani Pratiwi ")).toBe(2);
+    expect(await syncProfileName({ userId: o.tenantUserId, orgId: o.orgId }, "  Rani Pratiwi ")).toBe(2);
     const names = await db().select({ memberId: memberProfile.memberId, name: memberProfile.displayName }).from(memberProfile);
     const nameOf = (id: string) => names.find((n) => n.memberId === id)?.name;
     expect([nameOf(o.tenantMemberId), nameOf(memberId)]).toEqual(["Rani Pratiwi", "Rani Pratiwi"]);
     expect(nameOf(o.ownerMemberId)).toMatch(/^owner /);
     expect(nameOf(p.tenantMemberId)).toMatch(/^tenant /);
 
-    expect(await syncProfileName(o.tenantUserId, "   ")).toBe(0);
-    expect(await syncProfileName(o.tenantUserId, "Rani Pratiwi")).toBe(0);
+    expect(await syncProfileName({ userId: o.tenantUserId, orgId: o.orgId }, "   ")).toBe(0);
+    expect(await syncProfileName({ userId: o.tenantUserId, orgId: o.orgId }, "Rani Pratiwi")).toBe(0);
   });
 });
 

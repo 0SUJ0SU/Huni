@@ -1,7 +1,7 @@
 /**
  * Test fixtures: real orgs on the test branch, created with the admin client.
- * Each org gets an owner, a caretaker and a tenant (users, members and
- * profiles), one kos with a room type, one room, the caretaker's assignment
+ * Each org gets an owner, a caretaker and a tenant (users and members; the
+ * member trigger adds their profiles), one kos with a room type, one room, the caretaker's assignment
  * and the tenant's stay (tenancy, start rent and occupancy).
  */
 import { randomInt } from "node:crypto";
@@ -149,14 +149,11 @@ export async function createTestOrg(label: string): Promise<TestOrg> {
       createdAt: now,
     })),
   );
-  await db.insert(memberProfile).values(
-    roles.map((role) => ({
-      orgId,
-      memberId: ids[`${role}MemberId`],
-      displayName: `${role} ${tag}`,
-      phone: role === "owner" ? null : "+6281234567890",
-    })),
-  );
+  // The member trigger made their profiles; tenants and caretakers join with a phone.
+  await db
+    .update(memberProfile)
+    .set({ phone: "+6281234567890" })
+    .where(inArray(memberProfile.memberId, [ids.caretakerMemberId, ids.tenantMemberId]));
   await db.insert(kos).values({ id: ids.kosId, orgId, name: `Kos ${tag}`.slice(0, 60), address: "Jl. Test 1" });
   const { roomId, roomTypeId } = await insertRoom(db, { orgId, kosId: ids.kosId, name: "7B" });
   await db

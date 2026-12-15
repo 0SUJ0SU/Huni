@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getAdminDb } from "@/server/db/admin-client";
 import { newId } from "@/server/db/id";
 import { member, organization } from "@/server/db/schema/auth";
+import { memberProfile } from "@/server/db/schema/huni";
 import { deleteAuthTestUsers, useAuthTestMail, verifiedUser } from "../../../tests/helpers/auth";
 import { auth } from "./better-auth";
 import { createOwnedOrg } from "./create-org";
@@ -33,6 +34,10 @@ describe("createOwnedOrg", () => {
     expect(rows).toEqual([expect.objectContaining({ userId: owner.userId, role: "owner" })]);
     const session = await auth.api.getSession({ headers: owner.headers });
     expect(session?.session.activeOrganizationId).toBe(orgId);
+
+    // The owner's profile comes with the member row, in the same transaction.
+    const profiles = await getAdminDb().select().from(memberProfile).where(eq(memberProfile.orgId, orgId));
+    expect(profiles).toEqual([expect.objectContaining({ memberId: rows[0]!.id, displayName: "Test tx-ok", phone: null })]);
   });
 
   it("leaves no org behind when adding the owner fails", async () => {
@@ -63,5 +68,6 @@ describe("createOwnedOrg", () => {
     if (orphans.length) await db.delete(organization).where(eq(organization.slug, orgSlug));
     expect(orphans).toEqual([]);
     expect(await db.select().from(member).where(eq(member.userId, owner.userId))).toEqual([]);
+    expect(await db.select().from(memberProfile).where(eq(memberProfile.displayName, "Test tx-fail"))).toEqual([]);
   });
 });

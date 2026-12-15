@@ -60,7 +60,8 @@ describe("the owner's name", () => {
 });
 
 describe("member listings are owner-only", () => {
-  for (const path of ["/organization/list-members", "/organization/get-full-organization", "/organization/list-invitations"]) {
+  // list-invitations is refused for everyone over HTTP now (members-server-only.test.ts).
+  for (const path of ["/organization/list-members", "/organization/get-full-organization"]) {
     it(`${path}: 403 for the caretaker, over HTTP`, async () => {
       const res = await call(path, caretaker);
       expect(res.status).toBe(403);

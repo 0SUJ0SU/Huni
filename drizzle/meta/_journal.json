@@ -64,6 +64,13 @@
       "when": 1797358136597,
       "tag": "0008_invite_and_profile_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797359645638,
+      "tag": "0009_member_profile_on_join",
+      "breakpoints": true
     }
   ]
 }
