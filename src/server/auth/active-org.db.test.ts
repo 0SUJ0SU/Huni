@@ -1,7 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getAdminDb } from "@/server/db/admin-client";
+import { addDays, todayIn } from "@/lib/dates";
 import { member, user } from "@/server/db/schema/auth";
+import { kos } from "@/server/db/schema/huni";
+import { insertRoom, insertStay } from "../../../tests/helpers/orgs";
 import {
   createOrgAs,
   deleteAuthTestUsers,
@@ -26,10 +29,21 @@ async function lastOrgId(userId: string): Promise<string | null> {
   return row!.lastOrgId;
 }
 
-/** A new org of the landlord's, with `who` added as caretaker or tenant. */
-async function orgWith(who: TestUser, role: "caretaker" | "tenant"): Promise<string> {
+/**
+ * A new org of the landlord's, with `who` added as caretaker or tenant. A
+ * tenant gets a stay in a new room, current unless `endedDaysAgo` is given.
+ */
+async function orgWith(who: TestUser, role: "caretaker" | "tenant", endedDaysAgo?: number): Promise<string> {
   const orgId = await createOrgAs(await landlord());
-  await auth.api.addMember({ body: { organizationId: orgId, userId: who.userId, role } });
+  const added = await auth.api.addMember({ body: { organizationId: orgId, userId: who.userId, role } });
+  if (role === "tenant") {
+    const db = getAdminDb();
+    const [k] = await db.insert(kos).values({ orgId, name: "Kos Test", address: "" }).returning({ id: kos.id });
+    const { roomId } = await insertRoom(db, { orgId, kosId: k!.id });
+    const today = todayIn("Asia/Jakarta");
+    const endsOn = endedDaysAgo === undefined ? null : addDays(today, -endedDaysAgo);
+    await insertStay(db, { orgId, roomId, memberIds: [added!.id], startsOn: addDays(today, -400), endsOn });
+  }
   return orgId;
 }
 
@@ -65,7 +79,7 @@ describe("active org at sign-in", () => {
     await orgWith(person, "caretaker");
     const owner = await landlord();
     const orgE = await createOrgAs(owner);
-    await auth.api.addMember({ body: { organizationId: orgE, userId: person.userId, role: "tenant" } });
+    await auth.api.addMember({ body: { organizationId: orgE, userId: person.userId, role: "caretaker" } });
     await switchOrg(await signIn(person.email), orgE);
     expect(await lastOrgId(person.userId)).toBe(orgE);
 
@@ -79,6 +93,22 @@ describe("active org at sign-in", () => {
     const headers = await signIn(person.email);
     expect(await activeOrg(headers)).toBeNull();
     await expect(lookupMember(headers)).resolves.toMatchObject({ status: "choose-place" });
+  });
+
+  it("skips a membership that has ended", async () => {
+    const person = await verifiedUser("ended-one");
+    await orgWith(person, "tenant", 91);
+    const live = await orgWith(person, "caretaker");
+    const headers = await signIn(person.email);
+    expect(await activeOrg(headers)).toBe(live);
+  });
+
+  it("sends someone whose only membership has ended to No kos yet", async () => {
+    const person = await verifiedUser("all-ended");
+    await orgWith(person, "tenant", 91);
+    const headers = await signIn(person.email);
+    expect(await activeOrg(headers)).toBeNull();
+    await expect(lookupMember(headers)).resolves.toMatchObject({ status: "no-membership" });
   });
 });
 
@@ -106,6 +136,17 @@ describe("switchOrg", () => {
     await expect(switchOrg(headers, otherOrg)).resolves.toEqual({ ok: false, reason: "not-a-member" });
     expect(await activeOrg(headers)).toBe(own);
     expect(await lastOrgId(person.userId)).toBe(own);
+  });
+
+  it("refuses a membership that has ended and leaves the session alone", async () => {
+    const person = await verifiedUser("switch-ended");
+    const live = await orgWith(person, "caretaker");
+    const ended = await orgWith(person, "tenant", 91);
+    const headers = await signIn(person.email);
+    expect(await activeOrg(headers)).toBe(live);
+
+    await expect(switchOrg(headers, ended)).resolves.toEqual({ ok: false, reason: "not-a-member" });
+    expect(await activeOrg(headers)).toBe(live);
   });
 
   it("says signed-out without a session", async () => {

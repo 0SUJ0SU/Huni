@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 afterAll(deleteTestOrgs);
 
 const on: ActorKos = { archived: false, caretakerCanPost: true, caretakerCanBroadcast: true, caretakerCanRecordCash: true };
-const base = { userId: "u1", orgId: "o1", memberId: "m1", isDemo: false, caretakerKosIds: [], tenantKosId: null, tenantRoomId: null, ownerName: null };
+const base = { userId: "u1", orgId: "o1", memberId: "m1", isDemo: false, caretakerKosIds: [], tenantKosId: null, tenantState: null, tenantRoomId: null, tenancyId: null, accessUntil: null, ownerName: null };
 const owner: Actor = { ...base, role: "owner", kos: { a: on, b: on, gone: { ...on, archived: true } } };
 const caretaker: Actor = { ...base, role: "caretaker", caretakerKosIds: ["a", "b"], kos: { a: on, b: on } };
 const options = [
@@ -73,7 +73,7 @@ describe("kosOptions", () => {
       .returning({ id: kos.id });
     const [first] = await db.select({ name: kos.name }).from(kos).where(eq(kos.id, org.kosId));
     const actorKos = { [org.kosId]: on, [second!.id]: on, [archived!.id]: { ...on, archived: true } };
-    const ids = { orgId: org.orgId, isDemo: false, tenantKosId: null, tenantRoomId: null, ownerName: null };
+    const ids = { orgId: org.orgId, isDemo: false, tenantKosId: null, tenantState: null, tenantRoomId: null, tenancyId: null, accessUntil: null, ownerName: null };
 
     const ownerOptions = await kosOptions({ ...ids, userId: org.ownerUserId, memberId: org.ownerMemberId, role: "owner", caretakerKosIds: [], kos: actorKos });
     expect(ownerOptions.map((o) => o.name)).toEqual([first!.name, "Kos Kedua"]);

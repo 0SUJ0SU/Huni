@@ -10,6 +10,7 @@ import * as authSchema from "../db/schema/auth";
 import { sendEmail } from "../email/send";
 import { existingAccountEmail, resetPasswordEmail, verifyEmail } from "../email/templates";
 import { pickActiveOrg } from "./active-org";
+import { liveMemberships, type MembershipRow } from "./member-standing";
 import { MAX_PASSWORD, MIN_PASSWORD } from "./form-input";
 import { SIGN_IN_EMAIL_PATH } from "./paths";
 import { demoPlugin, demoSignInOnly, isDemoSignIn } from "./demo-plugin";
@@ -51,13 +52,15 @@ async function ownerCount(organizationId: string): Promise<number> {
 async function prepareSession(userId: string): Promise<string | null> {
   const ctx = await auth.$context;
   const [memberships, user] = await Promise.all([
-    ctx.adapter.findMany<{ organizationId: string }>({ model: "member", where: [{ field: "userId", value: userId }] }),
+    ctx.adapter.findMany<MembershipRow>({ model: "member", where: [{ field: "userId", value: userId }] }),
     ctx.internalAdapter.findUserById(userId),
   ]);
   const fields = user as { lastOrgId?: string | null; isDemo?: boolean } | null;
   if (fields?.isDemo === true && !isDemoSignIn()) throw demoSignInOnly();
+  // A membership that has ended (spec section 7) isn't a place to start in.
+  const live = await liveMemberships(userId, memberships);
   return pickActiveOrg(
-    memberships.map((m) => m.organizationId),
+    live.map((m) => m.organizationId),
     fields?.lastOrgId,
   );
 }

@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { addDays, todayIn } from "@/lib/dates";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getAdminDb } from "@/server/db/admin-client";
 import { member } from "@/server/db/schema/auth";
@@ -46,14 +47,20 @@ describe("listPlaces", () => {
     expect(await listPlaces(person.headers)).toEqual([tenant, owner, caretaker].map((p) => expect.objectContaining(p)));
   });
 
-  it("shows no kos for a tenant who has moved out", async () => {
+  it("shows a former tenant's kos with no room, and drops them after 90 days", async () => {
     const person = await verifiedUser("places-moved");
     const db = getAdminDb();
     const org = await createTestOrg("places-moved");
     await db.update(member).set({ userId: person.userId }).where(eq(member.id, org.tenantMemberId));
-    await db.update(occupancy).set({ endsOn: "2026-02-01" }).where(eq(occupancy.id, org.occupancyId));
-    await switchOrg(person.headers, org.orgId);
+    const endStay = (daysAgo: number) =>
+      db.update(occupancy).set({ endsOn: addDays(todayIn("Asia/Jakarta"), -daysAgo) }).where(eq(occupancy.id, org.occupancyId));
+    const [home] = await db.select({ name: kos.name }).from(kos).where(eq(kos.id, org.kosId));
 
-    expect(await listPlaces(person.headers)).toEqual([expect.objectContaining({ orgId: org.orgId, role: "tenant", kosNames: [], roomName: null })]);
+    await endStay(90);
+    expect(await listPlaces(person.headers)).toEqual([
+      expect.objectContaining({ orgId: org.orgId, role: "tenant", kosNames: [home!.name], roomName: null }),
+    ]);
+    await endStay(91);
+    expect(await listPlaces(person.headers)).toEqual([]);
   });
 });

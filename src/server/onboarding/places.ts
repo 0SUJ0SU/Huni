@@ -1,9 +1,10 @@
 import "server-only";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { auth, ensureAuthReady } from "../auth/better-auth";
-import { isRole, type Role } from "../auth/roles";
-import { caretakerAssignment, kos, occupancy, room } from "../db/schema/huni";
-import { withOrg } from "../db/with-org";
+import { liveMemberships, tenantStandingIn } from "../auth/member-standing";
+import type { Role } from "../auth/roles";
+import { caretakerAssignment, kos } from "../db/schema/huni";
+import { type OrgTx, withOrg } from "../db/with-org";
 
 /** One row of "Choose a place": the org, the role, and the kos (and room) that describe it. */
 export type Place = {
@@ -12,7 +13,7 @@ export type Place = {
   role: Role;
   /** The owner's active kos, the caretaker's assigned kos, or the tenant's kos, oldest first. */
   kosNames: string[];
-  /** The tenant's room. */
+  /** The tenant's current or upcoming room; null for a former tenant. */
   roomName: string | null;
 };
 
@@ -22,7 +23,7 @@ type Membership = { id: string; organizationId: string; role: string; createdAt:
  * Every place the signed-in user belongs to (spec section 10, Choose a place),
  * last used first, then newest membership first. Memberships and org names
  * come through Better Auth; kos and rooms through withOrg(), one org at a time.
- * Null when signed out.
+ * A membership that has ended isn't a place. Null when signed out.
  */
 export async function listPlaces(headers: Headers): Promise<Place[] | null> {
   await ensureAuthReady();
@@ -37,15 +38,19 @@ export async function listPlaces(headers: Headers): Promise<Place[] | null> {
   const names = new Map(orgs.map((o) => [o.id, o.name]));
   const lastOrgId = (session.user as { lastOrgId?: string | null }).lastOrgId ?? null;
 
+  const now = new Date();
+  const live = await liveMemberships(
+    userId,
+    memberships.filter((m) => names.has(m.organizationId)),
+    now,
+  );
   const places = await Promise.all(
-    memberships
-      .filter((m) => isRole(m.role) && names.has(m.organizationId))
-      .map(async (m) => {
-        const role = m.role as Role;
-        const detail = await withOrg({ orgId: m.organizationId, userId }, (tx) => kosFor(tx, role, m.id));
-        const place: Place = { orgId: m.organizationId, orgName: names.get(m.organizationId)!, role, ...detail };
-        return { place, joined: new Date(m.createdAt).getTime() };
-      }),
+    live.map(async (m) => {
+      const role = m.role as Role;
+      const detail = await withOrg({ orgId: m.organizationId, userId }, (tx) => kosFor(tx, role, m.id, now));
+      const place: Place = { orgId: m.organizationId, orgName: names.get(m.organizationId)!, role, ...detail };
+      return { place, joined: new Date(m.createdAt).getTime() };
+    }),
   );
 
   return places
@@ -53,9 +58,7 @@ export async function listPlaces(headers: Headers): Promise<Place[] | null> {
     .map((p) => p.place);
 }
 
-type Tx = Parameters<Parameters<typeof withOrg>[1]>[0];
-
-async function kosFor(tx: Tx, role: Role, memberId: string): Promise<{ kosNames: string[]; roomName: string | null }> {
+async function kosFor(tx: OrgTx, role: Role, memberId: string, now: Date): Promise<{ kosNames: string[]; roomName: string | null }> {
   if (role === "owner") {
     const rows = await tx.select({ name: kos.name }).from(kos).where(isNull(kos.archivedAt)).orderBy(asc(kos.createdAt));
     return { kosNames: rows.map((r) => r.name), roomName: null };
@@ -69,11 +72,10 @@ async function kosFor(tx: Tx, role: Role, memberId: string): Promise<{ kosNames:
       .orderBy(asc(kos.createdAt));
     return { kosNames: rows.map((r) => r.name), roomName: null };
   }
-  const [current] = await tx
-    .select({ kosName: kos.name, roomName: room.name })
-    .from(occupancy)
-    .innerJoin(room, and(eq(room.id, occupancy.roomId), eq(room.orgId, occupancy.orgId)))
-    .innerJoin(kos, and(eq(kos.id, room.kosId), eq(kos.orgId, room.orgId)))
-    .where(and(eq(occupancy.memberId, memberId), isNull(occupancy.endsOn)));
-  return current ? { kosNames: [current.kosName], roomName: current.roomName } : { kosNames: [], roomName: null };
+  const found = await tenantStandingIn(tx, memberId, now);
+  if (!found) return { kosNames: [], roomName: null };
+  const { standing, stays } = found;
+  const home = stays.find((s) => s.kosId === standing.kosId)!;
+  const room = standing.roomId ? stays.find((s) => s.roomId === standing.roomId) : undefined;
+  return { kosNames: [home.kosName], roomName: room?.roomName ?? null };
 }

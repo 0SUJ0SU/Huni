@@ -1,7 +1,9 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { addDays, todayIn } from "@/lib/dates";
 import { getAdminDb } from "@/server/db/admin-client";
 import { newId } from "@/server/db/id";
-import { caretakerAssignment, kos } from "@/server/db/schema/huni";
+import { caretakerAssignment, kos, memberProfile } from "@/server/db/schema/huni";
 import { insertRoom, insertStay } from "../../../tests/helpers/orgs";
 import { can } from "@/server/permissions/can";
 import {
@@ -42,6 +44,9 @@ async function join(owner: TestUser, orgId: string, label: string, role: "careta
   await auth.api.setActiveOrganization({ body: { organizationId: orgId }, headers: user.headers });
   return { ...user, memberId: added!.id };
 }
+
+/** Days from today in Jakarta, where test kos are. */
+const day = (offset: number) => addDays(todayIn("Asia/Jakarta"), offset);
 
 async function actorOf(headers: Headers) {
   const result = await lookupMember(headers);
@@ -105,20 +110,95 @@ describe("lookupMember", () => {
     await insertStay(db, { orgId, roomId: homeRoom, memberIds: [tenant.memberId], startsOn: "2026-07-01" });
 
     const actor = await actorOf(tenant.headers);
-    expect(actor).toMatchObject({ role: "tenant", tenantKosId: homeKos, tenantRoomId: homeRoom });
+    expect(actor).toMatchObject({
+      role: "tenant",
+      tenantState: "current",
+      tenantKosId: homeKos,
+      tenantRoomId: homeRoom,
+      accessUntil: null,
+    });
     expect(Object.keys(actor.kos)).toEqual([homeKos]);
     expect(can(actor, "kos.read", homeKos)).toBe(true);
     expect(can(actor, "kos.read", oldKos)).toBe(false);
-    expect(can(actor, "room.read", homeKos, homeRoom)).toBe(true);
-    expect(can(actor, "room.read", oldKos, oldRoom)).toBe(false);
+    expect(can(actor, "room.read", homeKos, { roomId: homeRoom })).toBe(true);
+    expect(can(actor, "room.read", oldKos, { roomId: oldRoom })).toBe(false);
+    expect(can(actor, "moveOut.create", homeKos)).toBe(true);
   });
 
-  it("gives a tenant with no current room no kos", async () => {
+  it("loads an upcoming tenant with the room they're moving into", async () => {
     const owner = await landlord();
     const orgId = await createOrgAs(owner);
-    const tenant = await join(owner, orgId, "roomless", "tenant");
+    const homeKos = await addKos(orgId);
+    const homeRoom = await addRoom(orgId, homeKos);
+    const tenant = await join(owner, orgId, "upcoming", "tenant");
+    const { tenancyId } = await insertStay(getAdminDb(), { orgId, roomId: homeRoom, memberIds: [tenant.memberId], startsOn: day(5) });
+
     const actor = await actorOf(tenant.headers);
-    expect(actor).toMatchObject({ role: "tenant", tenantKosId: null, tenantRoomId: null, kos: {} });
+    expect(actor).toMatchObject({ tenantState: "upcoming", tenantKosId: homeKos, tenantRoomId: homeRoom, tenancyId });
+    expect(can(actor, "room.read", homeKos, { roomId: homeRoom })).toBe(true);
+    expect(can(actor, "moveOut.create", homeKos)).toBe(false);
+  });
+
+  it("keeps a former tenant inside the 90 days, with their kos and no room", async () => {
+    const owner = await landlord();
+    const orgId = await createOrgAs(owner);
+    const homeKos = await addKos(orgId);
+    const homeRoom = await addRoom(orgId, homeKos);
+    const tenant = await join(owner, orgId, "former", "tenant");
+    const { tenancyId } = await insertStay(getAdminDb(), {
+      orgId,
+      roomId: homeRoom,
+      memberIds: [tenant.memberId],
+      startsOn: day(-400),
+      endsOn: day(-90),
+    });
+
+    const actor = await actorOf(tenant.headers);
+    expect(actor).toMatchObject({ tenantState: "former", tenantKosId: homeKos, tenantRoomId: null, tenancyId, accessUntil: day(0) });
+    expect(Object.keys(actor.kos)).toEqual([homeKos]);
+    expect(can(actor, "kos.read", homeKos)).toBe(true);
+    expect(can(actor, "room.read", homeKos, { roomId: homeRoom })).toBe(false);
+  });
+
+  it("treats a former tenant past the 90 days, or a tenant with no stay, as no membership", async () => {
+    const owner = await landlord();
+    const orgId = await createOrgAs(owner);
+    const homeRoom = await addRoom(orgId, await addKos(orgId));
+    const gone = await join(owner, orgId, "past-window", "tenant");
+    await insertStay(getAdminDb(), { orgId, roomId: homeRoom, memberIds: [gone.memberId], startsOn: day(-400), endsOn: day(-91) });
+    const roomless = await join(owner, orgId, "roomless", "tenant");
+
+    await expect(lookupMember(gone.headers)).resolves.toEqual({ status: "no-membership", userId: gone.userId });
+    await expect(lookupMember(roomless.headers)).resolves.toEqual({ status: "no-membership", userId: roomless.userId });
+  });
+
+  it("drops archived kos from a caretaker's assignments", async () => {
+    const owner = await landlord();
+    const orgId = await createOrgAs(owner);
+    const open = await addKos(orgId);
+    const archived = await addKos(orgId, { archived: true });
+    const caretaker = await join(owner, orgId, "care-archived", "caretaker");
+    await getAdminDb()
+      .insert(caretakerAssignment)
+      .values([open, archived].map((kosId) => ({ id: newId(), orgId, memberId: caretaker.memberId, kosId })));
+
+    const actor = await actorOf(caretaker.headers);
+    expect(actor.caretakerKosIds).toEqual([open]);
+    expect(can(actor, "kos.read", archived)).toBe(false);
+  });
+
+  it("treats a removed caretaker as no membership, or sends them to the chooser with another place", async () => {
+    const owner = await landlord();
+    const orgId = await createOrgAs(owner);
+    const caretaker = await join(owner, orgId, "care-removed", "caretaker");
+    await expect(lookupMember(caretaker.headers)).resolves.toMatchObject({ status: "member" });
+
+    const db = getAdminDb();
+    await db.update(memberProfile).set({ removedAt: new Date() }).where(eq(memberProfile.memberId, caretaker.memberId));
+    await expect(lookupMember(caretaker.headers)).resolves.toEqual({ status: "no-membership", userId: caretaker.userId });
+
+    await auth.api.addMember({ body: { organizationId: await createOrgAs(await landlord()), userId: caretaker.userId, role: "caretaker" } });
+    await expect(lookupMember(caretaker.headers)).resolves.toEqual({ status: "choose-place", userId: caretaker.userId });
   });
 
   it("sends a member with no active org to the chooser", async () => {
@@ -154,7 +234,7 @@ describe("lookupMember", () => {
     const orgA = await createOrgAs(ownerA);
     const orgB = await createOrgAs(ownerB);
     const caretaker = await join(ownerA, orgA, "two-places", "caretaker");
-    await auth.api.addMember({ body: { organizationId: orgB, userId: caretaker.userId, role: "tenant" } });
+    await auth.api.addMember({ body: { organizationId: orgB, userId: caretaker.userId, role: "caretaker" } });
 
     await auth.api.removeMember({
       body: { memberIdOrEmail: caretaker.memberId, organizationId: orgA },

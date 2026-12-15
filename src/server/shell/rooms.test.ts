@@ -55,8 +55,12 @@ describe("rooms on Neon", () => {
       role: "owner",
       isDemo: false,
       caretakerKosIds: [],
+      tenantState: null,
       tenantKosId: null,
-      tenantRoomId: null, ownerName: null,
+      tenantRoomId: null,
+      tenancyId: null,
+      accessUntil: null,
+      ownerName: null,
       kos: { [org.kosId]: on },
     };
     const groups = await roomsOf(owner, org.kosId);
@@ -85,8 +89,12 @@ describe("rooms on Neon", () => {
       role: "tenant",
       isDemo: false,
       caretakerKosIds: [],
+      tenantState: "current",
       tenantKosId: org.kosId,
-      tenantRoomId: org.roomId, ownerName: null,
+      tenantRoomId: org.roomId,
+      tenancyId: org.tenancyId,
+      accessUntil: null,
+      ownerName: null,
       kos: {},
     };
     expect(await tenantRoom(tenant)).toEqual({ roomName: "7B", kosName: expect.stringMatching(/^Kos /), timeZone: "Asia/Jakarta" });

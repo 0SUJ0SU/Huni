@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { addDays, todayIn } from "@/lib/dates";
-import { inviteCode, kos, occupancy, room, tenancy } from "../db/schema/huni";
+import { inviteCode, kos, room, tenancy } from "../db/schema/huni";
 import { withOrg } from "../db/with-org";
 import { type Actor, can } from "../permissions/can";
 import { type DateRun, type RoomStatus, roomStatus } from "../rooms/status";
@@ -68,16 +68,16 @@ export async function roomsOf(actor: Actor, kosId: string, now: Date = new Date(
 
 export type TenantRoom = { roomName: string; kosName: string; timeZone: (typeof kos.$inferSelect)["timezone"] };
 
-/** The tenant's current room and kos, for Home's "Your room" row. Null after moving out. */
+/** The tenant's current or upcoming room and kos, for Home's "Your room" row. Null after moving out. */
 export async function tenantRoom(actor: Actor): Promise<TenantRoom | null> {
-  if (actor.role !== "tenant" || !actor.tenantRoomId) return null;
+  const roomId = actor.role === "tenant" ? actor.tenantRoomId : null;
+  if (!roomId) return null;
   const [row] = await withOrg({ orgId: actor.orgId, userId: actor.userId }, (tx) =>
     tx
       .select({ roomName: room.name, kosName: kos.name, timeZone: kos.timezone })
-      .from(occupancy)
-      .innerJoin(room, and(eq(room.id, occupancy.roomId), eq(room.orgId, occupancy.orgId)))
+      .from(room)
       .innerJoin(kos, and(eq(kos.id, room.kosId), eq(kos.orgId, room.orgId)))
-      .where(and(eq(occupancy.memberId, actor.memberId), isNull(occupancy.endsOn))),
+      .where(eq(room.id, roomId)),
   );
   return row ?? null;
 }
