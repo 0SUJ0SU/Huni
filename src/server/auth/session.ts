@@ -1,10 +1,9 @@
 import "server-only";
 import { APIError } from "better-auth";
-import { and, eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { caretakerAssignment, kos } from "../db/schema/huni";
 import { type OrgTx, withOrg } from "../db/with-org";
 import type { Actor, ActorKos } from "../permissions/can";
 import { auth, ensureAuthReady } from "./better-auth";
@@ -13,8 +12,9 @@ import { demoOrgStatus } from "../demo/launch";
 import { REQUESTED_PATH_HEADER, withNext } from "./next-path";
 import { CHOOSE_PLACE_PATH, DEMO_ENDED_PATH, ROLE_HOME, SET_UP_KOS_PATH, SIGN_IN_PATH, START_PATH } from "./paths";
 import { tagSentryActor } from "../observability/sentry-tags";
-import { caretakerRemoved, liveMemberships, tenantStandingIn } from "./member-standing";
+import { liveMemberships } from "./member-standing";
 import { isRole, type Role } from "./roles";
+import { type TenantStay, tenantStanding } from "./standing";
 
 export type MemberLookup =
   | { status: "signed-out" }
@@ -44,23 +44,23 @@ export async function lookupMember(headers: Headers): Promise<MemberLookup> {
   const orgId = session.session.activeOrganizationId;
   if (!orgId) return noMembership();
 
-  let row: { id: string; organizationId: string; userId: string; role: string } | null;
-  try {
-    row = await auth.api.getActiveMember({ headers });
-  } catch (error) {
-    if (error instanceof APIError) return noMembership();
-    throw error;
-  }
+  // The member row through Better Auth's adapter, in one query. getActiveMember()
+  // would read the session and user again first: three more round trips.
+  const ctx = await auth.$context;
+  const row = await ctx.adapter.findOne<{ id: string; organizationId: string; userId: string; role: string }>({
+    model: "member",
+    where: [
+      { field: "userId", value: userId },
+      { field: "organizationId", value: orgId },
+    ],
+  });
   if (!row || row.organizationId !== orgId || row.userId !== userId) return noMembership();
   if (!isRole(row.role)) throw new Error(`Member ${row.id} has an unknown role`);
 
   const role = row.role;
   const memberId = row.id;
   if (isDemo && (await demoOrgStatus(orgId)) !== "live") return { status: "demo-ended" };
-  const actor = await withOrg({ orgId, userId }, async (tx) => {
-    const ownerName = await orgOwnerName(tx);
-    return loadActor(tx, { userId, orgId, memberId, role, isDemo, ownerName }, new Date());
-  });
+  const actor = await actorForMember({ userId, orgId, memberId, role, isDemo });
   return actor ? { status: "member", actor } : noMembership();
 }
 
@@ -175,22 +175,6 @@ export async function switchOrg(headers: Headers, orgId: string): Promise<Switch
   return { ok: true, home: memberHome(result.actor), actor: result.actor };
 }
 
-const kosColumns = {
-  id: kos.id,
-  archivedAt: kos.archivedAt,
-  caretakerCanPost: kos.caretakerCanPost,
-  caretakerCanBroadcast: kos.caretakerCanBroadcast,
-  caretakerCanRecordCash: kos.caretakerCanRecordCash,
-};
-
-type KosRow = { [K in keyof typeof kosColumns]: (typeof kos.$inferSelect)[K] };
-
-function toKosMap(rows: KosRow[]): Record<string, ActorKos> {
-  const map: Record<string, ActorKos> = {};
-  for (const { id, archivedAt, ...toggles } of rows) map[id] = { archived: archivedAt !== null, ...toggles };
-  return map;
-}
-
 /**
  * The org owner's display name, through the app_org_owner_name() function
  * (migration 0004): only the name, only for the org and member withOrg() set.
@@ -200,39 +184,88 @@ export async function orgOwnerName(tx: OrgTx): Promise<string | null> {
   return rows[0]?.name ?? null;
 }
 
+type ActorKosRow = ActorKos & { id: string };
+
+/** One row with everything an actor needs, for one role. */
+type ActorRow = {
+  owner_name: string | null;
+  removed: boolean | null;
+  kos: ActorKosRow[];
+  stays: TenantStay[];
+};
+
+const kosJson = sql`json_build_object(
+  'id', k.id,
+  'archived', k.archived_at is not null,
+  'caretakerCanPost', k.caretaker_can_post,
+  'caretakerCanBroadcast', k.caretaker_can_broadcast,
+  'caretakerCanRecordCash', k.caretaker_can_record_cash)`;
+
 /**
- * The actor for a member row, or null when the membership has ended. Owners
- * see every kos; caretakers their assigned kos (archived ones stay in the map
- * but not in `caretakerKosIds`); tenants the kos of the stay behind their
- * standing.
+ * Everything the actor needs in one statement (one round trip inside the
+ * transaction): the owner's name, whether a caretaker was removed, the kos
+ * this role sees, and a tenant's stays. RLS limits every subquery to the org.
  */
-async function loadActor(
-  tx: OrgTx,
-  base: { userId: string; orgId: string; memberId: string; role: Role; isDemo: boolean; ownerName: string | null },
-  now: Date,
+async function actorRow(tx: OrgTx, role: Role, memberId: string): Promise<ActorRow> {
+  const kosFilter =
+    role === "owner"
+      ? sql`true`
+      : role === "caretaker"
+        ? sql`k.id in (select a.kos_id from caretaker_assignment a where a.member_id = ${memberId})`
+        : sql`k.id in (select r.kos_id from occupancy o join room r on r.id = o.room_id and r.org_id = o.org_id where o.member_id = ${memberId})`;
+  const stays =
+    role === "tenant"
+      ? sql`coalesce((
+          select json_agg(json_build_object(
+            'tenancyId', o.tenancy_id, 'roomId', r.id, 'kosId', k.id,
+            'startsOn', o.starts_on, 'endsOn', o.ends_on, 'timezone', k.timezone))
+            from occupancy o
+            join room r on r.id = o.room_id and r.org_id = o.org_id
+            join kos k on k.id = r.kos_id and k.org_id = r.org_id
+           where o.member_id = ${memberId}), '[]'::json)`
+      : sql`'[]'::json`;
+  const removed =
+    role === "caretaker" ? sql`(select p.removed_at is not null from member_profile p where p.member_id = ${memberId})` : sql`null::boolean`;
+  const { rows } = await tx.execute<ActorRow>(sql`
+    select app_org_owner_name() as owner_name,
+           ${removed} as removed,
+           coalesce((select json_agg(${kosJson}) from kos k where ${kosFilter}), '[]'::json) as kos,
+           ${stays} as stays`);
+  return rows[0]!;
+}
+
+function toKosMap(rows: readonly ActorKosRow[]): Record<string, ActorKos> {
+  const map: Record<string, ActorKos> = {};
+  for (const { id, ...flags } of rows) map[id] = flags;
+  return map;
+}
+
+/**
+ * The actor for a member of `orgId`, loaded through withOrg(), or null when
+ * the membership has ended. `lookupMember()` uses it after checking the
+ * session; tests and server code that already know the member can too.
+ * Owners see every kos; caretakers their assigned kos (archived ones stay in
+ * the map but not in `caretakerKosIds`); tenants the kos of the stay behind
+ * their standing.
+ */
+export async function actorForMember(
+  member: { userId: string; orgId: string; memberId: string; role: Role; isDemo?: boolean },
+  now: Date = new Date(),
 ): Promise<Actor | null> {
+  const { userId, orgId, memberId, role } = member;
+  const row = await withOrg({ orgId, userId }, (tx) => actorRow(tx, role, memberId));
+  const base = { userId, orgId, memberId, role, isDemo: member.isDemo ?? false, ownerName: row.owner_name };
   const notTenant = { tenantState: null, tenantKosId: null, tenantRoomId: null, tenancyId: null, accessUntil: null };
 
-  if (base.role === "owner") {
-    const rows = await tx.select(kosColumns).from(kos).where(eq(kos.orgId, base.orgId));
-    return { ...base, ...notTenant, caretakerKosIds: [], kos: toKosMap(rows) };
+  if (role === "owner") return { ...base, ...notTenant, caretakerKosIds: [], kos: toKosMap(row.kos) };
+  if (role === "caretaker") {
+    if (row.removed) return null;
+    const caretakerKosIds = row.kos.filter((k) => !k.archived).map((k) => k.id);
+    return { ...base, ...notTenant, caretakerKosIds, kos: toKosMap(row.kos) };
   }
 
-  if (base.role === "caretaker") {
-    if (await caretakerRemoved(tx, base.memberId)) return null;
-    const rows = await tx
-      .select(kosColumns)
-      .from(caretakerAssignment)
-      .innerJoin(kos, and(eq(kos.id, caretakerAssignment.kosId), eq(kos.orgId, caretakerAssignment.orgId)))
-      .where(and(eq(caretakerAssignment.orgId, base.orgId), eq(caretakerAssignment.memberId, base.memberId)));
-    const caretakerKosIds = rows.filter((r) => r.archivedAt === null).map((r) => r.id);
-    return { ...base, ...notTenant, caretakerKosIds, kos: toKosMap(rows) };
-  }
-
-  const found = await tenantStandingIn(tx, base.memberId, now);
-  if (!found) return null;
-  const { standing, stays } = found;
-  const home = stays.find((s) => s.kosId === standing.kosId)!;
+  const standing = tenantStanding(row.stays, now);
+  if (!standing) return null;
   return {
     ...base,
     caretakerKosIds: [],
@@ -241,14 +274,6 @@ async function loadActor(
     tenantRoomId: standing.roomId,
     tenancyId: standing.tenancyId,
     accessUntil: standing.accessUntil,
-    kos: toKosMap([
-      {
-        id: home.kosId,
-        archivedAt: home.archivedAt,
-        caretakerCanPost: home.caretakerCanPost,
-        caretakerCanBroadcast: home.caretakerCanBroadcast,
-        caretakerCanRecordCash: home.caretakerCanRecordCash,
-      },
-    ]),
+    kos: toKosMap(row.kos.filter((k) => k.id === standing.kosId)),
   };
 }
