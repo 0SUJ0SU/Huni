@@ -1,9 +1,8 @@
 /**
- * Members are managed by Huni on the server (spec section 7): Better Auth's
- * remove, leave, role, add and invitation endpoints answer 403 over HTTP for
- * everyone, the owner included, while server code still adds members through
- * auth.api. Every member gets a profile with them, and a rename reaches the
- * profiles in every org.
+ * Huni manages members on the server. Better Auth's remove, leave, role, add
+ * and invitation endpoints answer 403 over HTTP to everyone, the owner
+ * included, while server code still adds members through auth.api. Every
+ * member gets a profile, and a rename reaches their profiles in every org.
  */
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

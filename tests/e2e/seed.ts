@@ -7,11 +7,11 @@ import { addDays, todayIn } from "../../src/lib/dates";
 import { rupiah } from "../../src/i18n/format";
 
 /**
- * Setup the UI can't do yet. Until the join screens (Phase 1, Session 3)
- * there's no way to join a second place, so this adds a membership with the
- * admin client, as the Vitest database tests do. The tenant moved out
- * yesterday: a former tenant still inside the 90 days, so the place is live
- * and has no room. Returns a function that removes what it added.
+ * Setup the UI can't do yet. There's no way to join a second place until the
+ * join screens in Phase 1 Session 3, so this adds a membership with the admin
+ * client, as the Vitest database tests do. The tenant moved out yesterday, so
+ * they're a former tenant within the 90 days: the place is live and has no
+ * room. Returns a function that removes what it added.
  */
 export async function addTenantPlace(email: string, orgName: string): Promise<() => Promise<void>> {
   const db = getAdminDb();

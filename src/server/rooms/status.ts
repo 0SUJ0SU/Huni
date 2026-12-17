@@ -18,16 +18,14 @@ export function isUpcoming(run: DateRun, day: IsoDate): boolean {
 }
 
 /**
- * The status a room shows (spec section 5), in this order:
+ * The status a room shows, first match wins:
  *
  * 1. Occupied: a stay is active today.
  * 2. Reserved: an upcoming stay, an open tenant invite, or the owner set `reserved`.
  * 3. Under repair: the owner set `maintenance`.
  * 4. Vacant.
  *
- * `openInvites` are the room's tenant codes that are open (not used, not
- * revoked, not expired); only their number matters. `today` is the kos's
- * local date.
+ * Only the number of open tenant codes matters. `today` is the kos's local date.
  */
 export function roomStatus(
   room: { status: ManualRoomStatus },

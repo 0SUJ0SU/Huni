@@ -172,7 +172,7 @@ export async function cloneDemo(opts: {
         roomTypeId: r.roomTypeId,
         name: r.name,
         groupLabel: r.floor,
-        // "Occupied" comes from the stay; the column holds the owner's setting only.
+        // "Occupied" comes from the stay. The column holds only the owner's setting.
         status: r.status === "occupied" ? ("vacant" as const) : r.status,
       })),
     );

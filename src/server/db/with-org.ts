@@ -39,11 +39,11 @@ export async function withOrg<T>(ctx: OrgContext, fn: (tx: OrgTx) => Promise<T>)
 }
 
 /**
- * A transaction before there's an org: joining with a code (spec section 6,
- * "Pre-org lookups"). Sets `app.user_id` (or nothing when signed out) and
- * leaves `app.org_id` empty, so every org table shows no rows; only the named
- * SECURITY DEFINER functions answer anything. `setOrgContext()` moves the
- * same transaction into an org once the code says which one.
+ * A transaction with no org yet, for joining with a code. It sets
+ * `app.user_id` (or nothing when signed out) and leaves `app.org_id` empty, so
+ * org tables show no rows and only the named SECURITY DEFINER functions answer.
+ * `setOrgContext()` moves the same transaction into an org once the code names
+ * one.
  */
 export async function withoutOrg<T>(ctx: { userId: string | null }, fn: (tx: OrgTx) => Promise<T>): Promise<T> {
   if (ctx.userId !== null && (typeof ctx.userId !== "string" || ctx.userId.trim() === "")) {

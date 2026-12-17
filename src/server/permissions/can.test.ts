@@ -3,12 +3,12 @@ import { ACTIONS, type Action } from "./actions";
 import { type Actor, type ActorKos, can, type Target } from "./can";
 
 /**
- * Persona × action × kos × target × toggle matrix (spec section 7).
+ * Persona × action × kos × target × toggle matrix.
  *
- * Personas: owner; caretaker (assigned); tenant current, upcoming and former
- * (inside the 90-day window). A removed caretaker and a former tenant past the
- * window never become an actor (lookupMember(), session.test.ts); an
- * unassigned caretaker is covered below the matrix.
+ * Personas: owner, assigned caretaker, and current, upcoming and former tenants
+ * (former within the 90 days). A removed caretaker and a former tenant past the
+ * 90 days never become actors, which session.test.ts covers. An unassigned
+ * caretaker is covered below the matrix.
  *
  * Kos columns, from the actor's point of view:
  * - own: owner → a kos in their org; caretaker → an assigned kos; tenant → their kos
@@ -18,8 +18,8 @@ import { type Actor, type ActorKos, can, type Target } from "./can";
  * - none: no kosId given
  *
  * Targets: mine (the tenant's room, the actor's own member id, a stay they
- * lived in, a notice still `sent`); others (another room, another member, a
- * stay without them); confirmed (mine, with the notice confirmed); none.
+ * lived in, a notice still `sent`), others (another room, another member, a
+ * stay without them), confirmed (mine, with the notice confirmed) and none.
  */
 const COLUMNS = ["own", "unassigned", "otherOrg", "archived", "none"] as const;
 type Column = (typeof COLUMNS)[number];
@@ -129,10 +129,10 @@ function kosRow(archived: boolean, togglesOn: boolean): ActorKos {
 }
 
 /**
- * The actor for a persona. The kos map deliberately holds more than
- * requireMember() would load (the unassigned kos for caretakers and tenants,
- * the archived one for caretakers), so these tests prove can() checks
- * assignment and tenancy, not just map membership.
+ * The actor for a persona. The kos map holds more than requireMember() would
+ * load on purpose: the unassigned kos for caretakers and tenants, and the
+ * archived one for caretakers. That way these tests prove can() checks
+ * assignment and tenancy, not just whether a kos is in the map.
  */
 function actorFor(persona: Persona, column: Column, togglesOn: boolean): Actor {
   const home = column === "archived" ? KOS.archived : KOS.own;

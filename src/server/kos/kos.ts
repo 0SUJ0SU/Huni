@@ -16,7 +16,7 @@ export type KosDetails = {
   name: string;
   address: string;
   timeZone: KosTimeZone;
-  /** 0 to 90; 30 when not given. */
+  /** 0 to 90, and 30 when not given. */
   noticePeriodDays?: number;
 };
 
@@ -31,7 +31,7 @@ function checkDetails(input: KosDetails) {
   return { name: requiredText(input.name, KOS_NAME_MAX, "name"), address, timezone: input.timeZone, noticePeriodDays: notice };
 }
 
-/** Your kos → Add a kos (spec section 10): the Set up form plus the notice period. */
+/** Your kos → Add a kos: the Set up form plus the notice period. */
 export async function createKos(actor: Actor, input: KosDetails): Promise<{ kosId: string }> {
   assertCan(actor, "kos.create");
   const values = checkDetails(input);
@@ -46,7 +46,7 @@ export async function createKos(actor: Actor, input: KosDetails): Promise<{ kosI
 
 /**
  * Kos detail: name, address, time zone and notice period. An open move-out
- * notice keeps the date it was given (spec section 13).
+ * notice keeps the date it was given.
  */
 export async function updateKos(actor: Actor, kosId: string, input: KosDetails): Promise<void> {
   assertCan(actor, "kos.update", kosId);
@@ -58,10 +58,9 @@ export async function updateKos(actor: Actor, kosId: string, input: KosDetails):
 }
 
 /**
- * Archive a kos (spec section 13): refused while anyone lives there or is
- * moving in (`kos-has-tenants`, with the count). Revokes its open codes and
- * ends its caretaker assignments in the same step; restoring doesn't bring
- * them back.
+ * Refused while anyone lives there or is moving in (`kos-has-tenants`, with
+ * the count). Revokes the kos's open codes and ends its caretaker assignments
+ * in the same step. Restoring doesn't bring the assignments back.
  */
 export async function archiveKos(actor: Actor, kosId: string, now: Date = new Date()): Promise<{ revokedCodes: number; endedAssignments: number }> {
   assertCan(actor, "kos.archive", kosId);
@@ -83,7 +82,7 @@ export async function archiveKos(actor: Actor, kosId: string, now: Date = new Da
   });
 }
 
-/** Restore an archived kos. Caretaker assignments ended by the archive stay ended. */
+/** Caretaker assignments ended by the archive stay ended. */
 export async function restoreKos(actor: Actor, kosId: string): Promise<void> {
   assertCan(actor, "kos.restore", kosId);
   await withOrg(scopeOf(actor), async (tx) => {

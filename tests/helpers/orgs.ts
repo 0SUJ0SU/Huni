@@ -1,8 +1,9 @@
 /**
  * Test fixtures: real orgs on the test branch, created with the admin client.
- * Each org gets an owner, a caretaker and a tenant (users and members; the
- * member trigger adds their profiles), one kos with a room type, one room, the caretaker's assignment
- * and the tenant's stay (tenancy, start rent and occupancy).
+ * Each org gets an owner, a caretaker and a tenant, with users and members (the
+ * member trigger adds their profiles), one kos with a room type and one room,
+ * the caretaker's assignment, and the tenant's stay with its start rent and
+ * occupancy.
  */
 import { randomInt } from "node:crypto";
 import { inArray } from "drizzle-orm";
@@ -149,7 +150,7 @@ export async function createTestOrg(label: string): Promise<TestOrg> {
       createdAt: now,
     })),
   );
-  // The member trigger made their profiles; tenants and caretakers join with a phone.
+  // The member trigger made their profiles. Tenants and caretakers join with a phone.
   await db
     .update(memberProfile)
     .set({ phone: "+6281234567890" })

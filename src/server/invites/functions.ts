@@ -6,9 +6,9 @@ import type { Rupiah } from "@/i18n/format";
 import { type OrgTx, withoutOrg } from "../db/with-org";
 
 /**
- * The Join page's pre-org calls (spec section 5): thin wrappers over the
- * SECURITY DEFINER functions in migration 0008. Nothing here reads an org
- * table; the functions answer the least they can.
+ * The Join page's pre-org calls: thin wrappers over the SECURITY DEFINER
+ * functions in migration 0008. Nothing here reads an org table, and the
+ * functions answer as little as they can.
  */
 
 export type InviteKind = "tenant" | "caretaker";

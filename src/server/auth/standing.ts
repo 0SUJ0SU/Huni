@@ -1,7 +1,7 @@
 import { addDays, type IsoDate, todayIn } from "@/lib/dates";
 import { isActiveOn, isUpcoming } from "../rooms/status";
 
-/** How long a former tenant keeps read-only access after their last stay ends (spec section 7). */
+/** How long a former tenant keeps read-only access after their last stay ends. */
 export const FORMER_TENANT_ACCESS_DAYS = 90;
 
 export type TenantState = "upcoming" | "current" | "former";
@@ -28,16 +28,16 @@ export type TenantStanding = {
 };
 
 /**
- * Where a tenant stands, from their occupancies (spec section 7). Each stay is
- * dated in its own kos's timezone.
+ * Where a tenant stands, from their occupancies. Each stay is dated in its own
+ * kos's time zone.
  *
- * - Current: a stay is active today. Wins over everything else, so a tenant
- *   with a move booked stays current in their old room until it ends.
- * - Upcoming: no current stay, one starting later (the earliest of them).
- * - Former: every stay has ended; access lasts until 90 days after the last
+ * - Current: a stay is active today. This wins over everything else, so a
+ *   tenant with a move booked stays current in their old room until it ends.
+ * - Upcoming: no current stay, and one starting later. The earliest counts.
+ * - Former: every stay has ended. Access lasts until 90 days after the last
  *   `ends_on`, that day included.
- * - Null: no stay at all (a cancelled move-in), or a former tenant past the
- *   window. The membership has ended, like no membership.
+ * - Null: no stay at all (a cancelled move-in), or a former tenant past the 90
+ *   days. The membership has ended.
  */
 export function tenantStanding(stays: readonly TenantStay[], now: Date = new Date()): TenantStanding | null {
   const dated = stays.map((stay) => ({ stay, today: todayIn(stay.timezone, now) }));

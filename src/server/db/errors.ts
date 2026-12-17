@@ -11,7 +11,6 @@ export function violatedConstraint(error: unknown): string | null {
   return null;
 }
 
-/** Whether `error` came from the named constraint. */
 export function isViolation(error: unknown, constraint: string): boolean {
   return violatedConstraint(error) === constraint;
 }

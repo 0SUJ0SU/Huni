@@ -36,10 +36,10 @@ export const cronRun = pgTable(
 ).enableRLS();
 
 /**
- * Join-page lookups (spec section 5), for the rate limit: 10 failed lookups per
- * key in 10 minutes. `key_hash` is an HMAC of the IP, and the user id when
- * signed in, keyed from the auth secret. Written only by app_invite_lookup()
- * (a SECURITY DEFINER function); pruned daily after 24 hours.
+ * Join page lookups, for the rate limit of 10 failed lookups per key in 10
+ * minutes. `key_hash` is an HMAC of the IP, plus the user id when signed in,
+ * keyed from the auth secret. Only app_invite_lookup() writes here, as a
+ * SECURITY DEFINER function. Rows are pruned daily after 24 hours.
  */
 export const joinAttempt = pgTable(
   "join_attempt",

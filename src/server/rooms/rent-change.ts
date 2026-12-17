@@ -44,20 +44,20 @@ export async function occupantsFrom(tx: OrgTx, tenancyIds: readonly string[], fr
 }
 
 /**
- * Gives stays a new rent from a date (spec section 5, tenancy_rent): a price
- * change on a type, a room changing type, or a room's own rent set, changed
- * or cleared. For each stay, in the transaction of the change itself:
+ * Gives stays a new rent from a date, for a type's price change, a room
+ * changing type, or a room's own rent being set, changed or cleared. For each
+ * stay, in the transaction of the change itself:
  *
  * 1. Rows not yet in effect (after `today`), other than the stay's `start`
- *    row, are dropped: a second change before the first's date replaces it.
+ *    row, are dropped, so a second change before the first's date replaces it.
  *    Rows already in effect stay.
- * 2. The new row starts on `from`, or on the stay's first day if that's
- *    later, so an upcoming stay's `start` row takes the new amount.
- * 3. A stay already paying that amount then gets no row.
+ * 2. The new row starts on `from`, or on the stay's first day if that's later,
+ *    so an upcoming stay's `start` row takes the new amount.
+ * 3. A stay already paying that amount gets no row.
  *
- * Each occupant of a stay that got a row, or lost a row not yet in effect,
- * gets `price.changed` with what they'll pay from that date. `from` must not
- * be before `today` (the kos's date); the caller checks it.
+ * Each occupant of a stay that got a row, or lost one not yet in effect, gets
+ * `price.changed` with what they'll pay from that date. The caller checks that
+ * `from` isn't before `today` in the kos.
  */
 export async function writeRentChanges(
   tx: OrgTx,

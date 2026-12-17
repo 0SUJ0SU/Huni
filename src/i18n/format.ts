@@ -105,10 +105,8 @@ export function formatTime(date: Date, { locale, timeZone }: DateOptions): strin
 }
 
 /**
- * An Indonesian E.164 number the way people write it: the leading 0, then
- * groups of four, the last group taking what's left (`+6281234567890` →
- * `0812 3456 7890`, `+628123456789` → `0812 3456 789`). Anything that isn't
- * `+62` comes back as stored.
+ * A stored number the way people write it: `+6281234567890` → `0812 3456 7890`,
+ * `+628123456789` → `0812 3456 789`. Anything outside `+62` comes back as stored.
  */
 export function formatPhone(e164: string): string {
   if (!/^\+62\d+$/.test(e164)) return e164;

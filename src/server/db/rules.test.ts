@@ -1,8 +1,8 @@
 /**
- * Phase 1 database rules (spec section 5): checks, composite foreign keys,
- * exclusion constraints and the deferred occupant-count triggers. Written
- * with the admin client, so each statement or transaction commits on its own
- * and deferred checks run at that commit.
+ * The Phase 1 database rules: checks, composite foreign keys, exclusion
+ * constraints and the deferred occupant count triggers. Written with the admin
+ * client, so each statement or transaction commits on its own and deferred
+ * checks run at that commit.
  */
 import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -51,7 +51,7 @@ async function failure(promise: Promise<unknown>): Promise<string> {
 
 const db = () => getAdminDb();
 
-/** A second tenant member in the org (members are Better Auth rows; tests write them directly). */
+/** A second tenant in the org. Tests write Better Auth's member rows directly. */
 async function addTenant(o: TestOrg): Promise<string> {
   const userId = newId();
   const memberId = newId();

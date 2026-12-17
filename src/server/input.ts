@@ -4,15 +4,15 @@ import { MAX_PRICE } from "./db/schema/huni";
 import { Refused } from "./errors";
 
 /**
- * Checks a writer's input the way the database will, so a bad value is a
- * `Refused("invalid", { field })` instead of a constraint error. Server
- * actions check their forms first; this is the last word.
+ * Checks a writer's input the way the database will, so a bad value becomes
+ * `Refused("invalid", { field })` instead of a constraint error. Server actions
+ * check their forms first, and this has the last word.
  */
 export function invalid(field: string): Refused<"invalid"> {
   return new Refused("invalid", { field });
 }
 
-/** Trimmed text of 1 to `max` characters (counted as the database does, in code points). */
+/** Trimmed, 1 to `max` characters. Counts code points, as the database does. */
 export function requiredText(value: string, max: number, field: string): string {
   const trimmed = value.trim();
   const length = [...trimmed].length;

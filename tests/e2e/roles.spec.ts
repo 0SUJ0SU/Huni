@@ -75,7 +75,7 @@ test("caretaker: the assigned kos only, rooms by floor with names and no status,
 });
 
 test("owner with two kos: All kos by default, a chosen kos sticks across tabs, and Rooms shows one kos with statuses", async ({ page }) => {
-  // About a dozen page loads; from CI's runners each one crosses the Pacific to Neon.
+  // About a dozen page loads, and from CI's runners each one crosses the Pacific to Neon.
   test.slow();
   await demoAs(page, "As an owner", "/owner");
   const chip = (name: string) => switcher(page).getByRole("button", { name, exact: true });

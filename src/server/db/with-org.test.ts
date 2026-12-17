@@ -5,8 +5,8 @@
  * - an update can't move a row to org B
  * - concurrent withOrg() calls for different orgs on one pool stay isolated
  *
- * Every org-owned table is listed below; the RLS meta-test fails when a table
- * with org_id is missing its policy, and this list gives each one its rows.
+ * Every org-owned table is listed below with rows to test. The RLS meta-test
+ * fails when a table with org_id is missing its policy.
  */
 import { eq, sql } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";

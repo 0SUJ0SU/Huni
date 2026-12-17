@@ -68,13 +68,13 @@ describe("archiveKos() and restoreKos()", () => {
     const org = await createTestOrg("kos-archive-full");
     const { owner } = await actorsOf(org);
     const upcoming = await insertMember(org.orgId, "tenant", "upcoming");
-    // The fixture tenant lives in 7B until 5 days from now; the next one moves in the day after.
+    // The fixture tenant lives in 7B until 5 days from now, and the next one moves in the day after.
     await endStay(org, addDays(today(), 5));
     await insertStay(db(), { orgId: org.orgId, roomId: org.roomId, memberIds: [upcoming.memberId], startsOn: addDays(today(), 6) });
     expect(await refusal(archiveKos(owner, org.kosId))).toEqual({ code: "kos-has-tenants", params: { count: 2 } });
   });
 
-  it("revokes open codes and ends caretaker assignments; restoring keeps them ended", async () => {
+  it("revokes open codes and ends caretaker assignments, which stay ended after a restore", async () => {
     const org = await createTestOrg("kos-archive");
     const { owner } = await actorsOf(org);
     await endStay(org, addDays(today(), -1));

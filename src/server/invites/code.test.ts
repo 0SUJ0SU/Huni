@@ -57,7 +57,7 @@ describe("randomCodePart()", () => {
     const counts = new Map<string, number>();
     for (let i = 0; i < 5000; i++) for (const ch of randomCodePart()) counts.set(ch, (counts.get(ch) ?? 0) + 1);
     expect(counts.size).toBe(31);
-    // 30,000 draws: about 968 each. Far outside these bounds means a bias, not chance.
+    // 30,000 draws: about 968 each. Landing far outside these bounds means a bias.
     for (const n of counts.values()) expect(n).toBeGreaterThan(750);
     for (const n of counts.values()) expect(n).toBeLessThan(1200);
   });

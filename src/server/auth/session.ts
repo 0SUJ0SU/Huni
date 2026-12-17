@@ -28,10 +28,9 @@ export type MemberLookup =
 
 /**
  * Reads the session and the active org's member row through Better Auth, then
- * the caretaker assignments, tenant stays and kos toggles through withOrg().
- * A membership that has ended (a removed caretaker, a tenant with no stay, a
- * former tenant past 90 days) counts as none: the chooser or "No kos yet".
- * Never redirects, so tests and route handlers can use it directly.
+ * the rest of the actor in one withOrg() query. A membership that has ended
+ * counts as none: a removed caretaker, a tenant with no stay, or a former
+ * tenant past 90 days. Never redirects, so tests and route handlers can call it.
  */
 export async function lookupMember(headers: Headers): Promise<MemberLookup> {
   await ensureAuthReady();
@@ -44,8 +43,8 @@ export async function lookupMember(headers: Headers): Promise<MemberLookup> {
   const orgId = session.session.activeOrganizationId;
   if (!orgId) return noMembership();
 
-  // The member row through Better Auth's adapter, in one query. getActiveMember()
-  // would read the session and user again first: three more round trips.
+  // getActiveMember() would read the session and user again first, which costs
+  // three more round trips.
   const ctx = await auth.$context;
   const row = await ctx.adapter.findOne<{ id: string; organizationId: string; userId: string; role: string }>({
     model: "member",
@@ -146,8 +145,8 @@ export type SwitchResult = { ok: true; home: string; actor: Actor } | { ok: fals
  * role's home, or "Set up your kos" for an owner whose org has no kos yet.
  * Callers in a server action redirect to `home`.
  *
- * Membership is checked first, and must be live: Better Auth clears the active
- * org when asked to switch to an org the user isn't in, and a stale chooser
+ * The membership is checked first and must be live. Better Auth clears the
+ * active org when asked to switch to one the user isn't in, and a stale chooser
  * row shouldn't sign someone out of the place they're in.
  */
 export async function switchOrg(headers: Headers, orgId: string): Promise<SwitchResult> {
@@ -202,9 +201,9 @@ const kosJson = sql`json_build_object(
   'caretakerCanRecordCash', k.caretaker_can_record_cash)`;
 
 /**
- * Everything the actor needs in one statement (one round trip inside the
- * transaction): the owner's name, whether a caretaker was removed, the kos
- * this role sees, and a tenant's stays. RLS limits every subquery to the org.
+ * One statement, so one round trip inside the transaction: the owner's name,
+ * whether a caretaker was removed, the kos this role sees and a tenant's stays.
+ * RLS limits every subquery to the org.
  */
 async function actorRow(tx: OrgTx, role: Role, memberId: string): Promise<ActorRow> {
   const kosFilter =
@@ -241,12 +240,11 @@ function toKosMap(rows: readonly ActorKosRow[]): Record<string, ActorKos> {
 }
 
 /**
- * The actor for a member of `orgId`, loaded through withOrg(), or null when
- * the membership has ended. `lookupMember()` uses it after checking the
- * session; tests and server code that already know the member can too.
- * Owners see every kos; caretakers their assigned kos (archived ones stay in
- * the map but not in `caretakerKosIds`); tenants the kos of the stay behind
- * their standing.
+ * The actor for a member of `orgId`, or null when the membership has ended.
+ * `lookupMember()` calls it once the session checks out, and code that already
+ * knows the member can call it directly. Owners see every kos, caretakers their
+ * assigned kos and tenants the kos of the stay behind their standing. A
+ * caretaker's archived kos stay in the map but not in `caretakerKosIds`.
  */
 export async function actorForMember(
   member: { userId: string; orgId: string; memberId: string; role: Role; isDemo?: boolean },

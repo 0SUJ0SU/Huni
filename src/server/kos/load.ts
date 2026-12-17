@@ -14,7 +14,6 @@ export async function loadKos(tx: OrgTx, kosId: string, options: { lock?: boolea
   return row;
 }
 
-/** Today in the kos's own time zone (spec section 8). */
 export function kosToday(row: Pick<KosRow, "timezone">, now: Date = new Date()): IsoDate {
   return todayIn(row.timezone, now);
 }

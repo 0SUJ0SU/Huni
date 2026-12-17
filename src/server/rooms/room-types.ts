@@ -63,7 +63,6 @@ async function loadType(tx: OrgTx, roomTypeId: string, options: { lock?: boolean
   return row;
 }
 
-/** A new room type in a kos (spec section 10, Room type). */
 export async function createRoomType(actor: Actor, kosId: string, input: NewRoomType): Promise<{ roomTypeId: string }> {
   assertCan(actor, "roomType.create", kosId);
   const details = checkDetails(input);
@@ -80,9 +79,9 @@ export async function createRoomType(actor: Actor, kosId: string, input: NewRoom
 }
 
 /**
- * Name, size, max occupants and facilities. Lowering max occupants to 1 is
- * refused while a room of the type has two people at once from today on,
- * naming the room (spec section 13). The price has its own writer.
+ * Name, size, max occupants and facilities. The price has its own writer.
+ * Lowering max occupants to 1 is refused, naming the room, while a room of the
+ * type has two people at once from today on.
  */
 export async function updateRoomType(actor: Actor, roomTypeId: string, input: RoomTypeDetails, now: Date = new Date()): Promise<void> {
   const details = checkDetails(input);
@@ -156,11 +155,11 @@ export async function priceChangeImpact(actor: Actor, roomTypeId: string, from?:
 }
 
 /**
- * A type's new price (spec section 5). New tenants pay it at once. Stays in
- * the type's rooms without their own rent get a `price_change` row from
- * `from` (today or later in the kos), and their tenants `price.changed`.
- * With no such stays, only the price changes and `from` isn't needed;
- * with some and no `from`: `Refused("date-needed")`.
+ * New tenants pay the new price at once. Stays in the type's rooms without
+ * their own rent get a `price_change` row from `from`, which must be today or
+ * later in the kos, and their tenants get `price.changed`. With no such stays
+ * only the price changes and `from` isn't needed. With some and no `from`, it's
+ * `Refused("date-needed")`.
  */
 export async function changeRoomTypePrice(
   actor: Actor,
@@ -189,7 +188,7 @@ export async function changeRoomTypePrice(
   });
 }
 
-/** Archives a type no active room uses (spec section 5). */
+/** Refused while an active room uses the type. */
 export async function archiveRoomType(actor: Actor, roomTypeId: string): Promise<void> {
   await withOrg(scopeOf(actor), async (tx) => {
     const type = await loadType(tx, roomTypeId, { lock: true });
@@ -205,8 +204,8 @@ export async function archiveRoomType(actor: Actor, roomTypeId: string): Promise
 }
 
 /**
- * "{name} copy", or "{name} copy 2", 3 and on when that's taken (spec
- * section 13), shortened so it fits in 40 characters.
+ * "{name} copy", then "{name} copy 2", 3 and on when that's taken, shortened to
+ * fit in 40 characters.
  */
 export function copyName(name: string, taken: ReadonlySet<string>): string {
   for (let n = 1; ; n++) {

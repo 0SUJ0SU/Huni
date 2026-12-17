@@ -49,7 +49,7 @@ export async function tenantStandingIn(
   return standing ? { standing, stays } : null;
 }
 
-/** Whether a caretaker was removed (spec section 7): access ends at once. */
+/** A removed caretaker loses access at once. */
 export async function caretakerRemoved(tx: OrgTx, memberId: string): Promise<boolean> {
   const [profile] = await tx
     .select({ removedAt: memberProfile.removedAt })
@@ -59,9 +59,8 @@ export async function caretakerRemoved(tx: OrgTx, memberId: string): Promise<boo
 }
 
 /**
- * Whether a membership is still live, in the org withOrg() set: owners always;
- * caretakers until removed; tenants while upcoming, current, or former inside
- * the 90-day window.
+ * Owners are always live, caretakers until removed, and tenants while upcoming,
+ * current, or former within the 90 days. Reads the org withOrg() set.
  */
 export async function membershipLive(tx: OrgTx, role: Role, memberId: string, now: Date): Promise<boolean> {
   if (role === "owner") return true;
@@ -72,8 +71,8 @@ export async function membershipLive(tx: OrgTx, role: Role, memberId: string, no
 export type MembershipRow = { id: string; organizationId: string; role: string };
 
 /**
- * The user's memberships that haven't ended, in the order given. One withOrg()
- * per org, in parallel. A row with an unknown role is dropped.
+ * The memberships that haven't ended, in the order given, checked with one
+ * withOrg() per org in parallel. Rows with an unknown role are dropped.
  */
 export async function liveMemberships<M extends MembershipRow>(
   userId: string,

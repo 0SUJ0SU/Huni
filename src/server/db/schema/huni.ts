@@ -7,16 +7,15 @@
  * the RLS meta-test fails if a table with org_id misses any of it.
  *
  * Every foreign key on the org chain cascades, so deleting an organization
- * deletes everything it owns. Foreign keys to a member from history
+ * deletes everything it owns. Foreign keys to a member from history tables
  * (occupancy, rent rows, invites, checks, move requests and notices) are the
- * exception: NO ACTION, deferred to commit (custom migrations 0002 and 0006),
- * so a member with history can't be deleted on its own, only together with
- * the whole org. Members are never deleted outside org deletion (spec
- * section 7).
+ * exception. They're NO ACTION, deferred to commit (custom migrations 0002 and
+ * 0006), so a member with history can only be deleted along with the whole
+ * org. Outside org deletion, members are never deleted.
  *
- * Composite foreign keys with a third column carry "same kos" and "same room"
- * rules: a room's type is in the room's kos, an occupancy's room is its
- * tenancy's room, a check's occupancy belongs to its tenancy.
+ * Composite foreign keys with a third column carry the "same kos" and "same
+ * room" rules: a room's type is in the room's kos, an occupancy's room is its
+ * tenancy's room, and a check's occupancy belongs to its tenancy.
  */
 import { sql } from "drizzle-orm";
 import {
@@ -73,9 +72,9 @@ const timestamps = {
 
 export const kosTimezone = pgEnum("kos_timezone", ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]);
 /**
- * `occupied` stays in the enum (Postgres can't drop an enum value safely) but a
- * check forbids it: since Phase 1 the column is only the owner's manual
- * setting, and "occupied" is computed from stays (`roomStatus()`).
+ * `occupied` stays in the enum because Postgres can't drop an enum value
+ * safely. A check forbids it: since Phase 1 the column holds only the owner's
+ * manual setting, and "occupied" is computed from stays by `roomStatus()`.
  */
 export const roomStatus = pgEnum("room_status", ["vacant", "occupied", "reserved", "maintenance"]);
 export type ManualRoomStatus = "vacant" | "reserved" | "maintenance";
@@ -168,7 +167,7 @@ export const room = pgTable(
     roomTypeId: text("room_type_id").notNull(),
     name: text("name").notNull(),
     groupLabel: text("group_label"),
-    /** The owner's manual setting only; what people see comes from `roomStatus()`. */
+    /** The owner's manual setting. What people see comes from `roomStatus()`. */
     status: roomStatus("status").$type<ManualRoomStatus>().notNull().default("vacant"),
     /** This room's own rent for new tenants, instead of its type's. A type price change skips it. */
     rentOverride: rupiahColumn("rent_override"),
@@ -226,7 +225,7 @@ export const caretakerAssignment = pgTable(
   ],
 );
 
-/** One stay: a room, a run of dates and the rent. Up to two occupants share it; Phase 2 bills it. */
+/** One stay: a room, a run of dates and the rent. Up to two occupants share it, and Phase 2 bills it. */
 export const tenancy = pgTable(
   "tenancy",
   {
@@ -234,7 +233,7 @@ export const tenancy = pgTable(
     orgId: text("org_id").notNull(),
     roomId: text("room_id").notNull(),
     startsOn: date("starts_on", { mode: "string" }).notNull(),
-    /** Null while open; set when the last occupant leaves. */
+    /** Null while open. Set when the last occupant leaves. */
     endsOn: date("ends_on", { mode: "string" }),
     ...timestamps,
   },
@@ -319,8 +318,8 @@ export const occupancy = pgTable(
       columns: [t.tenancyId, t.roomId, t.orgId],
       foreignColumns: [tenancy.id, tenancy.roomId, tenancy.orgId],
     }).onDelete("cascade"),
-    // One member's stays never overlap: an exclusion constraint (migration 0006)
-    // replaces Phase 0's "one open occupancy per member".
+    // One member's stays never overlap. The exclusion constraint in migration
+    // 0006 replaces Phase 0's "one open occupancy per member".
     unique("occupancy_id_tenancy_id_org_id_unique").on(t.id, t.tenancyId, t.orgId),
     unique("occupancy_id_member_id_org_id_unique").on(t.id, t.memberId, t.orgId),
     index("occupancy_org_id_room_id_idx").on(t.orgId, t.roomId),
@@ -339,9 +338,8 @@ const memberFk = (name: string, column: Parameters<typeof foreignKey>[0]["column
 const phoneFormat = (column: unknown) => sql`${column} ~ '^\\+62[0-9]{9,12}$'`;
 
 /**
- * Huni's readable copy of a member (spec section 5), so caretakers never touch
- * Better Auth tables. `display_name` follows `user.name` through
- * `app_sync_profile_name()`.
+ * Huni's readable copy of a member, so caretakers never touch Better Auth
+ * tables. `display_name` follows `user.name` through `app_sync_profile_name()`.
  */
 export const memberProfile = pgTable(
   "member_profile",
@@ -350,7 +348,7 @@ export const memberProfile = pgTable(
     orgId: text("org_id").notNull(),
     memberId: text("member_id").notNull(),
     displayName: text("display_name").notNull(),
-    /** E.164. Required for tenants and caretakers when they join (checked in the join flow); optional for owners. */
+    /** E.164. The join flow requires it from tenants and caretakers. Owners can leave it empty. */
     phone: text("phone"),
     emergencyName: text("emergency_name"),
     emergencyRelation: text("emergency_relation"),
@@ -449,7 +447,7 @@ export const conditionCheck = pgTable(
     /** Move-out: keys given at move-in. */
     keysTotal: smallint("keys_total"),
     doneBy: text("done_by").notNull(),
-    /** Null while the check is in progress; photos upload as they're taken. */
+    /** Null while the check is in progress. Photos upload as they're taken. */
     doneAt: timestamp("done_at", { withTimezone: true }),
     ...timestamps,
   },
@@ -488,7 +486,7 @@ export const conditionItem = pgTable(
     note: text("note"),
     /** Something's wrong. */
     flagged: boolean("flagged").notNull().default(false),
-    /** Storage path under org/<orgId>/; null until a photo is uploaded. */
+    /** Storage path under org/<orgId>/. Null until a photo is uploaded. */
     photoPath: text("photo_path"),
     ...timestamps,
   },
@@ -595,9 +593,9 @@ export const moveOutNotice = pgTable(
 );
 
 /**
- * Inbox updates (spec section 10). Written in the same transaction as the
- * event they report. `params` holds ids, dates and amounts only, never names
- * or text, which are read live so nothing goes stale.
+ * Inbox updates, written in the same transaction as the event they report.
+ * `params` holds ids, dates and amounts only. Names and text are read live, so
+ * nothing goes stale.
  */
 export const notification = pgTable(
   "notification",

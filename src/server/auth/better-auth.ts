@@ -57,7 +57,7 @@ async function prepareSession(userId: string): Promise<string | null> {
   ]);
   const fields = user as { lastOrgId?: string | null; isDemo?: boolean } | null;
   if (fields?.isDemo === true && !isDemoSignIn()) throw demoSignInOnly();
-  // A membership that has ended (spec section 7) isn't a place to start in.
+  // A membership that has ended isn't a place to start in.
   const live = await liveMemberships(userId, memberships);
   return pickActiveOrg(
     live.map((m) => m.organizationId),
@@ -87,11 +87,11 @@ async function requestOrigin(request: Request | undefined): Promise<string> {
 }
 
 /**
- * Keeps member_profile.display_name in step with user.name (spec section 5).
- * app_sync_profile_name() updates every profile of the user, so one of their
- * memberships is enough for withOrg(); with none, there's nothing to update.
- * The rename has already been saved, so a failed sync is reported, not thrown:
- * the next rename brings the profiles back in step.
+ * Keeps member_profile.display_name in step with user.name.
+ * app_sync_profile_name() updates every profile of the user, so any one of
+ * their memberships will do for withOrg(). The rename is already saved, so a
+ * failed sync is reported rather than thrown, and the next rename catches the
+ * profiles up.
  */
 async function syncNameToProfiles(user: { id: string; name: string }): Promise<void> {
   try {
@@ -199,9 +199,8 @@ export const auth = betterAuth({
     organization({
       ...organizationSchemaOptions,
       allowUserToCreateOrganization: true,
-      // Members are never deleted (former tenants stay for history), so the
-      // plugin's default of 100 members per org would close a busy kos within
-      // a few years.
+      // Members are never deleted, because former tenants stay for history. The
+      // plugin's default of 100 per org would fill up a busy kos in a few years.
       membershipLimit: 100_000,
       organizationHooks: {
         // Runs for the creator too, so the first owner is allowed and any later one refused.

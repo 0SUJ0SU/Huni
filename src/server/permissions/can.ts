@@ -25,9 +25,8 @@ export type ActorKos = {
  * an owner, the assigned ones for a caretaker, their own for a tenant.
  * A kos that isn't in the map (another org's, say) is refused.
  *
- * A membership that has ended (a removed caretaker, a tenant with no stay, a
- * former tenant past 90 days) never becomes an actor: `lookupMember()` treats
- * it like no membership.
+ * A membership that has ended never becomes an actor: `lookupMember()` treats
+ * it as no membership.
  */
 export type Actor = {
   userId: string;
@@ -54,8 +53,8 @@ export type Actor = {
 };
 
 /**
- * What the action is on, as the caller loaded it from the database. Only the
- * fields an action looks at matter; the rest are ignored.
+ * What the action is on, as the caller loaded it. Each action looks only at the
+ * fields it needs.
  */
 export type Target = {
   /** The room the thing is in: a room, its occupants. */
@@ -73,20 +72,20 @@ function includes<T extends Action>(list: readonly T[], action: Action): action 
 }
 
 /**
- * Pure and synchronous (spec section 7, `can()` additions). Kosless actions
- * (`kos.create`, `org.switch`, `profile.update`, `notification.read`) ignore
- * `kosId`; every other action needs it and is refused without it.
+ * Pure and synchronous. Kosless actions (`kos.create`, `org.switch`,
+ * `profile.update`, `notification.read`) ignore `kosId`. Every other action
+ * needs it and is refused without it.
  *
- * - Owner: everything in their org except a tenant's own actions; on an
+ * - Owner: everything in their org except a tenant's own actions. On an
  *   archived kos, reads and `kos.restore` only.
  * - Caretaker: reads (no emergency contacts) and condition checks on assigned
  *   kos, plus the toggle actions where the kos allows them. An archived kos
  *   counts as not assigned.
- * - Tenant, current: their kos, their room and its occupants, room types and
- *   the room list, their own emergency contact and checks, move requests and
- *   move-out notices. Upcoming: the same, except the room list, move requests
- *   and notices. Former: only their kos's name and address. On an archived
- *   kos, reads only.
+ * - Current tenant: their kos, their room and its occupants, room types, the
+ *   room list, their own emergency contact and checks, move requests and
+ *   move-out notices. Upcoming tenant: the same, minus the room list, move
+ *   requests and notices. Former tenant: only their kos's name and address.
+ *   On an archived kos, tenants get reads only.
  * - Everyone: their own profile and notifications.
  */
 export function can(actor: Actor, action: Action, kosId?: string, target: Target = {}): boolean {

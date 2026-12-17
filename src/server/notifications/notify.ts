@@ -4,9 +4,8 @@ import type { OrgTx } from "../db/with-org";
 import { notification } from "../db/schema/huni";
 
 /**
- * Every kind of Update and its params (spec section 10, Inbox). Params are
- * ids, dates and amounts only, never names or text: those are read live when
- * the row is shown, so nothing goes stale.
+ * Every kind of Update and its params. Params are ids, dates and amounts only.
+ * Names and text are read live when the row is shown, so nothing goes stale.
  */
 export type NotificationParams = {
   "tenant.joined": { memberId: string; roomId: string };
@@ -43,9 +42,9 @@ export type Notice<K extends NotificationKind = NotificationKind> = K extends No
   : never;
 
 /**
- * Writes Updates in the transaction of the event they report (spec section 5,
- * notification), so an event and its Updates are kept or dropped together.
- * The org comes from withOrg(); RLS refuses any other.
+ * Writes Updates in the transaction of the event they report, so the event and
+ * its Updates are kept or dropped together. RLS refuses any org but the one
+ * withOrg() set.
  */
 export async function notify(tx: OrgTx, orgId: string, notices: readonly Notice[]): Promise<void> {
   if (notices.length === 0) return;

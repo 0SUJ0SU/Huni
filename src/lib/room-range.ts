@@ -1,12 +1,12 @@
 /**
- * "Add rooms" names (spec section 10): one room, or a range like `3D` to `3F`
- * or `101` to `110`. Both ends share a prefix and end in a number or a single
- * letter; at most 50 rooms at a time. Pure, so the form can preview the names
- * as they're typed and the server can check them again.
+ * Room names for "Add rooms": one room, or a range like `3D` to `3F` or `101`
+ * to `110`, at most 50 at a time. Both ends share a prefix and end in a number
+ * or a single letter. Pure, so the form can preview the names as they're typed
+ * and the server can check them again.
  */
 
 export const MAX_ROOMS_PER_ADD = 50;
-/** The database's `room_name_length` check. */
+/** Matches the database's `room_name_length` check. */
 export const ROOM_NAME_MAX_LENGTH = 20;
 
 export type RoomRangeError =
@@ -39,10 +39,10 @@ function splitEnd(name: string): End | null {
 }
 
 /**
- * The room names from `from` to `to`, both included. With no `to` (or the
- * same name twice) it's the one room. Names are trimmed; the prefix is
- * compared ignoring case, and the names take the start's spelling. A number
- * keeps the start's zero padding (`01` to `12` → `01`, `02`, … `12`).
+ * The names from `from` to `to`, both included, or one room when `to` is empty
+ * or the same name. Names are trimmed. The prefix is compared ignoring case and
+ * the names take the start's spelling. Numbers keep the start's zero padding
+ * (`01` to `12` → `01`, `02`, … `12`).
  */
 export function parseRoomRange(from: string, to?: string): RoomRange {
   const start = from.trim();

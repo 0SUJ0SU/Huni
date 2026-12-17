@@ -4,10 +4,9 @@ import type { OrgTx } from "../db/with-org";
 
 /**
  * Rooms where two people live at once on some day from `today` on: two
- * occupancies of one stay whose dates overlap, neither ended before today.
- * For "lowering max occupants to 1" and "changing to a type with max 1"
- * (spec section 13). The constraint triggers of migration 0006 check the
- * same at commit; this finds the room to name.
+ * overlapping occupancies of one stay, neither ended before today. Used to name
+ * the room when lowering max occupants to 1 or changing to a type with max 1.
+ * Migration 0006's constraint triggers check the same thing at commit.
  */
 export async function sharedRoomsFrom(
   tx: OrgTx,

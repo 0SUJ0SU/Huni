@@ -51,7 +51,7 @@ export const ACTIONS = [
 
 export type Action = (typeof ACTIONS)[number];
 
-/** Reads stay allowed on archived kos; everything else is refused there, except `kos.restore` for owners. */
+/** Reads stay allowed on an archived kos. Everything else is refused there, except `kos.restore` for owners. */
 export const READ_ACTIONS = [
   "kos.read",
   "room.read",
@@ -65,7 +65,7 @@ export const READ_ACTIONS = [
 /** Actions that don't belong to a kos: `kosId` is ignored. */
 export const KOSLESS_ACTIONS = ["kos.create", "org.switch", "profile.update", "notification.read"] as const satisfies readonly Action[];
 
-/** What a caretaker may do on an assigned kos, besides the toggle actions. No emergency contacts (spec section 16, 20). */
+/** What a caretaker may do on an assigned kos, besides the toggle actions. Emergency contacts are left out on purpose. */
 export const CARETAKER_ACTIONS = [
   "kos.read",
   "room.read",

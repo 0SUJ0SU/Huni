@@ -5,10 +5,10 @@ import type { Action } from "./permissions/actions";
 export type RefusalParams = Record<string, string | number | readonly string[]>;
 
 /**
- * A write that Huni refuses for a reason people should see ("There's already a
- * room 3D"). `code` picks the message; `params` fill it. Thrown inside
+ * A write Huni refuses for a reason people should see ("There's already a
+ * room 3D"). `code` picks the message and `params` fill it in. Thrown inside
  * withOrg(), so nothing of the write is kept. Server actions turn it into the
- * form's error; anything else that's thrown is a bug.
+ * form's error. Anything else thrown is a bug.
  */
 export class Refused<Code extends string = string> extends Error {
   constructor(
@@ -28,7 +28,6 @@ export class NotAllowed extends Error {
   }
 }
 
-/** Throws NotAllowed unless `can()` allows it. */
 export function assertCan(actor: Actor, action: Action, kosId?: string, target?: Target): void {
   if (!can(actor, action, kosId, target)) throw new NotAllowed(action);
 }

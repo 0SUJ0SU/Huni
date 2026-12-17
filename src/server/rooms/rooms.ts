@@ -37,7 +37,7 @@ async function loadRoom(tx: OrgTx, roomId: string, options: { lock?: boolean } =
   return row;
 }
 
-/** An active type of this kos; another kos's type isn't found (the room's foreign key needs the same kos). */
+/** An active type of this kos. Another kos's type counts as not found, since the room's foreign key needs the same kos. */
 async function activeType(tx: OrgTx, roomTypeId: string, kosId: string): Promise<TypeRow> {
   const [type] = await tx
     .select()
@@ -61,19 +61,19 @@ async function uniqueNames<T>(names: readonly string[], write: () => Promise<T>)
 export type NewRooms = {
   /** One name, or the start of a range. */
   from: string;
-  /** The end of a range; empty or missing for one room. */
+  /** The end of a range. Empty or missing for one room. */
   to?: string;
   roomTypeId: string;
   groupLabel?: string | null;
-  /** These rooms' own rent; null or the type's price means they follow the type. */
+  /** These rooms' own rent. Null, or the type's price, means they follow the type. */
   rentOverride?: number | null;
   status?: ManualRoomStatus;
 };
 
 /**
- * Add rooms (spec section 10): one, or a range like 3D to 3F, of one type.
- * Names already used by an active room in the kos refuse the whole add
- * (`names-taken`, listing them), so nothing is added until they're removed.
+ * Adds one room, or a range like 3D to 3F, all of one type. If any name is
+ * already used by an active room in the kos, nothing is added and the refusal
+ * (`names-taken`) lists them.
  */
 export async function addRooms(actor: Actor, kosId: string, input: NewRooms): Promise<{ roomIds: string[]; names: string[] }> {
   assertCan(actor, "room.create", kosId);
@@ -111,7 +111,7 @@ export type RoomChanges = {
   name?: string;
   roomTypeId?: string;
   groupLabel?: string | null;
-  /** The room's own rent; null clears it, so the room follows its type. */
+  /** The room's own rent. Null clears it, so the room follows its type. */
   rentOverride?: number | null;
   status?: ManualRoomStatus;
 };
@@ -189,12 +189,12 @@ export async function roomRentImpact(actor: Actor, roomId: string, changes: Room
 }
 
 /**
- * Edit room (spec section 10). A change of type or of the room's own rent
- * that changes what current tenants pay needs `rentFrom` (today or later in
- * the kos): their stays get a `type_change` or `room_rent_change` row and
- * they get `price.changed`. A type change on a room with its own rent changes
- * nothing they pay, so no date. Under repair only on a room with no active or
- * upcoming stay; a type with max 1 is refused while two live there.
+ * Edit room. A change of type or own rent that changes what current tenants
+ * pay needs `rentFrom`, today or later in the kos. Their stays get a
+ * `type_change` or `room_rent_change` row and they get `price.changed`. A type
+ * change on a room with its own rent changes nothing they pay, so it needs no
+ * date. Under repair needs a room with no active or upcoming stay, and a type
+ * with max 1 is refused while two live there.
  */
 export async function updateRoom(
   actor: Actor,
@@ -224,9 +224,9 @@ export async function updateRoom(
 }
 
 /**
- * Archive a room (spec section 13): refused with an active or upcoming stay.
- * Its open codes are revoked, and requests waiting for it or pending are
- * declined with `moveRequest.decided`, in the same step.
+ * Refused with an active or upcoming stay. In the same step, the room's open
+ * codes are revoked and requests waiting for it or pending are declined with
+ * `moveRequest.decided`.
  */
 export async function archiveRoom(actor: Actor, roomId: string, now: Date = new Date()): Promise<{ revokedCodes: number; declinedRequests: number }> {
   return withOrg(scopeOf(actor), async (tx) => {
@@ -260,8 +260,8 @@ export async function archiveRoom(actor: Actor, roomId: string, now: Date = new 
 }
 
 /**
- * Restore an archived room. Refused when an active room has since taken its
- * name ("There's already a room 3D") or its type has been archived.
+ * Refused when an active room has since taken its name ("There's already a
+ * room 3D") or its type has been archived.
  */
 export async function restoreRoom(actor: Actor, roomId: string): Promise<void> {
   await withOrg(scopeOf(actor), async (tx) => {

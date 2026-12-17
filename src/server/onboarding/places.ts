@@ -13,7 +13,7 @@ export type Place = {
   role: Role;
   /** The owner's active kos, the caretaker's assigned kos, or the tenant's kos, oldest first. */
   kosNames: string[];
-  /** The tenant's current or upcoming room; null for a former tenant. */
+  /** The tenant's current or upcoming room. Null for a former tenant. */
   roomName: string | null;
 };
 

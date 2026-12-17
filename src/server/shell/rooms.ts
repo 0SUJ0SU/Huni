@@ -25,14 +25,14 @@ export function groupRooms(rows: Array<RoomRow & { groupLabel: string | null }>)
 }
 
 /**
- * A kos's active rooms for Rooms (owner and caretaker), read-only, with the
- * status `roomStatus()` computes from stays and open tenant codes on the kos's
- * today. Refused unless can(actor, "room.read", kosId).
+ * A kos's active rooms for the Rooms tab (owner and caretaker), read only, with
+ * the status `roomStatus()` computes from stays and open tenant codes on the
+ * kos's today. Refused unless can(actor, "room.read", kosId).
  */
 export async function roomsOf(actor: Actor, kosId: string, now: Date = new Date()): Promise<RoomGroup[]> {
   if (!can(actor, "room.read", kosId)) throw new Error("Not allowed to read rooms of this kos");
-  // One round trip: CI and the far side of the Pacific pay for each one. Stays
-  // that ended before yesterday in UTC can't be active on any kos's today.
+  // One query, because each round trip from CI crosses the Pacific. Stays that
+  // ended before yesterday in UTC can't be active on any kos's today.
   const notBefore = addDays(todayIn("UTC", now), -1);
   const rows = await withOrg({ orgId: actor.orgId, userId: actor.userId }, (tx) =>
     tx

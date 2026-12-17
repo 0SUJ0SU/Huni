@@ -26,9 +26,8 @@ const guards = {
     message:
       "Better Auth tables are read and written only through Better Auth (src/server/auth/*). Demo clone and cleanup are the one exception.",
   },
-  // withOrg() is for everyone; these two are for joining with a code only:
-  // setOrgContext() may only take the org app_invite_claim() returned in the
-  // same transaction, which only server/invites/* does.
+  // Only joining with a code needs these two. setOrgContext() may only take
+  // the org app_invite_claim() returned in the same transaction.
   preOrg: {
     regex: "(^|/)with-org(\.ts)?$",
     importNames: ["withoutOrg", "setOrgContext"],

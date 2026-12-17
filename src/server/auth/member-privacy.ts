@@ -16,10 +16,10 @@ export const OWNER_ONLY_PATHS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Endpoints refused over HTTP for everyone, the owner included (spec section
- * 7): members are never removed, never leave, never change role, and join
- * only through a code. Huni does all of this on the server (`auth.api`, which
- * never passes through the router, so `onRequest` doesn't see it).
+ * Refused over HTTP for everyone, the owner included. Members are never
+ * removed, never leave and never change role, and they join only through a
+ * code. Huni does all of that through `auth.api`, which skips the router, so
+ * `onRequest` never sees it.
  */
 export const SERVER_ONLY_PATHS: ReadonlySet<string> = new Set([
   "/organization/remove-member",

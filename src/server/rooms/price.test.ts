@@ -17,7 +17,7 @@ describe("roomPrice()", () => {
 
 describe("rentOn()", () => {
   const row = (fromDate: string, amount: number): RentRow => ({ fromDate, amount: rupiah(amount) });
-  // A stay from 1 Jan at 1.350.000, a price change from 1 Jul, a type change from 1 Oct; out of order on purpose.
+  // A stay from 1 Jan at 1.350.000, a price change from 1 Jul and a type change from 1 Oct, out of order on purpose.
   const rows = [row("2026-10-01", 1_800_000), row("2026-01-01", 1_350_000), row("2026-07-01", 1_500_000)];
 
   it("is null before the stay's first row, or with no rows", () => {

@@ -1,8 +1,8 @@
 /**
- * The pre-org functions (spec section 6): a lookup never returns another
- * field; a claim can't be made twice, including two at once; a demo code
- * returns only `demo`; the rate limit holds and resets after 10 minutes;
- * app_sync_profile_name changes only the caller's own profiles.
+ * The pre-org functions. A lookup never returns another field, a code can't be
+ * claimed twice even at once, a demo code returns only `demo`, the rate limit
+ * holds and resets after 10 minutes, and app_sync_profile_name changes only the
+ * caller's own profiles.
  */
 import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -156,10 +156,10 @@ describe("app_invite_lookup", () => {
     expect(await lookupInvite(code, { ...k, userId: "someone-else" })).toMatchObject({ status: "valid" });
     expect((await lookupInvite(code, key())).status).toBe("valid");
 
-    // Ten minutes on: the failures fall out of the window.
+    // Ten minutes on by the database's clock, which can differ from this machine's.
     await db()
       .update(joinAttempt)
-      .set({ createdAt: new Date(Date.now() - 10 * 60 * 1000 - 1000) })
+      .set({ createdAt: sql`now() - interval '10 minutes 1 second'` })
       .where(eq(joinAttempt.keyHash, joinKeyHash(k)));
     expect((await lookupInvite(code, k)).status).toBe("valid");
   });
