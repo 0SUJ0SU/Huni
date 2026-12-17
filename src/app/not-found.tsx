@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-/** Any path that doesn't exist, in the same style as the error state; "Go home" opens `/`, which knows where home is. */
+/** Any path that doesn't exist, in the same style as the error state. "Go home" opens `/`, which knows where home is. */
 export default async function NotFound() {
   const t = await getTranslations("common.notFound");
   return (

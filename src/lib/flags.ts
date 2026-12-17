@@ -1,6 +1,6 @@
 /**
- * Feature flags, read from the environment on the server. "1" turns a flag on;
- * anything else, or unset, leaves it off.
+ * Feature flags, read from the environment on the server. "1" turns a flag on.
+ * Anything else, or unset, leaves it off.
  *
  * - FEATURE_INDONESIAN: the language row in Account and Indonesian as a locale
  *   (Phase 6). Off, everyone gets English.

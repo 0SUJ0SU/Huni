@@ -7,7 +7,7 @@ import { cx } from "@/lib/cx";
 import { Icon } from "./icon";
 
 /**
- * A text field (design system, Text field; spec section 10): a visible label
+ * A text field (design system, Text field): a visible label
  * tied to the input, 52px, radius 14, 16px text so iOS doesn't zoom, at most
  * one hint line, and an error under the field linked by aria-describedby.
  * Passwords get a show button that toggles aria-pressed.

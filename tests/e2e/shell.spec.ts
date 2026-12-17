@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { ownerWithKos, ownIp, PASSWORD } from "./flows";
 
 /**
- * The role shells (spec section 10): tab bars, headers, Inbox, Account and
+ * The role shells: tab bars, headers, Inbox, Account and
  * role routing, as a new owner. Tenant and caretaker shells are covered with
  * the demo logins.
  */

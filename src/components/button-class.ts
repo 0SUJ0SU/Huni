@@ -7,7 +7,7 @@ export type ButtonVariant = "main" | "row" | "white" | "danger" | "text";
  * Every button is a 48px pill with a 15px 600 label (design system, Button):
  * - main: the one action a screen is for (black, off-white in dark)
  * - row: a quick action in a row, at least 88px wide
- * - white: the secondary action; `edge` adds the control line it needs off a coloured block
+ * - white: the secondary action, and `edge` adds the control line it needs off a coloured block
  * - danger: Emergency only
  * - text: auth screens only ("Forgot password?", the sign-in / sign-up switch), 44px tall, never underlined
  */

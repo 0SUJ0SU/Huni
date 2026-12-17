@@ -83,7 +83,7 @@ describe("createFirstKos", () => {
     expect(await db.select({ orgId: kos.orgId, timezone: kos.timezone }).from(kos).where(eq(kos.id, kosId))).toEqual([
       { orgId, timezone: "Asia/Jayapura" },
     ]);
-    // Still the one org; now it opens owner Home, and setup is closed to it.
+    // Still the one org. Now it opens owner Home, and setup is closed to it.
     expect(await db.select({ orgId: member.organizationId }).from(member).where(eq(member.userId, owner.userId))).toEqual([{ orgId }]);
     const after = await lookupMember(owner.headers);
     expect(landingPath(after)).toBe("/owner");

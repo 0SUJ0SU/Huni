@@ -1,5 +1,5 @@
 /**
- * Admin-only tables (spec section 5). No grants to app_user, and RLS enabled
+ * Admin-only tables. No grants to app_user, and RLS enabled
  * with no policy, so even an accidental grant shows nothing. Only the admin
  * client (cron, demo clone and cleanup) touches them.
  */

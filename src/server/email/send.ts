@@ -3,7 +3,7 @@ import { createEmailTransport, type EmailTransport, type OutgoingEmail } from ".
 
 export type Recipient = {
   email: string;
-  /** Demo users never get email (spec section 7). */
+  /** Demo users never get email. */
   isDemo?: boolean | null;
 };
 

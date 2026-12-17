@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import * as Sentry from "@sentry/nextjs";
 import type { Actor } from "../permissions/can";
 
-/** Org ids never go to Sentry as-is; a short one-way hash still groups events by org. */
+/** Org ids never go to Sentry as they are. A short one-way hash still groups events by org. */
 export function hashOrgId(orgId: string): string {
   return createHash("sha256").update(orgId).digest("hex").slice(0, 16);
 }

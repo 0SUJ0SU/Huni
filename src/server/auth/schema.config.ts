@@ -1,6 +1,6 @@
 /**
  * Config used only by `pnpm auth:generate` to write src/server/db/schema/auth.ts.
- * It has no database connection; the real config is better-auth.ts.
+ * It has no database connection. The real config is better-auth.ts.
  */
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";

@@ -15,9 +15,9 @@ export type DemoRoleRow = (typeof DEMO_ROLES)[number];
 
 /**
  * "Try the demo" (or "Continue your demo"): one row per role, each a submit
- * button carrying the role. The tapped row breathes while the demo opens and
- * every row ignores taps until it has; a refused launch adds an error row
- * with Try again for the same role (spec section 11).
+ * button carrying the role. The tapped row breathes while the demo opens, and
+ * every row ignores taps until it has. A refused launch adds an error row with
+ * Try again for the same role.
  */
 export function DemoRows({ heading, riseStep, next }: { heading: "tryTitle" | "continueTitle"; riseStep?: number; next?: string }) {
   const t = useTranslations("auth.demo");

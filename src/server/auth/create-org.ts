@@ -6,8 +6,8 @@ import { auth, ensureAuthReady } from "./better-auth";
 
 /**
  * Creates an org with the signed-in user as its owner and makes it the active
- * org. Better Auth's /organization/create writes the org and the member row
- * one after the other; running it inside runWithTransaction makes the two one
+ * org. Better Auth's /organization/create writes the org and the member row one
+ * after the other. Running it inside runWithTransaction makes them one
  * transaction, so a failure never leaves an org without an owner.
  */
 export async function createOwnedOrg(headers: Headers, org: { name: string; slug: string }): Promise<{ orgId: string }> {

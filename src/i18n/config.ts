@@ -1,4 +1,4 @@
-/** Locales Huni has messages for. `en` is complete; `id` falls back to `en` key by key. */
+/** Locales Huni has messages for. `en` is complete, and `id` falls back to `en` key by key. */
 export const LOCALES = ["en", "id"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";

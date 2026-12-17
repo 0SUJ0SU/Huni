@@ -3,7 +3,7 @@
  *
  * Creates (or updates) the app_user role on a branch, using the owner URL in
  * ENV_VAR (default DATABASE_URL_ADMIN) and the password in APP_DB_PASSWORD.
- * Run it once on `main`; branches made afterwards copy the role. Safe to run
+ * Run it once on `main`. Branches made afterwards copy the role. Safe to run
  * again: it only resets the attributes and password.
  *
  * Table grants, default privileges and policies live in the migrations, so
@@ -40,8 +40,8 @@ async function main() {
       console.log(`Created role ${APP_ROLE}`);
     }
     // Neon's owner role isn't a superuser, so it may only set attributes it holds
-    // itself (no BYPASSRLS, REPLICATION). New roles default to none of them; the
-    // check below fails if the role somehow has any.
+    // itself (no BYPASSRLS, REPLICATION). New roles default to none of them, and
+    // the check below fails if the role somehow has any.
     // The password can't be a bind parameter in ALTER ROLE.
     await client.query(`alter role ${APP_ROLE} with login password ${quoteLiteral(password)}`);
     await client.query(`grant connect on database "${db.replaceAll('"', '""')}" to ${APP_ROLE}`);

@@ -4,7 +4,7 @@ import { getAdminDb } from "../db/admin-client";
 import { demoLaunch } from "../db/schema/admin";
 import { member, organization, user } from "../db/schema/auth";
 
-/** demo_launch rows only matter for the 10-minute rate window; a day is plenty. */
+/** demo_launch rows only matter for the 10-minute rate window, so a day is plenty. */
 export const DEMO_LAUNCH_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 /** A demo user with no membership this old is left over from a demo that's gone. */
@@ -24,14 +24,14 @@ export type DemoCleanupResult = {
 };
 
 /**
- * Deletes every demo org whose `demo_expires_at` has passed (spec section 11),
- * however overdue, with its demo users; then `is_demo` users with no
- * membership left, older than a day (their org was deleted without them, so
- * the org pass can't find them through members); then `demo_launch` rows past
+ * Deletes every demo org whose `demo_expires_at` has passed, however overdue,
+ * with its demo users. Then deletes `is_demo` users with no membership left,
+ * older than a day. Their org was deleted without them, so the org pass can't
+ * find them through members. Last, it deletes `demo_launch` rows past
  * retention.
  *
  * One transaction, so a failure leaves nothing half-deleted. Deleting the org
- * cascades to members, invitations, kos, rooms, assignments and occupancy;
+ * cascades to members, invitations, kos, rooms, assignments and occupancy, and
  * deleting the users cascades to their sessions and accounts. Only `is_demo`
  * users are deleted, never a real account. An advisory lock makes overlapping
  * runs wait, so running twice deletes each org once and errors on neither.
@@ -59,7 +59,7 @@ export async function cleanUpExpiredDemos(now: Date = new Date()): Promise<DemoC
     }
 
     // A clone writes a user and its member in one transaction, so a demo user
-    // without one is never mid-clone; the day's margin is a second guard.
+    // without one is never mid-clone. The day's margin is a second guard.
     const orphans = await tx
       .delete(user)
       .where(

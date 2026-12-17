@@ -1,5 +1,5 @@
 /**
- * Every action `can()` decides (spec section 7). Each phase adds its actions
+ * Every action `can()` decides. Each phase adds its actions
  * here, with rows in the matrix test.
  */
 export const ACTIONS = [

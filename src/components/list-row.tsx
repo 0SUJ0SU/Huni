@@ -10,10 +10,10 @@ import { Icon } from "./icon";
  * The list row (design system, ListRow): 68px minimum, 10×20 padding, an
  * optional icon, a title and at most one secondary line (each wraps to two
  * lines, then clamps), an optional right value, and a 16px trailing slot so
- * values line up across a card. A row with a `href` is a link with a chevron;
- * a row with an `action` (a row button) is not itself a link. A row with
- * `button` is itself a button (a demo role, "Send it again"); it gets a
- * chevron only when it opens somewhere, and `aria-disabled` mutes its title.
+ * values line up across a card. A row with a `href` is a link with a chevron.
+ * A row with an `action` (a row button) isn't itself a link. A row with
+ * `button` is itself a button (a demo role, "Send it again"). It gets a chevron
+ * only when it opens somewhere, and `aria-disabled` mutes its title.
  */
 export type ListRowProps = {
   title: ReactNode;

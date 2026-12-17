@@ -25,7 +25,7 @@ export async function HeaderActions({ role }: { role: Role }) {
 
 /**
  * Home and Today headers (Main, OwnerHome, CareToday boards): today's date in
- * the kos's time zone, "Hi, {first name}", Inbox and the avatar; the kos
+ * the kos's time zone, "Hi, {first name}", Inbox and the avatar. The kos
  * switcher sits below.
  */
 export async function HomeHeader({ role, timeZone, below }: { role: Role; timeZone: KosTimeZone; below?: ReactNode }) {

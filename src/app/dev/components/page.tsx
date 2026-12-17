@@ -21,8 +21,7 @@ import { RadioRowsDemo, ThemeChoiceDemo } from "./theme-choice";
 
 /**
  * Every base component in light and dark, with English and Indonesian-length
- * text (spec section 15, Session 2). For development and preview deploys
- * only: production answers 404.
+ * text. For development and preview deploys only. Production answers 404.
  */
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -95,7 +94,7 @@ function Panel({ theme, lang }: { theme: "light" | "dark"; lang: Lang }) {
           }
         />
 
-        {/* "Not allowed": the real component and message in English; Indonesian has no messages yet. */}
+        {/* "Not allowed": the real component and message in English. Indonesian has no messages yet. */}
         <div data-testid={`not-allowed-${theme}-${lang}`}>
           {lang === "en" ? (
             <NotAllowed ownerName={OWNER} reason={S.notAllowedReason} />

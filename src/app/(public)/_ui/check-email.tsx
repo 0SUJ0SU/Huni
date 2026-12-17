@@ -20,7 +20,7 @@ export function countdown(ms: number): string {
 /**
  * "Didn't get it?": Send it again (disabled with a countdown, then once a
  * minute) and Use a different email. The countdown is announced politely when
- * it starts and when it ends, never every second (spec section 10).
+ * it starts and when it ends, never every second.
  */
 export function ResendSection({ initialWaitMs, differentHref }: { initialWaitMs: number; differentHref: string }) {
   const t = useTranslations("auth.checkEmail");

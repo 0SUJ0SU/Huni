@@ -14,10 +14,10 @@ import { DEMO_COOKIE } from "@/server/demo/cookie";
 import { demoUserFor, launchDemo } from "@/server/demo/launch";
 
 /**
- * The demo's server actions (spec section 11): "Try the demo" and "Continue
- * your demo" rows, "Start a fresh demo", and Account's "See this demo as".
- * Each ends signed in as a demo user on that role's home (demo users never
- * need setup or the chooser, so there's no stop at "/" on the way).
+ * The demo's server actions: "Try the demo" and "Continue your demo" rows,
+ * "Start a fresh demo", and Account's "See this demo as". Each ends signed in
+ * as a demo user on that role's home. Demo users never need setup or the
+ * chooser, so there's no stop at "/" on the way.
  */
 
 export type DemoErrorKey = "rateLimited" | "demoCap" | "generic";

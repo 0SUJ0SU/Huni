@@ -1,8 +1,8 @@
 /**
  * `pnpm demo:measure`: times the server side of "Try the demo" against the
- * branch in DATABASE_URL_ADMIN (spec section 11 targets: a clone under 2 s, a
- * reused demo under 1 s, warm database). One warm-up run is discarded.
- * Everything it creates is deleted at the end. Refuses to run against main.
+ * branch in DATABASE_URL_ADMIN. The targets are a clone under 2 s and a reused
+ * demo under 1 s, on a warm database. One warm-up run is discarded. Everything
+ * it creates is deleted at the end. Refuses to run against main.
  */
 import { inArray } from "drizzle-orm";
 import { auth, ensureAuthReady } from "../auth/better-auth";

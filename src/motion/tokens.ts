@@ -49,9 +49,9 @@ export const MOTION = {
 } as const;
 
 /**
- * The intro (design system, Motion: Intro and sign in; the Intro board). The
- * lime splash settles into the sign-in card with spring-gentle while the
- * wordmark glides from the middle (at 1.8x) into the card's corner; then the
+ * The intro (design system, Motion: Intro and sign in, and the Intro board).
+ * The lime splash settles into the sign-in card with spring-gentle while the
+ * wordmark glides from the middle (at 1.8x) into the card's corner. Then the
  * tagline, "Try the demo", the note and the buttons rise 24px in turn with
  * spring-snappy. Delays count from the start of the settle, in ms.
  */
@@ -78,7 +78,7 @@ const cssEase = (ease: Timing["ease"]) => (ease === "easeOut" ? "ease-out" : `cu
  * The CSS side, rendered once in the root layout's <head>:
  * - `--motion-<token>-duration` and `--motion-<token>-ease` for every token
  *   (Tailwind exposes the eases as `ease-snappy` and the like)
- * - `.motion-press`: the press feedback (scale while held; a tint only with reduced motion)
+ * - `.motion-press`: the press feedback (scale while held, or only a tint with reduced motion)
  * - `.motion-breath`: the skeleton breath (still with reduced motion)
  * - `.motion-fade-in`: content replacing a skeleton
  * - `.motion-fade-children`: the same for each child as it's added, on the
@@ -96,7 +96,7 @@ export const MOTION_CSS = [
   `.motion-fade-in,.motion-fade-children>*{animation:motion-fade-in var(--motion-fade-duration) var(--motion-fade-ease) both}`,
   `@media (prefers-reduced-motion: reduce){:root{${Object.keys(TIMINGS)
     .filter((name) => name !== "fade")
-    // Numbers show their final value straight away; everything else cross-fades.
+    // Numbers show their final value straight away. Everything else cross-fades.
     .map((name) => `--motion-${name}-duration:${name === "count" ? 0 : REDUCED.duration}ms;--motion-${name}-ease:${cssEase(REDUCED.ease)};`)
     .join("")}}.motion-press:active{transform:none}.motion-breath{animation:none}}`,
 ].join("\n");

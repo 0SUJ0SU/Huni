@@ -4,15 +4,15 @@ import { useEffect, useRef } from "react";
 import { animate, INTRO, spring } from "@/motion/react";
 
 /**
- * The cold-start intro on the sign-in page (spec section 10, Intro board).
+ * The cold-start intro on the sign-in page (Intro board).
  *
- * INTRO_SCRIPT runs while the page is parsed, before it paints: on the first
+ * INTRO_SCRIPT runs while the page is parsed, before it paints. On the first
  * load in this tab, without reduced motion, it sets `data-intro="play"` on
- * <html>. CSS then shows the lime splash and hides what will rise in. Intro
- * runs the settle once hydrated and the fonts are ready (the session check
- * already happened on the server, so the splash lasts only that long), then
- * clears the attribute. If JavaScript never runs, the script's own timer
- * clears it, so the page always shows.
+ * <html>, and CSS shows the lime splash and hides what will rise in. Intro
+ * runs the settle once hydrated and the fonts are ready, then clears the
+ * attribute. The session check already happened on the server, so the splash
+ * lasts only that long. If JavaScript never runs, the script's own timer
+ * clears the attribute, so the page always shows.
  */
 export const INTRO_SCRIPT = `(function(){try{var d=document.documentElement;if(sessionStorage.getItem("huni-intro")||matchMedia("(prefers-reduced-motion: reduce)").matches)return;sessionStorage.setItem("huni-intro","1");d.dataset.intro="play";setTimeout(function(){delete d.dataset.intro},6000)}catch(e){}})()`;
 

@@ -1,12 +1,12 @@
 import type { KosTimeZone } from "@/i18n/format";
 
 /**
- * Picks the kos time zone from its address (spec section 10, Set up your kos):
- * WIB for Sumatra, Java and West and Central Kalimantan; WITA for Bali, Nusa
- * Tenggara, South, East and North Kalimantan and Sulawesi; WIT for Maluku and
- * Papua. Indonesian addresses end with the city and province, so when several
- * places appear ("Jl. Jawa, Makassar") the one written last wins. Null when
- * nothing matches; the owner can always change it.
+ * Picks the kos time zone from its address: WIB for Sumatra, Java and West and
+ * Central Kalimantan; WITA for Bali, Nusa Tenggara, South, East and North
+ * Kalimantan and Sulawesi; WIT for Maluku and Papua. Indonesian addresses end
+ * with the city and province, so when several places appear ("Jl. Jawa,
+ * Makassar") the one written last wins. Null when nothing matches. The owner
+ * can always change it.
  */
 const PLACES: Record<KosTimeZone, string[]> = {
   "Asia/Jakarta": [

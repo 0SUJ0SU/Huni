@@ -9,9 +9,9 @@ import { KosSwitcher } from "./kos-switcher";
 import { RoomsList } from "./rooms-list";
 
 /**
- * Rooms for owners and caretakers: one kos at a time (no "All kos" chip; with
- * All selected elsewhere, the first kos), its rooms by floor, read-only.
- * Owners see each room's status; caretakers see names only.
+ * Rooms for owners and caretakers, one kos at a time, its rooms by floor, read
+ * only. There's no "All kos" chip: with All selected elsewhere, it shows the
+ * first kos. Owners see each room's status, caretakers the names only.
  */
 export async function RoomsPage({ actor, noKos }: { actor: Actor; noKos?: React.ReactNode }) {
   const [t, choice] = await Promise.all([getTranslations("shell"), currentKosChoice(actor)]);

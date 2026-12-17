@@ -24,11 +24,11 @@ export function orgSlug(name: string): string {
 }
 
 /**
- * "Set up your kos" (spec section 10): creates the owner's org, named after
- * the kos, and its first kos in one step. The org and its owner are one Better
- * Auth transaction (createOwnedOrg); the kos is written through withOrg(). If
- * the kos can't be written, the org is deleted again through Better Auth. If
- * the process dies between the two, the owner is left with an org and no kos:
+ * "Set up your kos": creates the owner's org, named after the kos, and its
+ * first kos in one step. The org and its owner are one Better Auth transaction
+ * (createOwnedOrg), and the kos is written through withOrg(). If the kos can't
+ * be written, the org is deleted again through Better Auth. If the process
+ * dies between the two, the owner is left with an org and no kos.
  * needsFirstKos() sends them back to "Set up your kos", and finishFirstKos()
  * writes the kos into that org.
  */
@@ -57,8 +57,8 @@ export async function finishFirstKos(actor: Actor, input: FirstKos): Promise<{ k
 }
 
 /**
- * Who may use "Set up your kos": someone with no membership starts a new org;
- * an owner whose org has no kos finishes theirs. Anyone else: null.
+ * Who may use "Set up your kos". Someone with no membership starts a new org,
+ * and an owner whose org has no kos finishes theirs. Anyone else gets null.
  */
 export function setUpStage(lookup: MemberLookup): { stage: "new" } | { stage: "finish"; actor: Actor } | null {
   if (lookup.status === "no-membership") return { stage: "new" };

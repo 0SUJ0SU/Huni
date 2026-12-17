@@ -8,9 +8,9 @@ import * as huniSchema from "./schema/huni";
 
 /**
  * The app client: connects as app_user, so RLS applies. Only `withOrg()` and
- * the Better Auth config may import this (lint guard). Uses the WebSocket Pool
- * because withOrg() needs interactive transactions; Node 22+ has a built-in
- * WebSocket, so no `ws` constructor is configured.
+ * the Better Auth config may import this (lint guard). It uses the WebSocket
+ * Pool because withOrg() needs interactive transactions. Node 22+ has a
+ * built-in WebSocket, so no `ws` constructor is configured.
  */
 
 export type AppDb = NeonDatabase<typeof huniSchema>;
@@ -29,13 +29,13 @@ export function getAppDb(): AppDb {
   return db;
 }
 
-/** Runs the boot guard once per process; a failed check is retried on the next call. */
+/** Runs the boot guard once per process, and again on the next call after a failure. */
 export function ensureSafeAppRole(): Promise<void> {
   guard ??= checkAppRole(getAppPool()).then(
     () => undefined,
     (error: unknown) => {
       guard = undefined;
-      // The check that stops "policies silently do nothing" (spec section 4): always reported.
+      // The check that stops "policies silently do nothing", so it's always reported.
       Sentry.captureException(error, { tags: { area: "boot-guard" }, level: "fatal" });
       throw error;
     },

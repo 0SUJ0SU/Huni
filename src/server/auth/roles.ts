@@ -2,9 +2,9 @@ import { createAccessControl } from "better-auth/plugins/access";
 import { defaultStatements, memberAc, ownerAc } from "better-auth/plugins/organization/access";
 
 /**
- * Organization plugin roles (spec section 7). Only `owner` may use the plugin's
- * member and invitation endpoints; caretakers and tenants get no plugin
- * permissions. What each role may do inside Huni is decided by `can()`, not here.
+ * Organization plugin roles. Only `owner` may use the plugin's member and
+ * invitation endpoints. Caretakers and tenants get no plugin permissions. What
+ * each role may do inside Huni is decided by `can()`.
  */
 export const ROLES = ["owner", "caretaker", "tenant"] as const;
 export type Role = (typeof ROLES)[number];

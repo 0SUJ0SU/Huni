@@ -18,7 +18,8 @@ export const metadata: Metadata = { title: "Huni" };
 /**
  * Sign in (SignIn board), or "Continue your demo" when this browser has a demo
  * open (AuthDemoOpen board). Plays the intro on a cold start. `?next=` is the
- * role page that sent a signed-out visitor here; it goes on to the sign-in form.
+ * role page that sent a signed-out visitor here, and it goes on to the sign-in
+ * form.
  */
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const { next } = await searchParams;

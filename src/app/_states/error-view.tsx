@@ -9,12 +9,12 @@ import { EmptyState } from "@/components/empty-state";
 import { cx } from "@/lib/cx";
 
 /**
- * What an error boundary shows (spec section 10, Shared states): what
- * happened, and Try again, which loads the page again.
+ * What an error boundary shows: what happened, and Try again, which loads the
+ * page again.
  *
  * Errors thrown on the server already reach Sentry through `onRequestError`
- * (they arrive here with only a `digest`), so only errors thrown in the
- * browser are reported from here.
+ * and arrive here with only a `digest`, so only errors thrown in the browser
+ * are reported from here.
  */
 export function ErrorView({ error, retry, page = false }: { error: unknown; retry: () => void; /** The whole page, with its own column: no role layout around it. */ page?: boolean }) {
   const t = useTranslations("common");

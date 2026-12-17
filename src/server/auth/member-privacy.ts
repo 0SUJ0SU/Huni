@@ -3,11 +3,11 @@ import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/a
 
 /**
  * Better Auth's organization plugin lets any member list every member (names,
- * emails) and the org's invitations. In Huni only the owner may: a tenant
- * must not see the other tenants. Everyone else gets 403 OWNERS_ONLY from
- * these endpoints, over HTTP and from auth.api alike. Members still read
- * their own member row and role; the owner's name comes from
- * app_org_owner_name() (spec section 7).
+ * emails) and the org's invitations. In Huni only the owner may, because a
+ * tenant must not see the other tenants. Everyone else gets 403 OWNERS_ONLY
+ * from these endpoints, over HTTP and from auth.api alike. Members still read
+ * their own member row and role. The owner's name comes from
+ * app_org_owner_name().
  */
 export const OWNER_ONLY_PATHS: ReadonlySet<string> = new Set([
   "/organization/list-members",
@@ -41,7 +41,7 @@ export const notOverHttp = () =>
     { status: 403 },
   );
 
-/** Asking for another member's role is owner-only too; your own is fine. */
+/** Asking for another member's role is owner-only too. Your own is fine. */
 const MEMBER_ROLE_PATH = "/organization/get-active-member-role";
 
 export const ownersOnly = () =>

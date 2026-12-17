@@ -18,14 +18,14 @@ import { choosePlace } from "../../(onboarding)/onboarding-actions";
 import { type DemoState, seeDemoAs } from "../../demo-actions";
 import { type NameState, saveName, saveTheme } from "../shell-actions";
 
-/** The Name row; it opens a sheet with the field and Save. */
+/** The Name row. It opens a sheet with the field and Save. */
 export function NameRow({ name }: { name: string }) {
   const t = useTranslations("shell.accountPage");
   const [open, setOpen] = useState(false);
   const heading = useId();
   const [state, action, pending] = useActionState<NameState, FormData>(saveName, {});
   const [value, setValue] = useState(name);
-  // A new save closes the sheet; the action revalidates, so the row shows the new name.
+  // A new save closes the sheet. The action revalidates, so the row shows the new name.
   const [seen, setSeen] = useState(state.saved);
   if (state.saved !== seen) {
     setSeen(state.saved);
@@ -66,7 +66,7 @@ export function NameRow({ name }: { name: string }) {
   );
 }
 
-/** Theme (Me board): Light, Dark, Match phone. Applies at once, then saves; goes back if the save fails. */
+/** Theme (Me board): Light, Dark, Match phone. Applies at once, then saves, and goes back if the save fails. */
 export function ThemeSetting({ initial }: { initial: ThemePreference }) {
   const t = useTranslations("shell.accountPage");
   const [value, setValue] = useState(initial);
@@ -106,7 +106,7 @@ export function ThemeSetting({ initial }: { initial: ThemePreference }) {
 
 export type PlaceChoice = { orgId: string; title: string; secondary: string; role: Role; current: boolean };
 
-/** "Switch place": a row that opens a sheet with the other places; a place opens its role's home. */
+/** "Switch place": a row that opens a sheet with the other places. Each place opens its role's home. */
 export function SwitchPlace({ places, detail }: { places: PlaceChoice[]; detail: string }) {
   const t = useTranslations("shell.accountPage");
   const [open, setOpen] = useState(false);
@@ -138,8 +138,8 @@ export function SwitchPlace({ places, detail }: { places: PlaceChoice[]; detail:
 
 /**
  * "See this demo as" (demo users only): a row for each of the other two
- * roles. The tapped row breathes while the switch happens and every row
- * ignores taps until it has; a failure adds an error row with Try again.
+ * roles. The tapped row breathes while the switch happens, and every row
+ * ignores taps until it's done. A failure adds an error row with Try again.
  */
 export function SeeDemoAs({ roles, labels }: { roles: Role[]; labels: Record<Role, string> }) {
   const t = useTranslations("auth.demo.errors");

@@ -33,7 +33,7 @@ export async function saveName(_: NameState, form: FormData): Promise<NameState>
   return { saved: Date.now() };
 }
 
-/** Account: the theme, saved on the user and in the cookie, so it outlasts sign-out (spec section 9). */
+/** Account: the theme, saved on the user and in the cookie, so it outlasts sign-out. */
 export async function saveTheme(preference: ThemePreference): Promise<{ ok: boolean }> {
   await requireMember();
   const theme = parseTheme(preference);

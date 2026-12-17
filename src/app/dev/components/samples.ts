@@ -102,7 +102,7 @@ export const SAMPLES_EN: Samples = {
   emptyAction: "Add a tenant",
   offline: "You're offline. Saved at 09:12",
   info: "Pak Joko recorded this payment at 09:05",
-  // The English panels render the real message; this is for symmetry with the Indonesian set.
+  // The English panels render the real message. This is for symmetry with the Indonesian set.
   notAllowed: `Only ${OWNER} can change this`,
   notAllowedReason: "Billing setup is for the owner.",
   main: "Save and continue",

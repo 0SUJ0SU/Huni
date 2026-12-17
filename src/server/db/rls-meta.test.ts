@@ -1,5 +1,5 @@
 /**
- * RLS meta-test (spec section 6): reads the catalog, so a table added in a
+ * RLS meta-test: reads the catalog, so a table added in a
  * later phase without its policy, FORCE or grants fails CI.
  */
 import { getTableConfig } from "drizzle-orm/pg-core";

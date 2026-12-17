@@ -20,9 +20,9 @@ export type Place = {
 type Membership = { id: string; organizationId: string; role: string; createdAt: Date };
 
 /**
- * Every place the signed-in user belongs to (spec section 10, Choose a place),
+ * Every place the signed-in user belongs to,
  * last used first, then newest membership first. Memberships and org names
- * come through Better Auth; kos and rooms through withOrg(), one org at a time.
+ * come through Better Auth, and kos and rooms through withOrg(), one org at a time.
  * A membership that has ended isn't a place. Null when signed out.
  */
 export async function listPlaces(headers: Headers): Promise<Place[] | null> {

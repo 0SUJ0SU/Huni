@@ -5,9 +5,9 @@ import { SIGN_IN_PATH } from "@/server/auth/paths";
 
 /**
  * "/" sends everyone where they belong: sign-in when signed out, else their
- * home (spec section 10, Role routing). After sign-in, `?next=` opens the page
- * that was asked for instead, if it's under the home they landed on; signed
- * out, it stays on the way to sign-in.
+ * home. After sign-in, `?next=` opens the page that was asked for instead, if
+ * it's under the home they landed on. Signed out, it stays on the way to
+ * sign-in.
  */
 export default async function RootPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const [home, { next }] = await Promise.all([landingForRequest(), searchParams]);

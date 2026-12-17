@@ -8,8 +8,8 @@ import { OfflineNote } from "./offline-note";
  * Page headers, one h1 per screen, no subtitles (design system, ScreenHeader):
  * - home: the date above the greeting, Inbox and the avatar on the right
  * - tab: the place name alone ("Bills")
- * - sub: a round back button, 8px, then the title (28/34) on one line; with
- *   no back link (finishing setup) the title stands alone, inset 4px
+ * - sub: a round back button, 8px, then the title (28/34) on one line. With
+ *   no back link (finishing setup) the title stands alone, inset 4px.
  * `below` holds what sits under the title row (the Inbox segmented control).
  * The offline note comes last, under everything else in the header.
  */

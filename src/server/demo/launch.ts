@@ -6,7 +6,7 @@ import { cloneDemo, DEMO_EMAIL_PREFIX, type DemoLimits, type DemoRole } from "./
 import { type DemoCookie, demoCookie, readDemoCookie } from "./cookie";
 
 export type LaunchResult =
-  /** Sign in as `userId`; set `cookie` when present (a new copy). */
+  /** Sign in as `userId`, and set `cookie` when present (a new copy). */
   | { status: "ready"; orgId: string; userId: string; reused: boolean; cookie?: DemoCookie }
   /** Nothing created. `clearCookie` when the old cookie was bad. */
   | { status: "rate-limited" | "demo-cap"; clearCookie: boolean };
@@ -44,7 +44,7 @@ export async function demoUserFor(orgId: string, role: DemoRole): Promise<string
 }
 
 /**
- * "Try the demo" as `role` (spec section 11):
+ * "Try the demo" as `role`:
  *
  * - The cookie names a live demo org → that org's user for the role. Nothing is created.
  * - No cookie, a tampered or expired one, or one naming a real org, a deleted

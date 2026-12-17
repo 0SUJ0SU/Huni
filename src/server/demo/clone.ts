@@ -46,7 +46,7 @@ export function hashIp(ip: string, secret = process.env.BETTER_AUTH_SECRET): str
 /**
  * `demo-<random>@huni.invalid`. The three users the sign-in rows use are marked
  * `demo-owner-`, `demo-caretaker-` and `demo-tenant-`, so a reused demo finds
- * them even after a rename; demo users can't change their email.
+ * them even after a rename. Demo users can't change their email.
  */
 export function demoEmail(signInRole?: DemoRole): string {
   return `demo-${signInRole ? `${signInRole}-` : ""}${newId(16).toLowerCase()}@huni.invalid`;
@@ -59,13 +59,13 @@ export const DEMO_EMAIL_PREFIX: Record<DemoRole, string> = {
 };
 
 /**
- * Makes a fresh demo org from the fixture (spec section 11), in one admin
- * transaction:
+ * Makes a fresh demo org from the fixture, in one admin transaction:
  *
  * 1. Rate check: at most 5 launches per IP per 10 minutes, under an advisory
- *    lock on the hashed IP so one IP's launches can't both slip under it; and
- *    at most 300 live demo orgs, a plain count (simultaneous launches from
- *    different IPs may pass it by a few). Over either limit nothing is created.
+ *    lock on the hashed IP so one IP's launches can't both slip under it. And
+ *    at most 300 live demo orgs, a plain count, which simultaneous launches
+ *    from different IPs may pass by a few. Over either limit nothing is
+ *    created.
  * 2. The org (`is_demo`, expires in 24 hours) and a `demo_launch` row.
  * 3. Demo users (`is_demo`, `demo-<random>@huni.invalid`, verified, no account
  *    row so no password), their members, the kos, rooms, the caretaker's
@@ -89,7 +89,7 @@ export async function cloneDemo(opts: {
   ip: string;
   now?: Date;
   fixture?: DemoFixture;
-  /** Tests lower these; the app always uses DEMO_LIMITS. */
+  /** Tests lower these. The app always uses DEMO_LIMITS. */
   limits?: DemoLimits;
 }): Promise<CloneResult> {
   const now = opts.now ?? new Date();

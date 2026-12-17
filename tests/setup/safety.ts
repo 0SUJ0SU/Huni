@@ -1,6 +1,6 @@
 /**
  * Tests write to and delete from the database, so they must never run against
- * `main` (production and the live demo). Locally they use `dev`; in CI a
+ * `main` (production and the live demo). Locally they use `dev`, and in CI a
  * temporary ci/<run-id> branch.
  */
 const admin = process.env.DATABASE_URL_ADMIN;

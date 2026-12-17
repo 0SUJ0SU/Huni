@@ -1,7 +1,7 @@
 import "server-only";
 import { auth, ensureAuthReady } from "./better-auth";
 
-/** The longest rate window is a minute; a day keeps plenty of margin. */
+/** The longest rate window is a minute, so a day leaves plenty of margin. */
 export const RATE_LIMIT_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 /**

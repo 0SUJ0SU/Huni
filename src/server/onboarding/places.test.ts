@@ -29,7 +29,7 @@ describe("listPlaces", () => {
     await db.update(member).set({ userId: person.userId, createdAt: new Date(Date.now() - 60_000) }).where(eq(member.id, tenantOrg.tenantMemberId));
     const careOrg = await createTestOrg("places-care");
     await db.update(member).set({ userId: person.userId, createdAt: new Date(Date.now() - 30_000) }).where(eq(member.id, careOrg.caretakerMemberId));
-    // And owns two kos of their own; the archived one doesn't count.
+    // And owns two kos of their own, and the archived one doesn't count.
     const { orgId: ownOrg } = await createFirstKos(person.headers, { name: "Kos Anggrek", address: "", timeZone: "Asia/Jakarta" });
     await db.insert(kos).values({ orgId: ownOrg, name: "Kos Mawar", address: "" });
     await db.insert(kos).values({ orgId: ownOrg, name: "Kos Lama", address: "", archivedAt: new Date() });

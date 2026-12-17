@@ -1,9 +1,8 @@
 import { INTL_LOCALE, type Locale } from "./config";
 
 /**
- * Money, date and time formatters (spec section 8). Money is the same in both
- * languages; dates and times take the locale and always the kos's time zone,
- * never the server's.
+ * Money, date and time formatters. Money is the same in both languages. Dates
+ * and times take the locale and always the kos's time zone, never the server's.
  */
 
 /** Whole rupiah. Stored as bigint in number mode, so values stay safe integers. */

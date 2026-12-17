@@ -20,10 +20,9 @@ export type SetUpState = {
 };
 
 /**
- * "Create kos" (spec section 10, Set up your kos). For someone with no
- * membership yet it creates the org and its first kos; for an owner whose org
- * has no kos it adds the kos to that org. Anyone else goes where they belong.
- * Then opens owner Home.
+ * "Create kos". For someone with no membership yet it creates the org and its
+ * first kos. For an owner whose org has no kos it adds the kos to that org.
+ * Anyone else goes where they belong. Then it opens owner Home.
  */
 export async function createKos(_: SetUpState, form: FormData): Promise<SetUpState> {
   const h = await headers();
@@ -53,7 +52,7 @@ export async function createKos(_: SetUpState, form: FormData): Promise<SetUpSta
   redirect(ROLE_HOME.owner);
 }
 
-/** A row on "Choose a place": makes that org active and opens the role's home; a stale row goes back to the landing. */
+/** A row on "Choose a place": makes that org active and opens the role's home. A stale row goes back to the landing. */
 export async function choosePlace(form: FormData): Promise<never> {
   const result = await switchOrg(await headers(), text(form.get("orgId")));
   redirect(result.ok ? result.home : "/");

@@ -2,9 +2,9 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
- * The `huni_demo` cookie (spec section 11): which demo org this browser owns.
- * Separate from the session cookie, so it survives signing out. Signed with
- * the auth secret; the value is `<orgId>.<expiresAtMs>.<signature>`.
+ * The `huni_demo` cookie: which demo org this browser owns. Separate from the
+ * session cookie, so it survives signing out. Signed with the auth secret. The
+ * value is `<orgId>.<expiresAtMs>.<signature>`.
  */
 export const DEMO_COOKIE = "huni_demo";
 

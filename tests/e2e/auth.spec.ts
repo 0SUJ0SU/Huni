@@ -3,7 +3,7 @@ import { mailLink, ownIp, PASSWORD, signUp, uniqueEmail } from "./flows";
 import { latestMailTo } from "../../src/server/email/mail-log";
 
 /**
- * The public auth screens (spec section 10): sign up, check your email,
+ * The public auth screens: sign up, check your email,
  * sign in, forgot password and set a new password, with the mail log
  * standing in for the inbox.
  */

@@ -1,6 +1,6 @@
 /**
  * Checks for the auth forms, shared by the server actions and their tests.
- * Email is trimmed and lower-cased (spec section 10); passwords are taken as typed.
+ * Email is trimmed and lower-cased. Passwords are taken as typed.
  */
 export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 128;

@@ -1,6 +1,6 @@
 /**
- * Sentry options shared by client, server and edge (spec section 12).
- * No Node APIs here: the client and edge bundles import it too.
+ * Sentry options shared by client, server and edge. No Node APIs here, since
+ * the client and edge bundles import it too.
  */
 import type { ErrorEvent } from "@sentry/nextjs";
 
@@ -69,9 +69,10 @@ export function scrubValue(value: unknown, { keys = true } = {}, depth = 0): unk
 }
 
 /**
- * beforeSend: no personal data leaves the app. Drops the user, and the
- * request's cookies, headers and body, and scrubs emails and name-like keys from
- * the message, exception values, breadcrumbs and extra; emails from contexts.
+ * beforeSend: no personal data leaves the app. Drops the user and the
+ * request's cookies, headers and body. Scrubs emails and name-like keys from
+ * the message, exception values, breadcrumbs and extra, and emails from
+ * contexts.
  */
 export function scrubEvent(event: ErrorEvent): ErrorEvent {
   const scrubbed = { ...event };
@@ -108,7 +109,7 @@ export const sharedSentryOptions = {
   ...sentryRuntime,
   enabled: Boolean(sentryRuntime.dsn),
   sendDefaultPii: false,
-  // Errors are always on; traces sampled low to stay inside the free quota.
+  // Errors are always on. Traces are sampled low to stay inside the free quota.
   tracesSampleRate: 0.1,
   beforeSend: scrubEvent,
 } as const;

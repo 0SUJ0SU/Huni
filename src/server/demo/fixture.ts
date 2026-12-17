@@ -1,5 +1,5 @@
 /**
- * The demo seed (spec section 11): plain data, no ids, dates relative to "now".
+ * The demo seed: plain data, no ids, dates relative to "now".
  * clone.ts turns it into rows with fresh ids. Each later phase adds to it.
  *
  * Phase 0: owner Ibu Sari with one org and two kos in WIB, about twelve rooms

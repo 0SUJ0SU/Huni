@@ -9,7 +9,7 @@ import { Note } from "./note";
 
 /**
  * When the last page finished loading while online. Module-level, so it
- * survives client navigations; set after each one that lands online.
+ * survives client navigations. Set after each one that lands online.
  */
 let lastLoaded: Date | null = null;
 

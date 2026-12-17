@@ -31,7 +31,7 @@ function describe(c: RoleCheck): string {
 }
 
 /**
- * The boot guard (spec section 4). Runs once, the first time the app client
+ * The boot guard. Runs once, the first time the app client
  * connects. Throws if the connection is the branch owner or can bypass RLS,
  * because then every policy would silently do nothing.
  */

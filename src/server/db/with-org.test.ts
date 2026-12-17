@@ -1,5 +1,5 @@
 /**
- * withOrg() and RLS isolation against a real branch (spec section 6):
+ * withOrg() and RLS isolation against a real branch:
  * - no context: 0 rows, inserts fail
  * - org A context never sees org B rows
  * - an update can't move a row to org B
@@ -113,7 +113,7 @@ async function rlsError(promise: Promise<unknown>): Promise<string> {
   return `${e.message ?? ""} ${e.cause?.message ?? ""}`;
 }
 
-/** The org tables share id and org_id; typed as kos so queries stay checked. */
+/** The org tables share id and org_id, so they're typed as kos so queries stay checked. */
 type OrgTable = typeof kos;
 
 /** Each org-owned table, with how to find each org's fixture row and a raw insert for org A. */

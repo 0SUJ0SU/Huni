@@ -5,7 +5,7 @@ import type { Tab } from "@/components/tab-bar";
 import { ROLE_HOME } from "@/server/auth/paths";
 import type { Role } from "@/server/auth/roles";
 
-/** Each role's four tabs (spec section 10, Role shells). */
+/** Each role's four tabs. */
 export async function roleTabs(role: Role): Promise<Tab[]> {
   const t = await getTranslations("shell.tabs");
   const home = ROLE_HOME[role];

@@ -13,8 +13,8 @@ import { type DemoState, startFreshDemo } from "../../demo-actions";
 /**
  * "Start a fresh demo" in its own card, and the sheet that confirms it
  * (AuthFreshConfirm board): Start fresh, or Keep my demo. Start fresh makes a
- * new copy and opens it; if that's refused, the sheet closes and the card
- * says why, with Try again. On sign-in and in a demo user's Account.
+ * new copy and opens it. If that's refused, the sheet closes and the card says
+ * why, with Try again. Shown on sign-in and in a demo user's Account.
  */
 export function FreshDemo({ riseStep, title, detail }: { riseStep?: number; title?: string; detail?: string }) {
   const t = useTranslations("auth.demo");

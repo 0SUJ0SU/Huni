@@ -8,7 +8,7 @@ import { Section } from "@/components/section";
 /**
  * Owner Home's first-day list (StatesOwner board, "New owner, first day"):
  * five steps, "Add your kos" already done. Done is a filled circle with a
- * tick and the word "Done" for screen readers; the rest show their number.
+ * tick and the word "Done" for screen readers. The rest show their number.
  * The steps' own screens arrive in later phases, so no step has a button yet.
  */
 export function FirstDayList({ kosName }: { kosName: string }) {

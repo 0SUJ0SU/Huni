@@ -12,7 +12,7 @@ export type OrgTx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
 
 /**
  * Runs `fn` in a transaction on the app client (app_user, RLS applies) with the
- * org context set for that transaction only (spec section 6).
+ * org context set for that transaction only.
  *
  * - `set_config(..., true)` is transaction-local, so a pooled connection never
  *   carries one org's context into the next transaction.

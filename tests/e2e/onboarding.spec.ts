@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { confirmedUser, ownIp } from "./flows";
 
 /**
- * Onboarding (spec section 10): No kos yet, Set up your kos, Choose a place.
+ * Onboarding: No kos yet, Set up your kos, Choose a place.
  */
 test.use({ reducedMotion: "reduce" });
 test.beforeEach(({ page }) => ownIp(page));

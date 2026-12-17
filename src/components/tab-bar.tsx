@@ -9,7 +9,7 @@ import { m, spring } from "@/motion/react";
 /** `icon` is a rendered <Icon />: server layouts can't pass components to this client component. */
 export type Tab = { href: string; label: string; icon: ReactNode };
 
-/** A tab is active on its own path and anything under it; the home tab only on its own path. */
+/** Active on its own path and anything under it. The home tab is active only on its own path. */
 export function isTabActive(pathname: string, tab: Tab, home: string): boolean {
   if (tab.href === home) return pathname === home;
   return pathname === tab.href || pathname.startsWith(`${tab.href}/`);

@@ -6,12 +6,12 @@ import { setSessionCookie } from "better-auth/cookies";
 import * as z from "zod";
 
 /**
- * Demo sign-in (spec section 11): sessions for demo users are created on the
- * server, never by password or Google.
+ * Demo sign-in: sessions for demo users are created on the server, never by
+ * password or Google.
  *
  * `demoSignIn` is a Better Auth endpoint with no path
- * (`createAuthEndpoint.serverOnly`), so the router never exposes it over HTTP;
- * only server code calls it, as `auth.api.demoSignIn`. It creates the session
+ * (`createAuthEndpoint.serverOnly`), so the router never exposes it over HTTP.
+ * Only server code calls it, as `auth.api.demoSignIn`. It creates the session
  * with Better Auth's internal adapter and sets the session cookie the normal
  * way, so getSession, the session hooks and requireMember() treat it like any
  * other session.

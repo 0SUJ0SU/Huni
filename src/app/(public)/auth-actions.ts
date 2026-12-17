@@ -12,9 +12,9 @@ import { type Pending, PENDING_COOKIE, pendingCookie, readPending, resendWait } 
 import type { AuthErrorKey, FormState } from "./form-state";
 
 /**
- * The auth screens' server actions (spec section 10). Each one calls Better
- * Auth's own endpoint through callAuth(), so rate limits and the origin check
- * apply, then redirects or returns errors keyed to `auth.errors` messages.
+ * The auth screens' server actions. Each one calls Better Auth's own endpoint
+ * through callAuth(), so rate limits and the origin check apply, then
+ * redirects or returns errors keyed to `auth.errors` messages.
  */
 
 const fieldError: Record<FieldError, AuthErrorKey> = {
@@ -58,7 +58,7 @@ export async function signInWithPassword(_: FormState, form: FormData): Promise<
   if (errors.email || errors.password) return { errors, values };
 
   const result = await callAuth("/sign-in/email", { email, password, callbackURL: "/" });
-  // "/" checks `next` belongs to the role signed in as; anything else is dropped here.
+  // "/" checks that `next` belongs to the role signed in as. Anything else is dropped here.
   if (result.ok) redirect(withNext("/", form.get(NEXT_PARAM)));
   if (result.code === "EMAIL_NOT_VERIFIED") {
     const userId = (await userIdForEmail(email)) ?? undefined;
@@ -138,8 +138,8 @@ export type ConfirmedCheck = { status: "waiting" } | { status: "confirmed"; next
 
 /**
  * Polled by "Check your email": has the account this browser just made
- * confirmed its email? Opened in this browser, the link also signed it in, so
- * it moves on to the app; opened elsewhere, it moves on to sign in.
+ * confirmed its email? If the link was opened in this browser it also signed
+ * in, so this moves on to the app. Opened elsewhere, it moves on to sign in.
  */
 export async function checkConfirmed(): Promise<ConfirmedCheck> {
   const pending = readPending((await cookies()).get(PENDING_COOKIE)?.value);

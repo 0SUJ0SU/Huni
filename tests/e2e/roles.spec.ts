@@ -4,9 +4,9 @@ import { addTenantPlace } from "./seed";
 
 /**
  * The tenant and caretaker shells, the owner's two-kos switcher and Rooms,
- * role routing for every role, and switching place with two memberships
- * (spec sections 10 and 14). The demo provides the tenant, caretaker and a
- * two-kos owner; shell.spec.ts covers a new owner.
+ * role routing for every role, and switching place with two memberships. The
+ * demo provides the tenant, caretaker and a two-kos owner. shell.spec.ts
+ * covers a new owner.
  */
 test.use({ reducedMotion: "reduce" });
 test.beforeEach(({ page }) => ownIp(page));

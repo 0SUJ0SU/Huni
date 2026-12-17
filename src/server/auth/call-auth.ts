@@ -8,7 +8,7 @@ export type AuthCall<T> = { ok: true; data: T } | { ok: false; status: number; c
 /** Request headers the auth endpoints use: cookies, the caller's IP for rate limits, and Origin for the origin check. */
 const FORWARDED = ["cookie", "user-agent", "origin", "referer", "x-forwarded-for", "x-real-ip", "x-vercel-forwarded-for", "accept-language"];
 
-/** The site's origin from the request: Vercel and local dev both send host; proto is https unless on localhost. */
+/** The site's origin from the request: Vercel and local dev both send host, and proto is https unless on localhost. */
 export function originFrom(h: Headers): string {
   const host = h.get("x-forwarded-host") ?? h.get("host");
   if (!host) throw new Error("The request has no host");

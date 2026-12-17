@@ -24,7 +24,7 @@ beforeAll(async () => {
   [owner, caretaker, outsider] = await Promise.all([verifiedUser("owner-name"), verifiedUser("owner-name-care"), verifiedUser("owner-name-out")]);
   await auth.api.updateUser({ body: { name: "Ibu Sari Wijaya" }, headers: owner.headers });
   orgId = await createOrgAs(owner);
-  // Joining comes in Phase 1; here the caretaker is added the way an invite will.
+  // Joining comes in Phase 1. Here the caretaker is added the way an invite will.
   await getAdminDb().insert(member).values({ id: newId(), organizationId: orgId, userId: caretaker.userId, role: "caretaker", createdAt: new Date() });
   await createOrgAs(outsider);
   expect(await switchOrg(caretaker.headers, orgId)).toEqual(expect.objectContaining({ ok: true }));

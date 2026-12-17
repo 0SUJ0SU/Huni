@@ -5,11 +5,11 @@ import { cx } from "@/lib/cx";
 import { AnimatePresence, m, type PanInfo, spring, timed, useReducedMotion } from "@/motion/react";
 
 /**
- * A bottom sheet (design system, Motion: Sheets): rises from the bottom with
- * spring-gentle while the scrim fades in; drag down to dismiss, closing past a
- * third of its height or on a fast flick. A modal <dialog>, so focus stays
- * inside, Escape closes it and the page behind is inert. With reduced motion
- * it cross-fades.
+ * A bottom sheet (design system, Motion: Sheets). It rises from the bottom with
+ * spring-gentle while the scrim fades in. Dragging it down dismisses it once
+ * it's past a third of its height or on a fast flick. A modal <dialog>, so
+ * focus stays inside, Escape closes it and the page behind is inert. With
+ * reduced motion it cross-fades.
  */
 export function Sheet({
   open,

@@ -3,10 +3,10 @@ import { deleteDemoOrg, demoOrgOf, signDemoCookie } from "./demo-db";
 import { ownIp } from "./flows";
 
 /**
- * The demo (spec section 11): each "Try the demo" row opens a fresh copy on
- * the right home; one copy per browser for every role; "See this demo as";
- * "Start a fresh demo"; tampered and expired cookies; an org deleted
- * mid-session; and the launch limit and live demo cap.
+ * The demo: each "Try the demo" row opens a fresh copy on the right home, one
+ * copy per browser for every role, "See this demo as", "Start a fresh demo",
+ * tampered and expired cookies, an org deleted mid-session, and the launch
+ * limit and live demo cap.
  */
 test.use({ reducedMotion: "reduce" });
 test.beforeEach(({ page }) => ownIp(page));
@@ -21,7 +21,7 @@ async function demoCookie(context: BrowserContext): Promise<string | undefined> 
   return (await context.cookies()).find((c) => c.name === "huni_demo")?.value;
 }
 
-/** A clone is many writes to Neon, which takes seconds from CI's runners; allow for it from tap to home. */
+/** A clone is many writes to Neon, which takes seconds from CI's runners. Allow for it from tap to home. */
 async function openRow(page: Page, row: string, path: string): Promise<void> {
   await page.getByRole("button", { name: new RegExp(`^${row}`) }).click();
   await expect(page).toHaveURL(new RegExp(`${path}$`), { timeout: 20_000 });
@@ -62,7 +62,7 @@ test("another role after signing out, and See this demo as, stay in the same dem
   await expect(page.getByRole("group", { name: "Kos" })).toBeVisible();
 
   await page.getByRole("link", { name: "Account" }).click();
-  // Demo users: no email row; the other two roles to switch to.
+  // Demo users: no email row, and the other two roles to switch to.
   await expect(page.getByText("Email", { exact: true })).toHaveCount(0);
   const seeAs = page.locator("section", { has: page.getByRole("heading", { name: "See this demo as" }) });
   await expect(seeAs.getByRole("button")).toHaveText(["Caretaker", "Tenant"]);

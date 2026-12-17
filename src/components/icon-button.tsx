@@ -7,7 +7,7 @@ import { Icon } from "./icon";
 /**
  * Round 44px buttons: back, Inbox and the avatar in headers ("card": white with
  * the card shadow), and call or copy inside rows ("outline"). The label is
- * required and carries any count ("Inbox, 4 to do"); the badge is aria-hidden.
+ * required and carries any count ("Inbox, 4 to do"). The badge is aria-hidden.
  */
 type Common = {
   label: string;

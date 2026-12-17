@@ -11,7 +11,7 @@ import { type Actor, type ActorKos, can, type Target } from "./can";
  * caretaker is covered below the matrix.
  *
  * Kos columns, from the actor's point of view:
- * - own: owner → a kos in their org; caretaker → an assigned kos; tenant → their kos
+ * - own: owner → a kos in their org, caretaker → an assigned kos, tenant → their kos
  * - unassigned: another kos in the same org (assigned to someone else, not their home)
  * - otherOrg: a kos from another org
  * - archived: their own kos, archived (for a caretaker: assigned, then archived)

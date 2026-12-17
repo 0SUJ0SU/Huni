@@ -2,11 +2,11 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
- * `huni_pending`: what "Check your email" is waiting for (spec section 10).
- * Signed with the auth secret and httpOnly, so the page can only ask about the
- * account this browser just signed up with or asked a reset for. `userId` is
- * Better Auth's id for a new sign-up; a sign-up for an email that already
- * exists gets a made-up id, so it never reads as confirmed and nothing leaks.
+ * `huni_pending`: what "Check your email" is waiting for. Signed with the auth
+ * secret and httpOnly, so the page can only ask about the account this browser
+ * just signed up with or asked a reset for. `userId` is Better Auth's id for a
+ * new sign-up. A sign-up for an email that already exists gets a made-up id,
+ * so it never reads as confirmed and nothing leaks.
  */
 export const PENDING_COOKIE = "huni_pending";
 
@@ -62,7 +62,7 @@ function isPending(data: unknown): data is Pending {
   );
 }
 
-/** Milliseconds until "Send it again" is allowed; 0 when it is. */
+/** Milliseconds until "Send it again" is allowed, or 0 when it is. */
 export function resendWait(pending: Pending, now = Date.now()): number {
   return Math.max(0, pending.sentAt + RESEND_AFTER_MS - now);
 }

@@ -5,8 +5,8 @@ import { member, organization, user } from "../../src/server/db/schema/auth";
 
 /**
  * Database and cookie steps the demo e2e tests can't do through the UI. The
- * cookie is signed as src/server/demo/cookie.ts signs it (that module is
- * server-only); cookie.test.ts checks the two agree.
+ * cookie is signed as src/server/demo/cookie.ts signs it, since that module is
+ * server-only. cookie.test.ts checks the two agree.
  */
 export function signDemoCookie(orgId: string, expiresAt: Date, secret = process.env.BETTER_AUTH_SECRET): string {
   if (!secret) throw new Error("BETTER_AUTH_SECRET must be set for the demo e2e tests");

@@ -7,10 +7,10 @@ import { withOrg } from "../db/with-org";
 import { type Actor, can } from "../permissions/can";
 
 /**
- * The kos switcher (spec section 10, Kos switchers). The choice is stored per
- * user in the `huni_kos` cookie as `userId.orgId.kosId` (or `all`), and checked
- * with can() on every request: a stored kos that's gone, archived or not this
- * member's falls back to the first valid one.
+ * The kos switcher. The choice is stored per user in the `huni_kos` cookie as
+ * `userId.orgId.kosId` (or `all`), and checked with can() on every request. A
+ * stored kos that's gone, archived or not this member's falls back to the
+ * first valid one.
  */
 export const KOS_COOKIE = "huni_kos";
 export const ALL_KOS = "all";
@@ -20,7 +20,7 @@ export type KosOption = { id: string; name: string; timeZone: KosTimeZone };
 export type KosChoice = {
   /** The active kos this member can switch between, oldest first. */
   options: KosOption[];
-  /** Owners may choose "All kos"; caretakers can't. */
+  /** Owners may choose "All kos". Caretakers can't. */
   allowAll: boolean;
   /** A kos id, or ALL_KOS. Null when there's no kos to show. */
   selected: string | null;

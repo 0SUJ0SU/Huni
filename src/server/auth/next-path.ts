@@ -1,10 +1,9 @@
 import { ROLE_HOME } from "./paths";
 
 /**
- * The page a signed-out visitor asked for, kept through sign-in (spec section
- * 10, Role routing). It travels as `?next=` from a role page to sign-in, the
- * sign-in form and Google, then to `/`, which opens it only if it belongs to
- * the role the person signed in as.
+ * The page a signed-out visitor asked for, kept through sign-in. It travels as
+ * `?next=` from a role page to sign-in, the sign-in form and Google, then to
+ * `/`, which opens it only if it belongs to the role the person signed in as.
  */
 export const NEXT_PARAM = "next";
 

@@ -1,10 +1,10 @@
 /**
- * Huni's org-owned tables (spec section 5).
+ * Huni's org-owned tables.
  *
  * Every table here has org_id, created_at, updated_at, an index starting with
  * org_id, and the `org_isolation` RLS policy for app_user. FORCE ROW LEVEL
- * SECURITY and the grants live in the custom migration after the generated one;
- * the RLS meta-test fails if a table with org_id misses any of it.
+ * SECURITY and the grants live in the custom migration after the generated one.
+ * The RLS meta-test fails if a table with org_id misses any of it.
  *
  * Every foreign key on the org chain cascades, so deleting an organization
  * deletes everything it owns. Foreign keys to a member from history tables
@@ -41,7 +41,7 @@ import type { Rupiah } from "@/i18n/format";
 import { newId } from "../id";
 import { member, organization } from "./auth";
 
-/** Created by `pnpm db:setup-role`; migrations only reference it. */
+/** Created by `pnpm db:setup-role`. Migrations only reference it. */
 export const appUser = pgRole("app_user").existing();
 
 const currentOrg = sql`nullif(current_setting('app.org_id', true), '')`;
@@ -306,7 +306,7 @@ export const occupancy = pgTable(
       foreignColumns: [room.id, room.orgId],
     }).onDelete("cascade"),
     // NO ACTION: deleting a member with occupancy history fails unless the
-    // whole org goes in the same statement (spec section 16).
+    // whole org goes in the same statement.
     foreignKey({
       name: "occupancy_member_fk",
       columns: [t.memberId, t.orgId],

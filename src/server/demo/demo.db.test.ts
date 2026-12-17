@@ -1,6 +1,5 @@
 /**
- * Demo clone, sign-in and cookie handling against a real Neon branch
- * (spec sections 11 and 13).
+ * Demo clone, sign-in and cookie handling against a real Neon branch.
  */
 import { and, count, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -17,7 +16,7 @@ import { DEMO_COOKIE, demoCookieValue } from "./cookie";
 import { demoFixture } from "./fixture";
 import { demoUserFor, launchDemo } from "./launch";
 
-// CI talks to Neon across the Pacific; a clone is several round trips.
+// CI talks to Neon across the Pacific, and a clone is several round trips.
 vi.setConfig({ testTimeout: 90_000 });
 
 const ROLES: DemoRole[] = ["owner", "caretaker", "tenant"];
@@ -224,7 +223,7 @@ describe("demo users can't use other sign-in methods or change their account", (
   });
 });
 
-describe("the demo cookie (section 13)", () => {
+describe("the demo cookie", () => {
   it("reuses the same org for every role, and makes nothing new", async () => {
     const first = await launchReady({ role: "tenant", cookie: undefined, ip: testIp() });
     expect(first.reused).toBe(false);

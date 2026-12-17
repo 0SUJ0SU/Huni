@@ -19,9 +19,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The sign-in form (AuthSignIn board). `?confirmed=1` after confirming an email
- * elsewhere; `?error=google` when Google didn't finish; `?next=` the role page
- * to open after signing in, carried by the form, Google and the back button.
+ * The sign-in form (AuthSignIn board). `?confirmed=1` comes after confirming
+ * an email elsewhere, and `?error=google` when Google didn't finish. `?next=`
+ * is the role page to open after signing in, carried by the form, Google and
+ * the back button.
  */
 export default async function SignInEmailPage({ searchParams }: { searchParams: Promise<{ confirmed?: string; error?: string; next?: string | string[] }> }) {
   const params = await searchParams;

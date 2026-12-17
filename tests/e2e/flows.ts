@@ -37,7 +37,7 @@ export async function confirmedUser(page: Page, label: string): Promise<string> 
   return email;
 }
 
-/** Better Auth rate-limits sign-up and sign-in per IP; call in beforeEach so each test gets its own. */
+/** Better Auth rate-limits sign-up and sign-in per IP. Call this in beforeEach so each test gets its own. */
 export async function ownIp(page: Page) {
   const octet = () => Math.floor(Math.random() * 254) + 1;
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${octet()}.${octet()}.${octet()}` });

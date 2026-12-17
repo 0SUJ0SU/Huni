@@ -7,7 +7,7 @@ import { buttonClass, type Common } from "./button-class";
 
 type AsButton = Common & Omit<ComponentProps<"button">, "className" | "children"> & {
   href?: undefined;
-  /** Shows the action is running and ignores repeat presses; the label stays. */
+  /** Shows the action is running and ignores repeat presses. The label stays. */
   pending?: boolean;
 };
 type AsLink = Common & Omit<ComponentProps<typeof Link>, "className" | "children">;
@@ -27,7 +27,7 @@ export function Button(props: AsButton | AsLink) {
     <button
       {...button}
       type={type}
-      // aria-disabled keeps the button focusable and announced; clicks are ignored below.
+      // aria-disabled keeps the button focusable and announced. Clicks are ignored below.
       aria-disabled={inactive || undefined}
       aria-busy={pending || undefined}
       onClick={inactive ? (event) => event.preventDefault() : onClick}

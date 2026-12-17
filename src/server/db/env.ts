@@ -1,5 +1,5 @@
 /**
- * Database URLs for the current environment (spec section 4).
+ * Database URLs for the current environment.
  *
  * - DATABASE_URL_ADMIN: the branch owner. Migrations, seeding, cron, demo cloning.
  *   On Vercel previews, Neon's integration provides the owner URL as

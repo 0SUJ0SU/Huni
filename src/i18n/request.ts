@@ -8,7 +8,7 @@ export default getRequestConfig(async () => {
   return {
     locale,
     messages: messagesFor(locale),
-    // Pages format kos dates with the kos's own zone (src/i18n/format.ts); this is only next-intl's default.
+    // Pages format kos dates with the kos's own zone (src/i18n/format.ts). This is only next-intl's default.
     timeZone: "Asia/Jakarta",
   };
 });

@@ -100,10 +100,14 @@ export function memberHome(actor: Actor): string {
 }
 
 /**
- * The actor for this request, or a redirect: signed out → sign-in, keeping
- * the role page that was asked for as `?next=` (the proxy passes it in); no
- * membership → "No kos yet"; memberships but no valid active org → the org
- * chooser; an owner with no kos → "Set up your kos". Cached for the request, so the layout and the page share one lookup.
+ * The actor for this request, or a redirect:
+ * - signed out → sign-in, keeping the role page that was asked for as `?next=`
+ *   (the proxy passes it in)
+ * - no membership → "No kos yet"
+ * - memberships but no valid active org → the org chooser
+ * - an owner with no kos → "Set up your kos"
+ *
+ * Cached for the request, so the layout and the page share one lookup.
  */
 export const requireMember = cache(async (): Promise<Actor> => {
   const headers = await requestHeaders();
@@ -127,7 +131,7 @@ export const requireMember = cache(async (): Promise<Actor> => {
 /**
  * Signs in as a demo user (the server action behind "Try the demo" and "See
  * this demo as"), through the server-only demoSignIn endpoint. In a server
- * action, nextCookies() sets the session cookie; the Set-Cookie headers are
+ * action, nextCookies() sets the session cookie. The Set-Cookie headers are
  * also returned for callers outside one.
  */
 export async function signInDemoUser(userId: string): Promise<Headers> {
@@ -140,8 +144,8 @@ export type SwitchResult = { ok: true; home: string; actor: Actor } | { ok: fals
 
 /**
  * Makes `orgId` the session's active org (Account's org switch and the org
- * chooser). Better Auth refuses an org the user doesn't belong to; the session
- * update hook stores it as `last_org_id`. Returns the page to open: the
+ * chooser). Better Auth refuses an org the user doesn't belong to, and the
+ * session update hook stores it as `last_org_id`. Returns the page to open: the
  * role's home, or "Set up your kos" for an owner whose org has no kos yet.
  * Callers in a server action redirect to `home`.
  *

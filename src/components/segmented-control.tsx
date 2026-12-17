@@ -8,7 +8,7 @@ import { m, spring } from "@/motion/react";
 /**
  * Two or three views of the same thing (design system, Segmented control).
  * The selected item's thumb slides between items with the snappy spring.
- * Counts sit in a count pill; the item's label says the number.
+ * Counts sit in a count pill, and the item's label says the number.
  */
 const track = "flex gap-1 rounded-full bg-segment-track p-1";
 const item =

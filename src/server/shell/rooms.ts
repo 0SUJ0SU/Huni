@@ -12,7 +12,7 @@ export type RoomGroup = { label: string | null; rooms: RoomRow[] };
 
 const byName = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
-/** Sorts rooms into their groups (floors), groups and names in natural order ("2A" before "10A"); ungrouped rooms last. */
+/** Sorts rooms into their groups (floors), groups and names in natural order ("2A" before "10A"). Ungrouped rooms come last. */
 export function groupRooms(rows: Array<RoomRow & { groupLabel: string | null }>): RoomGroup[] {
   const groups = new Map<string | null, RoomRow[]>();
   for (const { groupLabel, ...r } of rows) {

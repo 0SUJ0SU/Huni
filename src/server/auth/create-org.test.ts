@@ -8,7 +8,7 @@ import { deleteAuthTestUsers, useAuthTestMail, verifiedUser } from "../../../tes
 import { auth } from "./better-auth";
 import { createOwnedOrg } from "./create-org";
 
-/** Triggers this file creates; each is dropped in its test's finally, and again here as a backstop. */
+/** Triggers this file creates. Each is dropped in its test's finally, and again here as a backstop. */
 const testTriggers: string[] = [];
 
 async function dropTestTrigger(fn: string): Promise<void> {

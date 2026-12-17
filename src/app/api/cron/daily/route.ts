@@ -8,9 +8,9 @@ export const maxDuration = 60;
 
 /**
  * The one Vercel Cron route (vercel.json). Vercel calls it with
- * `Authorization: Bearer <CRON_SECRET>`; anything else gets a 401.
- * Safe to call again: each run deletes whatever is overdue by then: expired
- * demos, old demo_launch rows and rate_limit rows older than a day.
+ * `Authorization: Bearer <CRON_SECRET>`, and anything else gets a 401. It's
+ * safe to call again, since each run deletes whatever is overdue by then:
+ * expired demos, old demo_launch rows and rate_limit rows older than a day.
  */
 export async function GET(request: Request): Promise<Response> {
   if (!hasCronSecret(request)) return Response.json({ error: "unauthorized" }, { status: 401 });

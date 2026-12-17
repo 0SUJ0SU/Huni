@@ -1,6 +1,6 @@
 /**
  * Theme preference: `system` follows the phone, `light` and `dark` pin it.
- * Signed in, it's `user.theme`; signed out, the `huni_theme` cookie.
+ * Signed in, it's `user.theme`. Signed out, it's the `huni_theme` cookie.
  */
 export const THEMES = ["system", "light", "dark"] as const;
 export type ThemePreference = (typeof THEMES)[number];

@@ -46,8 +46,8 @@ async function ownerCount(organizationId: string): Promise<number> {
 }
 
 /**
- * Runs before every new session. Demo users only get one through demoSignIn
- * (never password or Google); everyone starts in the org pickActiveOrg() picks.
+ * Runs before every new session. Demo users only get one through demoSignIn,
+ * never by password or Google. Everyone starts in the org pickActiveOrg() picks.
  */
 async function prepareSession(userId: string): Promise<string | null> {
   const ctx = await auth.$context;
@@ -121,7 +121,8 @@ export const auth = betterAuth({
 
   // Counters in the database, shared by every serverless instance. Better Auth
   // turns rate limiting on in production builds (Vercel, and Playwright's
-  // `pnpm start`); its default rules apply (3 sign-in or sign-up tries per 10 seconds per IP).
+  // `pnpm start`), with its default rules: 3 sign-in or sign-up tries per 10
+  // seconds per IP.
   rateLimit: rateLimitSchemaOptions,
 
   emailAndPassword: {
@@ -225,8 +226,8 @@ export type Auth = typeof auth;
 
 /**
  * Better Auth connects as app_user through the app client, so the boot guard
- * runs before its first query, as it does for withOrg(). Call before any
- * auth.api call in request code; the route handler wraps it in.
+ * runs before its first query, as it does for withOrg(). Call it before any
+ * auth.api call in request code. The route handler already does.
  */
 export function ensureAuthReady(): Promise<void> {
   return ensureSafeAppRole();

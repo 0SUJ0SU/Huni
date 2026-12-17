@@ -3,7 +3,7 @@ import { hasCronSecret } from "@/server/cron/secret";
 
 export const dynamic = "force-dynamic";
 
-/** Throws so a Sentry event can be checked from each environment (spec section 12). */
+/** Throws so a Sentry event can be checked from each environment. */
 class SentryTestError extends Error {
   constructor(environment: string) {
     super(`Sentry test error from ${environment}`);

@@ -8,7 +8,7 @@ import {
   rupiah,
 } from "./format";
 
-// The exact strings in spec section 8.
+// The exact strings the spec gives.
 describe("formatRupiah", () => {
   it("formats Rp1.818.000 with dots and no space", () => {
     expect(formatRupiah(1_818_000)).toBe("Rp1.818.000");
