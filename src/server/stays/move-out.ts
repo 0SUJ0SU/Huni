@@ -1,0 +1,166 @@
+import "server-only";
+import { eq, and, gt } from "drizzle-orm";
+import { addDays, type IsoDate } from "@/lib/dates";
+import { orgOwnerMemberId } from "../auth/better-auth";
+import { orgOwnerName } from "../auth/session";
+import { isViolation } from "../db/errors";
+import { moveOutNotice, moveOutReason, moveRequest, occupancy } from "../db/schema/huni";
+import { type OrgTx, withOrg } from "../db/with-org";
+import { assertCan, NotFound, Refused } from "../errors";
+import { invalid, isoDate } from "../input";
+import { kosToday, loadKos } from "../kos/load";
+import { notify } from "../notifications/notify";
+import type { Actor } from "../permissions/can";
+import { bookedMove, currentOccupancy, finishMoves, loadOccupancy, settleAndAnnounce, settleStay, withdrawOpenRequests } from "./booking";
+
+const scopeOf = (actor: Actor) => ({ orgId: actor.orgId, userId: actor.userId });
+
+export type MoveOutReason = (typeof moveOutReason.enumValues)[number];
+type NoticeRow = typeof moveOutNotice.$inferSelect;
+
+async function loadNotice(tx: OrgTx, noticeId: string): Promise<NoticeRow> {
+  const [row] = await tx.select().from(moveOutNotice).where(eq(moveOutNotice.id, noticeId)).for("update");
+  if (!row) throw new NotFound("moveOutNotice");
+  return row;
+}
+
+/**
+ * The notice and its occupancy, both locked. The occupancy goes first, as in
+ * sendMoveOutNotice(), so the two never wait on each other.
+ */
+async function lockNoticeAndOccupancy(tx: OrgTx, noticeId: string) {
+  const [found] = await tx.select({ occupancyId: moveOutNotice.occupancyId }).from(moveOutNotice).where(eq(moveOutNotice.id, noticeId));
+  if (!found) throw new NotFound("moveOutNotice");
+  const occ = await loadOccupancy(tx, found.occupancyId, { lock: true });
+  return { occ, notice: await loadNotice(tx, noticeId) };
+}
+
+async function ownerNameOr(tx: OrgTx): Promise<{ owner: string }> {
+  return { owner: (await orgOwnerName(tx)) ?? "" };
+}
+
+/**
+ * A current tenant gives notice. The last day is at least the kos's notice
+ * period from today in the kos. Their waiting and pending move requests are
+ * withdrawn in the same step. Refused while an approved move is booked for
+ * them (the owner changes that first) or their stay already has an end.
+ */
+export async function sendMoveOutNotice(
+  actor: Actor,
+  input: { lastDay: IsoDate; reason?: MoveOutReason | null },
+  now: Date = new Date(),
+): Promise<{ noticeId: string }> {
+  const kosId = actor.tenantKosId ?? undefined;
+  assertCan(actor, "moveOut.create", kosId);
+  const lastDay = isoDate(input.lastDay, "lastDay");
+  const reason = input.reason ?? null;
+  if (reason !== null && !(moveOutReason.enumValues as readonly string[]).includes(reason)) throw invalid("reason");
+  const ownerMemberId = await orgOwnerMemberId(actor.orgId);
+
+  return withOrg(scopeOf(actor), async (tx) => {
+    const kosRow = await loadKos(tx, kosId!);
+    const today = kosToday(kosRow, now);
+    const earliest = addDays(today, kosRow.noticePeriodDays);
+    if (lastDay < earliest) throw new Refused("too-soon", { earliest });
+    const occ = await currentOccupancy(tx, actor.memberId, actor.tenancyId!, today);
+    await finishMoves(tx, [actor.memberId], today);
+    if (await bookedMove(tx, [actor.memberId], today)) throw new Refused("move-approved", await ownerNameOr(tx));
+    if (occ.endsOn !== null) throw new Refused("stay-ending");
+
+    await withdrawOpenRequests(tx, [actor.memberId]);
+    let noticeId: string;
+    try {
+      const [row] = await tx.transaction((sp) =>
+        sp
+          .insert(moveOutNotice)
+          .values({ orgId: actor.orgId, memberId: actor.memberId, occupancyId: occ.id, lastDay, reason })
+          .returning({ id: moveOutNotice.id }),
+      );
+      noticeId = row!.id;
+    } catch (error) {
+      if (isViolation(error, "move_out_notice_occupancy_id_open_unique")) throw new Refused("notice-open");
+      throw error;
+    }
+    await notify(tx, actor.orgId, [
+      { kind: "moveOut.sent", memberId: ownerMemberId, kosId: occ.kosId, params: { noticeId, memberId: actor.memberId, lastDay } },
+    ]);
+    return { noticeId };
+  });
+}
+
+/**
+ * The tenant takes back a notice the owner hasn't confirmed. Once confirmed,
+ * it's refused as `notice-confirmed` with the owner's name: only they can
+ * cancel it now.
+ */
+export async function withdrawMoveOutNotice(actor: Actor, noticeId: string): Promise<void> {
+  const ownerMemberId = await orgOwnerMemberId(actor.orgId);
+  await withOrg(scopeOf(actor), async (tx) => {
+    const notice = await loadNotice(tx, noticeId);
+    const occ = await loadOccupancy(tx, notice.occupancyId);
+    if (notice.memberId === actor.memberId) {
+      if (notice.status === "withdrawn") return;
+      if (notice.status === "confirmed") throw new Refused("notice-confirmed", await ownerNameOr(tx));
+    }
+    assertCan(actor, "moveOut.withdraw", occ.kosId, { memberId: notice.memberId, noticeStatus: notice.status });
+    await tx.update(moveOutNotice).set({ status: "withdrawn" }).where(eq(moveOutNotice.id, notice.id));
+    await notify(tx, actor.orgId, [
+      { kind: "moveOut.withdrawn", memberId: ownerMemberId, kosId: occ.kosId, params: { noticeId, memberId: notice.memberId } },
+    ]);
+  });
+}
+
+/**
+ * The owner confirms a notice, with its date or another one from the stay's
+ * first day on. Confirming again changes the date. The occupancy ends that
+ * day, the stay ends with its last occupant, and the room's waitlist hears.
+ */
+export async function confirmMoveOutNotice(
+  actor: Actor,
+  noticeId: string,
+  input: { lastDay?: IsoDate } = {},
+  now: Date = new Date(),
+): Promise<void> {
+  await withOrg(scopeOf(actor), async (tx) => {
+    const { occ, notice } = await lockNoticeAndOccupancy(tx, noticeId);
+    assertCan(actor, "moveOut.confirm", occ.kosId);
+    if (notice.status !== "sent" && notice.status !== "confirmed") throw new Refused("notice-closed");
+    const lastDay = input.lastDay === undefined ? notice.lastDay : isoDate(input.lastDay, "lastDay");
+    if (lastDay < occ.startsOn) throw new Refused("before-start", { startsOn: occ.startsOn });
+
+    await tx.update(occupancy).set({ endsOn: lastDay }).where(eq(occupancy.id, occ.id));
+    await tx
+      .update(moveOutNotice)
+      .set({ status: "confirmed", lastDay, confirmedBy: actor.memberId, confirmedAt: now })
+      .where(eq(moveOutNotice.id, notice.id));
+    await settleAndAnnounce(tx, { orgId: actor.orgId, kosId: occ.kosId, roomId: occ.roomId }, occ.tenancyId);
+    await notify(tx, actor.orgId, [{ kind: "moveOut.confirmed", memberId: notice.memberId, kosId: occ.kosId, params: { noticeId, lastDay } }]);
+  });
+}
+
+/**
+ * The owner cancels a confirmed notice whose last day hasn't passed: the
+ * tenant stays on. Refused as `move-depends` while an approved move into the
+ * room is booked, and as `room-booked` if the room has a stay booked after it.
+ */
+export async function cancelMoveOutNotice(actor: Actor, noticeId: string, now: Date = new Date()): Promise<void> {
+  await withOrg(scopeOf(actor), async (tx) => {
+    const { occ, notice } = await lockNoticeAndOccupancy(tx, noticeId);
+    assertCan(actor, "moveOut.cancel", occ.kosId);
+    if (notice.status === "cancelled") return;
+    if (notice.status !== "confirmed") throw new Refused("notice-not-confirmed");
+    const today = kosToday(await loadKos(tx, occ.kosId), now);
+    if (notice.lastDay < today) throw new Refused("notice-past");
+    const [move] = await tx
+      .select({ id: moveRequest.id })
+      .from(moveRequest)
+      .where(and(eq(moveRequest.toRoomId, occ.roomId), eq(moveRequest.status, "approved"), gt(moveRequest.moveOn, notice.lastDay)))
+      .limit(1);
+    if (move) throw new Refused("move-depends", { requestId: move.id });
+
+    await tx.update(occupancy).set({ endsOn: null }).where(eq(occupancy.id, occ.id));
+    await tx.update(moveOutNotice).set({ status: "cancelled" }).where(eq(moveOutNotice.id, notice.id));
+    await settleStay(tx, occ.tenancyId);
+    await notify(tx, actor.orgId, [{ kind: "moveOut.cancelled", memberId: notice.memberId, kosId: occ.kosId, params: { noticeId } }]);
+  });
+}

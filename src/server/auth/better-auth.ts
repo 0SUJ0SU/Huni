@@ -278,3 +278,17 @@ export async function currentAuthAdapter() {
   const ctx = await auth.$context;
   return getCurrentAdapter(ctx.adapter);
 }
+
+/** The org owner's member id, for Updates sent to the owner. An org has exactly one owner. */
+export async function orgOwnerMemberId(organizationId: string): Promise<string> {
+  const ctx = await auth.$context;
+  const row = await ctx.adapter.findOne<{ id: string }>({
+    model: "member",
+    where: [
+      { field: "organizationId", value: organizationId },
+      { field: "role", value: "owner" },
+    ],
+  });
+  if (!row) throw new Error(`Org ${organizationId} has no owner`);
+  return row.id;
+}
