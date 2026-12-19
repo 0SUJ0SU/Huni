@@ -51,8 +51,9 @@ export async function occupantsFrom(tx: OrgTx, tenancyIds: readonly string[], fr
  * 1. Rows not yet in effect (after `today`), other than the stay's `start`
  *    row, are dropped, so a second change before the first's date replaces it.
  *    Rows already in effect stay.
- * 2. The new row starts on `from`, or on the stay's first day if that's later,
- *    so an upcoming stay's `start` row takes the new amount.
+ * 2. A change dated on or before an upcoming stay's first day updates its
+ *    `start` row. A change dated after a stay began, upcoming or current, is
+ *    its own row from that date.
  * 3. A stay already paying that amount gets no row.
  *
  * Each occupant of a stay that got a row, or lost one not yet in effect, gets

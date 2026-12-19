@@ -209,6 +209,32 @@ describe("changeRoomTypePrice()", () => {
     expect(sent).toEqual([1_500_000, 1_600_000, 1_350_000]);
   });
 
+  it("adds a row for an upcoming stay when the change starts after the stay does", async () => {
+    const { owner, typeId, org } = await priced();
+    const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, roomTypeId: typeId, name: "F" });
+    const startsOn = addDays(today(), 3);
+    const soon = await tenantIn(org, roomId, startsOn);
+    const from = addDays(today(), 20);
+
+    await changeRoomTypePrice(owner, typeId, { price: 1_500_000, from });
+    expect(await rentRows(soon.tenancyId)).toEqual([
+      { fromDate: startsOn, amount: 1_350_000, reason: "start" },
+      { fromDate: from, amount: 1_500_000, reason: "price_change" },
+    ]);
+    const [sent] = await updates([soon.memberId]);
+    expect(sent!.params).toEqual({ tenancyId: soon.tenancyId, roomId, amount: 1_500_000, fromDate: from });
+  });
+
+  it("updates an upcoming stay's start rent when the change starts on its first day", async () => {
+    const { owner, typeId, org } = await priced();
+    const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, roomTypeId: typeId, name: "G" });
+    const startsOn = addDays(today(), 20);
+    const later = await tenantIn(org, roomId, startsOn);
+
+    await changeRoomTypePrice(owner, typeId, { price: 1_500_000, from: startsOn });
+    expect(await rentRows(later.tenancyId)).toEqual([{ fromDate: startsOn, amount: 1_500_000, reason: "start" }]);
+  });
+
   it("keeps a change already in effect", async () => {
     const { org, owner, typeId, a } = await priced();
     // A change that took effect last month, written straight in.

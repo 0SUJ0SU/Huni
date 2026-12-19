@@ -6,7 +6,7 @@
  */
 import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { createTestOrg, deleteTestOrgs, insertRoom, type TestOrg, testInviteCode } from "../../../tests/helpers/orgs";
+import { createTestOrg, deleteTestOrgs, insertMember, insertRoom, insertStay, type TestOrg, testInviteCode } from "../../../tests/helpers/orgs";
 import { rupiah } from "@/i18n/format";
 import { closeAdminPool, getAdminDb, getAdminPool } from "../db/admin-client";
 import { getAppPool } from "../db/app-client";
@@ -85,6 +85,30 @@ describe("app_invite_lookup", () => {
       price: null,
       moveInOn: null,
     });
+  });
+
+  it("shows the first day of a stay already booked in the room when the code's date is earlier", async () => {
+    const o = await createTestOrg("lookup-booked");
+    const { code } = await tenantCode(o, { moveInOn: "2027-01-01" });
+    const [{ roomId }] = (await db().select({ roomId: inviteCode.roomId }).from(inviteCode).where(eq(inviteCode.code, code))) as [{ roomId: string }];
+    const first = await insertMember(o.orgId, "tenant", "booked");
+
+    // A stay that ended before the code's date changes nothing.
+    await insertStay(db(), { orgId: o.orgId, roomId, memberIds: [first.memberId], startsOn: "2026-06-01", endsOn: "2026-12-31" });
+    expect(await lookupInvite(code, key())).toMatchObject({ moveInOn: "2027-01-01" });
+
+    const second = await insertMember(o.orgId, "tenant", "booked");
+    await insertStay(db(), { orgId: o.orgId, roomId, memberIds: [second.memberId], startsOn: "2027-02-15" });
+    expect(await lookupInvite(code, key())).toMatchObject({ moveInOn: "2027-02-15" });
+  });
+
+  it("keeps the code's date when it falls inside a stay that has already started", async () => {
+    const o = await createTestOrg("lookup-current");
+    const { code } = await tenantCode(o, { moveInOn: "2027-01-01" });
+    const [{ roomId }] = (await db().select({ roomId: inviteCode.roomId }).from(inviteCode).where(eq(inviteCode.code, code))) as [{ roomId: string }];
+    const first = await insertMember(o.orgId, "tenant", "current");
+    await insertStay(db(), { orgId: o.orgId, roomId, memberIds: [first.memberId], startsOn: "2026-10-01" });
+    expect(await lookupInvite(code, key())).toMatchObject({ moveInOn: "2027-01-01" });
   });
 
   it("accepts lowercase, spaces and a missing dash", async () => {

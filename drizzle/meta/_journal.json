@@ -71,6 +71,13 @@
       "when": 1797359645638,
       "tag": "0009_member_profile_on_join",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797642653399,
+      "tag": "0010_invite_lookup_stay_start",
+      "breakpoints": true
     }
   ]
 }

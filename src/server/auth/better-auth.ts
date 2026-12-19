@@ -1,11 +1,16 @@
 import "server-only";
-import { getCurrentAdapter, tryGetCurrentAuthEndpointContext } from "@better-auth/core/context";
+import {
+  getCurrentAdapter,
+  getCurrentDBAdapterAsyncLocalStorage,
+  tryGetCurrentAuthEndpointContext,
+} from "@better-auth/core/context";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import * as Sentry from "@sentry/nextjs";
 import { APIError, betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins/organization";
 import { ensureSafeAppRole, getAppDb } from "../db/app-client";
+import type { OrgTx } from "../db/with-org";
 import * as authSchema from "../db/schema/auth";
 import { sendEmail } from "../email/send";
 import { existingAccountEmail, resetPasswordEmail, verifyEmail } from "../email/templates";
@@ -231,4 +236,45 @@ export type Auth = typeof auth;
  */
 export function ensureAuthReady(): Promise<void> {
   return ensureSafeAppRole();
+}
+
+/** Better Auth's after-commit hook queue, typed from its AsyncLocalStorage store. */
+type AdapterStore = NonNullable<ReturnType<Awaited<ReturnType<typeof getCurrentDBAdapterAsyncLocalStorage>>["getStore"]>>;
+type PendingHook = AdapterStore["pendingHooks"][number];
+
+/**
+ * Runs Better Auth calls (`auth.api.*`, and adapter reads through
+ * `currentAuthAdapter()`) on a Huni transaction that's already open, so they
+ * commit or roll back with it. Joining with a code uses it to stay one
+ * transaction from the claim to the owner's Update.
+ *
+ * Better Auth finds its adapter through the AsyncLocalStorage store that
+ * `runWithTransaction` fills, which createOwnedOrg() relies on too. Here the
+ * store holds an adapter over `tx` and says a transaction is active, so Better
+ * Auth neither opens its own nor commits. Hooks it queues for after the commit
+ * come back as `afterCommit`, for the caller to run once Huni's transaction
+ * has committed.
+ */
+export async function inBetterAuthTransaction<T>(tx: OrgTx, fn: () => Promise<T>): Promise<{ result: T; afterCommit: () => Promise<void> }> {
+  await ensureAuthReady();
+  const als = await getCurrentDBAdapterAsyncLocalStorage();
+  const adapter = drizzleAdapter(tx as unknown as Parameters<typeof drizzleAdapter>[0], {
+    provider: "pg",
+    schema: authSchema,
+    transaction: false,
+  })(auth.options);
+  const pendingHooks: PendingHook[] = [];
+  const result = await als.run({ adapter, pendingHooks, isTransactionActive: true }, fn);
+  return {
+    result,
+    afterCommit: async () => {
+      for (const hook of pendingHooks) await (typeof hook === "function" ? hook() : hook.run());
+    },
+  };
+}
+
+/** Inside inBetterAuthTransaction() this is the adapter over the open transaction. Elsewhere it's Better Auth's own. */
+export async function currentAuthAdapter() {
+  const ctx = await auth.$context;
+  return getCurrentAdapter(ctx.adapter);
 }
