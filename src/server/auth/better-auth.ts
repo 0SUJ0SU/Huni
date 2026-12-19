@@ -292,3 +292,16 @@ export async function orgOwnerMemberId(organizationId: string): Promise<string> 
   if (!row) throw new Error(`Org ${organizationId} has no owner`);
   return row.id;
 }
+
+/** A member's role in an org, through Better Auth's adapter. Null when they aren't a member there. */
+export async function orgMemberRole(organizationId: string, memberId: string): Promise<string | null> {
+  const ctx = await auth.$context;
+  const row = await ctx.adapter.findOne<{ role: string }>({
+    model: "member",
+    where: [
+      { field: "id", value: memberId },
+      { field: "organizationId", value: organizationId },
+    ],
+  });
+  return row?.role ?? null;
+}
