@@ -1,10 +1,16 @@
 import { and, eq } from "drizzle-orm";
+import { vi } from "vitest";
 import { getAdminDb } from "@/server/db/admin-client";
 import { moveRequest, notification, occupancy, tenancy } from "@/server/db/schema/huni";
 import { Refused } from "@/server/errors";
 import type { Actor } from "@/server/permissions/can";
 import { actorOf } from "./actors";
 import { insertMember, insertStay } from "./orgs";
+
+// These tests make dozens of writes each, and CI reaches Neon in Singapore
+// from the US, as in tests/helpers/auth.ts. Files importing this get the same
+// longer per-test timeout.
+vi.setConfig({ testTimeout: 90_000 });
 
 /** The refusal a write threw, or a failure if it didn't refuse. */
 export async function refusal(promise: Promise<unknown>): Promise<{ code: string; params: Record<string, unknown> }> {

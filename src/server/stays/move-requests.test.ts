@@ -130,18 +130,21 @@ describe("approveMoveRequest()", () => {
     expect((await requestRow(rivalRequest.requestId)).status).toBe("waiting");
   });
 
-  it("moves two people together, and keeps the stay when only one of two moves", async () => {
-    const { org, owner, freeRoomId } = await setup("mr-pair");
+  it("keeps the stay when only one of two moves", async () => {
+    const { org, owner, freeRoomId } = await setup("mr-one-of-two");
+    const shared = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, name: "5A", maxOccupants: 2 });
+    const pair = await tenantsIn(org, shared.roomId, addDays(today(), -30), 2);
+    const alone = await createMoveRequest(await pair.people[0]!.actor(), { toRoomId: freeRoomId });
+    await approveMoveRequest(owner, alone.requestId, { moveOn: addDays(today(), 3) });
+    expect((await stayRow(pair.tenancyId))!.endsOn).toBeNull();
+  });
+
+  it("moves two people together, ending their stay", async () => {
+    const { org, owner } = await setup("mr-pair");
     const shared = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, name: "5A", maxOccupants: 2 });
     const big = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, name: "6A", maxOccupants: 2 });
     const pair = await tenantsIn(org, shared.roomId, addDays(today(), -30), 2);
     const [a, b] = pair.people;
-
-    const alone = await createMoveRequest(await a!.actor(), { toRoomId: freeRoomId });
-    await approveMoveRequest(owner, alone.requestId, { moveOn: addDays(today(), 3) });
-    expect((await stayRow(pair.tenancyId))!.endsOn).toBeNull();
-    await cancelMove(owner, alone.requestId);
-
     const together = await createMoveRequest(await a!.actor(), { toRoomId: big.roomId, withMemberId: b!.memberId });
     const { tenancyId } = await approveMoveRequest(owner, together.requestId, { moveOn: addDays(today(), 3) });
     expect((await stayRow(pair.tenancyId))!.endsOn).toBe(addDays(today(), 2));
