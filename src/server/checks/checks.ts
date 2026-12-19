@@ -27,8 +27,10 @@ async function openCheck(tx: OrgTx, actor: Actor, checkId: string): Promise<Chec
   return row;
 }
 
-async function itemOfOpenCheck(tx: OrgTx, actor: Actor, itemId: string): Promise<ItemRow> {
-  const [item] = await tx.select().from(conditionItem).where(eq(conditionItem.id, itemId));
+/** An area of a check that's still open, which the actor may work on. */
+export async function itemOfOpenCheck(tx: OrgTx, actor: Actor, itemId: string, options: { lock?: boolean } = {}): Promise<ItemRow> {
+  const query = tx.select().from(conditionItem).where(eq(conditionItem.id, itemId));
+  const [item] = options.lock ? await query.for("update") : await query;
   if (!item) throw new NotFound("conditionItem");
   await openCheck(tx, actor, item.checkId);
   return item;

@@ -65,6 +65,10 @@ Copy `.env.example` to `.env.local` and fill it in. `.env.local` is never commit
 | `NEXT_PUBLIC_SENTRY_DSN` | From step 6 | Same | Same | Leave empty to turn Sentry off |
 | `SENTRY_ORG`, `SENTRY_PROJECT` | `huni-9m`, `huni` | Same | Same | |
 | `SENTRY_AUTH_TOKEN` | From step 6 | Same | Same | Uploads source maps during the Vercel build |
+| `STORAGE_DRIVER` | Leave empty | Leave unset | Leave unset | Where photos go: `blob` (Vercel Blob) or `memory` (kept in the server process, lost on restart). Unset means `blob` on Vercel, `memory` elsewhere |
+| `BLOB_STORE_ID` | Not needed | Added by connecting the store (step 7) | Same | On Vercel the Blob SDK signs in with Vercel's OIDC token and this store id |
+| `BLOB_READ_WRITE_TOKEN` | Only with `STORAGE_DRIVER=blob` | Added by connecting the store (step 7) | Same | The SDK's fallback when there's no OIDC token, and what a local run with `STORAGE_DRIVER=blob` uses |
+| `BLOB_WEBHOOK_PUBLIC_KEY` | Not needed | Added by connecting the store (step 7) | Same | Unused. It's for direct browser uploads, and Huni uploads through its own route |
 | `ENABLE_EXPERIMENTAL_COREPACK` | Not needed | `1` | `1` | Makes Vercel install the pnpm version pinned in `package.json` (`packageManager`) instead of picking one from the lockfile |
 | `NEON_API_KEY`, `NEON_PROJECT_ID` | Optional | Not needed | Not needed | Used by CI to create and delete `ci/*` branches |
 | `FEATURE_INDONESIAN` | Leave empty | Leave unset | Leave unset | `1` turns on Indonesian and the language row in Account (Phase 6). Off, everyone gets English |
@@ -120,11 +124,13 @@ Events carry no user, no email addresses and no names. Org ids are hashed.
 4. Add the environment variables from step 3 for **Production** and **Preview**.
 5. `BETTER_AUTH_URL` on previews: each preview has its own URL. Leave it unset there so the origin comes from the request, and check sign-in on the first preview.
 6. Google sign-in on previews: Google doesn't take wildcard redirect URIs, so add the branch alias, `https://<project>-git-<git-branch>-<team>.vercel.app/api/auth/callback/google` (and the host as a JavaScript origin). It stays the same across pushes to that branch. A deployment's own URL won't work with Google. While the consent screen is in Testing, only its test users can sign in.
-7. Deploy. The build runs `pnpm db:migrate` against that environment's branch, then `next build`.
-8. After the first production deploy, check:
+7. **Blob store for photos:** **Storage → Create Database → Blob**. Pick **Private** access (it can't be changed later) and the Singapore region if it's offered. Connect it to the project for **Production** and **Preview** with the `BLOB` prefix, which adds `BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN` and `BLOB_WEBHOOK_PUBLIC_KEY` to both. Huni's store is `huni-photos` in `sin1`. Production and previews share the one store. Every file sits under `org/<orgId>/` or `seed/`, so cleaning up a demo only touches its own files. Photos are served only through `/api/checks/items/<itemId>/photo`, which checks who's asking.
+8. Deploy. The build runs `pnpm db:migrate` against that environment's branch, then `next build`.
+9. After the first production deploy, check:
    - **Settings → Functions** shows region `sin1`
    - **Settings → Cron Jobs** lists `/api/cron/daily`
    - a test error from production and from a preview arrives in Sentry (step 6)
+   - **Storage** shows the Blob store as Private and connected to Production and Preview
 
 ## 8. GitHub Actions
 

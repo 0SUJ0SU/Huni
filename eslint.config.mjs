@@ -34,6 +34,10 @@ const guards = {
     message:
       "withoutOrg() and setOrgContext() are for joining with a code (src/server/invites/*): setOrgContext() only takes the org app_invite_claim() returned in the same transaction. Use withOrg().",
   },
+  blob: {
+    regex: "^@vercel/blob(/.*)?$",
+    message: "Only the storage drivers (src/server/storage/*) talk to Vercel Blob. Use storage() from \"@/server/storage\".",
+  },
   motion: {
     regex: "^(motion|framer-motion)(/.*)?$",
     message:
@@ -45,6 +49,7 @@ const guards = {
 const allowGroups = [
   { files: ["src/server/db/with-org.ts"], allow: ["appClient"] },
   { files: ["src/server/invites/**/*.ts"], allow: ["preOrg"] },
+  { files: ["src/server/storage/**/*.ts"], allow: ["blob"] },
   { files: ["src/server/auth/better-auth.ts"], allow: ["appClient", "authSchema"] },
   { files: ["src/server/auth/**/*.{ts,tsx}"], ignores: ["src/server/auth/better-auth.ts"], allow: ["authSchema"] },
   { files: ["src/server/db/migrate/**/*.ts"], allow: ["adminClient"] },
