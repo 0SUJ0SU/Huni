@@ -29,8 +29,7 @@ export function storageEnvironment(vercelEnv: string | undefined = process.env.V
 /** Everything one org uploaded in this environment. */
 export const orgPrefix = (orgId: string, env: StorageEnvironment = storageEnvironment()) => `${env}/org/${orgId}/`;
 
-/** Demo seed photos, shared by every environment and never deleted. */
-export const SEED_PREFIX = "seed/";
+export { SEED_PREFIX } from "./driver";
 
 /**
  * A new path for an area's photo. The random part makes each upload a new

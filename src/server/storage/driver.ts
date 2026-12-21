@@ -1,3 +1,6 @@
+/** Demo seed photos, shared by every environment and never deleted. */
+export const SEED_PREFIX = "seed/";
+
 /** A stored file as a reader gets it. */
 export type StoredFile = {
   body: ReadableStream<Uint8Array>;

@@ -1,7 +1,7 @@
 /**
  * Demo clone, sign-in and cookie handling against a real Neon branch.
  */
-import { and, count, eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { auth } from "@/server/auth/better-auth";
 import { lookupMember, signInDemoUser } from "@/server/auth/session";
@@ -9,7 +9,22 @@ import { getAdminDb } from "@/server/db/admin-client";
 import { newId } from "@/server/db/id";
 import { demoLaunch } from "@/server/db/schema/admin";
 import { account, member, organization, session, user } from "@/server/db/schema/auth";
-import { caretakerAssignment, kos, occupancy, room } from "@/server/db/schema/huni";
+import {
+  caretakerAssignment,
+  conditionItem,
+  inviteCode,
+  kos,
+  memberProfile,
+  moveOutNotice,
+  notification,
+  occupancy,
+  room,
+} from "@/server/db/schema/huni";
+import { checkPhotoPathFor, readCheckPhoto } from "@/server/checks/photos";
+import { startCheck } from "@/server/checks/checks";
+import { lookupInvite } from "@/server/invites/functions";
+import { roomsOf, tenantRoom } from "@/server/shell/rooms";
+import { confirmMoveOutNotice } from "@/server/stays/move-out";
 import { sessionHeaders } from "../../../tests/helpers/auth";
 import { type DemoRole, hashIp, launchLock } from "./clone";
 import { DEMO_COOKIE, demoCookieValue } from "./cookie";
@@ -84,13 +99,13 @@ describe("clone", () => {
       .from(member)
       .innerJoin(user, eq(user.id, member.userId))
       .where(eq(member.organizationId, orgId));
-    expect(people).toHaveLength(2 + demoFixture.tenants.length);
+    expect(people).toHaveLength(1 + demoFixture.caretakers.length + demoFixture.tenants.length);
     for (const p of people) {
       expect(p).toMatchObject({ isDemo: true, verified: true });
       expect(p.email).toMatch(/^demo-[a-z0-9-]+@huni\.invalid$/);
     }
     expect(people.filter((p) => p.role === "owner")).toHaveLength(1);
-    expect(people.filter((p) => p.role === "caretaker")).toHaveLength(1);
+    expect(people.filter((p) => p.role === "caretaker")).toHaveLength(demoFixture.caretakers.length);
     const accounts = await db.select({ n: count() }).from(account).where(inArray(account.userId, people.map((p) => p.id)));
     expect(accounts[0]!.n).toBe(0);
 
@@ -98,7 +113,7 @@ describe("clone", () => {
     expect(await rowCount(kos, orgId)).toBe(demoFixture.kos.length);
     expect(await rowCount(room, orgId)).toBe(rooms);
     expect(await rowCount(occupancy, orgId)).toBe(demoFixture.tenants.length);
-    expect(await rowCount(caretakerAssignment, orgId)).toBe(1);
+    expect(await rowCount(caretakerAssignment, orgId)).toBe(demoFixture.caretakers.length);
 
     // Rani lives in 7B of the first kos.
     const rani = await demoUserFor(orgId, "tenant");
@@ -110,6 +125,57 @@ describe("clone", () => {
       .innerJoin(kos, eq(kos.id, room.kosId))
       .where(and(eq(member.userId, rani!), eq(occupancy.orgId, orgId)));
     expect(home).toEqual({ room: "7B", kos: demoFixture.kos[0]!.name });
+  });
+
+  it("seeds Phase 1's stories so the app's own readers and writers work on them", async () => {
+    const { orgId } = await launchReady({ role: "owner", cookie: undefined, ip: testIp() });
+    const db = getAdminDb();
+    const actorAs = async (role: DemoRole) => {
+      const found = await lookupMember(await signedInHeaders((await demoUserFor(orgId, role))!));
+      if (found.status !== "member") throw new Error(`No ${role} in the demo`);
+      return found.actor;
+    };
+    const [owner, caretaker, rani] = [await actorAs("owner"), await actorAs("caretaker"), await actorAs("tenant")];
+    const memberNamed = async (name: string) => {
+      const [row] = await db
+        .select({ id: memberProfile.memberId })
+        .from(memberProfile)
+        .where(and(eq(memberProfile.orgId, orgId), eq(memberProfile.displayName, name)));
+      return row!.id;
+    };
+
+    const [anggrek] = await db.select({ id: kos.id }).from(kos).where(and(eq(kos.orgId, orgId), eq(kos.name, "Kos Anggrek")));
+    const statuses = Object.fromEntries((await roomsOf(owner, anggrek!.id)).flatMap((g) => g.rooms.map((r) => [r.name, r.status])));
+    expect(statuses).toMatchObject({ "1B": "occupied", "2C": "vacant", "3A": "maintenance", "7B": "occupied", "8A": "reserved", "9B": "reserved" });
+    await expect(tenantRoom(rani)).resolves.toMatchObject({ roomName: "7B", kosName: "Kos Anggrek" });
+
+    const [profile] = await db.select().from(memberProfile).where(eq(memberProfile.memberId, rani.memberId));
+    expect(profile).toMatchObject({ displayName: "Rani Pratiwi", emergencyName: "Ibu Wati", phone: expect.stringMatching(/^\+62/) });
+
+    const [code] = await db.select({ code: inviteCode.code }).from(inviteCode).where(eq(inviteCode.orgId, orgId));
+    await expect(lookupInvite(code!.code, { ip: testIp(), userId: null })).resolves.toMatchObject({ status: "demo" });
+
+    // Rani's move-in photos are the shared seed files, which launch put in memory storage.
+    const [item] = await db
+      .select({ id: conditionItem.id })
+      .from(conditionItem)
+      .where(and(eq(conditionItem.orgId, orgId), eq(conditionItem.area, "bed"), isNotNull(conditionItem.photoPath)));
+    const path = await checkPhotoPathFor(rani, item!.id);
+    expect(path).toBe("seed/checks/bed.jpg");
+    await expect(readCheckPhoto(path)).resolves.toMatchObject({ contentType: "image/jpeg" });
+
+    // Wulan moves in today and has no check-in yet, so Pak Joko can start one.
+    const [wulan] = await db.select({ id: occupancy.id }).from(occupancy).where(eq(occupancy.memberId, await memberNamed("Wulan Sari")));
+    await expect(startCheck(caretaker, wulan!.id, "move_in")).resolves.toMatchObject({ doneAt: null });
+
+    // Confirming Budi's notice frees 2D, and both people waiting for it hear.
+    const [notice] = await db.select({ id: moveOutNotice.id }).from(moveOutNotice).where(eq(moveOutNotice.orgId, orgId));
+    await confirmMoveOutNotice(owner, notice!.id, {});
+    const freed = await db
+      .select({ memberId: notification.memberId })
+      .from(notification)
+      .where(and(eq(notification.orgId, orgId), eq(notification.kind, "room.freed")));
+    expect(freed.map((f) => f.memberId).sort()).toEqual([await memberNamed("Nadia Safitri"), await memberNamed("Sinta Anggraini")].sort());
   });
 
   it("gives each clone fresh ids, so two copies share nothing", async () => {

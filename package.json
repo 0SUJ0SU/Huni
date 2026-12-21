@@ -20,6 +20,7 @@
     "db:migrate": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/db/migrate/run.ts",
     "storage:clear-preview": "tsx --env-file-if-exists=.env.local src/server/storage/clear-preview.ts",
     "demo:measure": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/demo/measure.ts",
+    "demo:upload-seed-photos": "tsx --env-file-if-exists=.env.local src/server/demo/upload-seed-photos.ts",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
     "auth:generate": "node scripts/generate-auth-schema.mjs",
@@ -41,6 +42,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "use-intl": "4.15.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

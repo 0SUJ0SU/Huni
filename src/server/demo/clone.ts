@@ -5,9 +5,23 @@ import { getAdminDb } from "../db/admin-client";
 import { newId } from "../db/id";
 import { demoLaunch } from "../db/schema/admin";
 import { member, organization, user } from "../db/schema/auth";
-import { rupiah } from "@/i18n/format";
-import { caretakerAssignment, kos, occupancy, room, roomType, tenancy, tenancyRent } from "../db/schema/huni";
-import { type DemoFixture, demoFixture, monthsAgoInZone } from "./fixture";
+import {
+  caretakerAssignment,
+  conditionCheck,
+  conditionItem,
+  inviteCode,
+  kos,
+  moveOutNotice,
+  moveRequest,
+  notification,
+  occupancy,
+  room,
+  roomType,
+  tenancy,
+  tenancyRent,
+} from "../db/schema/huni";
+import { type DemoFixture, demoFixture } from "./fixture";
+import { buildDemoRows, type DemoRole } from "./seed";
 
 export const DEMO_LIFETIME_MS = 24 * 60 * 60 * 1000;
 export const LAUNCHES_PER_IP = 5;
@@ -23,7 +37,7 @@ export function launchLock(ipHash: string) {
   return sql`select pg_advisory_xact_lock(hashtextextended(${`huni-demo-launch:${ipHash}`}, 0))`;
 }
 
-export type DemoRole = "owner" | "caretaker" | "tenant";
+export type { DemoRole };
 
 export type ClonedDemo = {
   orgId: string;
@@ -68,8 +82,9 @@ export const DEMO_EMAIL_PREFIX: Record<DemoRole, string> = {
  *    created.
  * 2. The org (`is_demo`, expires in 24 hours) and a `demo_launch` row.
  * 3. Demo users (`is_demo`, `demo-<random>@huni.invalid`, verified, no account
- *    row so no password), their members, the kos, rooms, the caretaker's
- *    assignment and the occupancies, all with fresh ids.
+ *    row so no password), their members and profiles, then every row
+ *    buildDemoRows() makes from the fixture, all with fresh ids. One insert per
+ *    table, so a launch costs the same round trips however big the seed gets.
  */
 export type DemoLimits = { launchesPerIp: number; maxLiveDemos: number };
 
@@ -125,17 +140,12 @@ export async function cloneDemo(opts: {
       demoExpiresAt: expiresAt,
     });
 
-    const people = [
-      { name: fixture.owner.name, role: "owner" as const, signsIn: true },
-      { name: fixture.caretaker.name, role: "caretaker" as const, signsIn: true },
-      ...fixture.tenants.map((t, i) => ({ name: t.name, role: "tenant" as const, signsIn: i === fixture.featuredTenant })),
-    ].map((p) => ({ ...p, userId: newId(), memberId: newId() }));
-
+    const rows = buildDemoRows(fixture, orgId, now);
     await tx.insert(user).values(
-      people.map((p) => ({
+      rows.people.map((p) => ({
         id: p.userId,
         name: p.name,
-        email: demoEmail(p.signsIn ? p.role : undefined),
+        email: demoEmail(p.signsInAs),
         emailVerified: true,
         isDemo: true,
         lastOrgId: orgId,
@@ -145,64 +155,43 @@ export async function cloneDemo(opts: {
     );
     await tx
       .insert(member)
-      .values(people.map((p) => ({ id: p.memberId, organizationId: orgId, userId: p.userId, role: p.role, createdAt: now })));
+      .values(rows.people.map((p) => ({ id: p.memberId, organizationId: orgId, userId: p.userId, role: p.role, createdAt: now })));
 
-    const owner = people[0]!;
-    const caretaker = people[1]!;
-    const tenants = people.slice(2);
+    // The member trigger (migration 0009) made each profile with the name. This adds the rest.
+    await tx.execute(sql`
+      update member_profile p
+         set phone = v.phone, emergency_name = v.emergency_name,
+             emergency_relation = v.emergency_relation, emergency_phone = v.emergency_phone
+        from (values ${sql.join(
+          rows.profiles.map(
+            (f) =>
+              sql`(${f.memberId}::text, ${f.phone ?? null}::text, ${f.emergencyName ?? null}::text, ${f.emergencyRelation ?? null}::text, ${f.emergencyPhone ?? null}::text)`,
+          ),
+          sql`, `,
+        )}) as v(member_id, phone, emergency_name, emergency_relation, emergency_phone)
+       where p.member_id = v.member_id`);
 
-    // Each member's profile comes from the member trigger (migration 0009).
+    await tx.insert(kos).values(rows.kos);
+    await tx.insert(roomType).values(rows.roomTypes);
+    await tx.insert(room).values(rows.rooms);
+    await tx.insert(caretakerAssignment).values(rows.caretakerAssignments);
+    await tx.insert(tenancy).values(rows.tenancies);
+    await tx.insert(tenancyRent).values(rows.rents);
+    await tx.insert(occupancy).values(rows.occupancies);
+    await tx.insert(moveOutNotice).values(rows.moveOutNotices);
+    await tx.insert(moveRequest).values(rows.moveRequests);
+    await tx.insert(inviteCode).values(rows.inviteCodes);
+    await tx.insert(conditionCheck).values(rows.checks);
+    await tx.insert(conditionItem).values(rows.checkItems);
+    await tx.insert(notification).values(rows.notifications);
 
-    const kosRows = fixture.kos.map((k) => ({ ...k, id: newId(), roomTypeId: newId() }));
-    await tx
-      .insert(kos)
-      .values(kosRows.map((k) => ({ id: k.id, orgId, name: k.name, address: k.address, timezone: k.timezone })));
-    await tx.insert(roomType).values(
-      kosRows.map((k) => ({ id: k.roomTypeId, orgId, kosId: k.id, name: "Standard", maxOccupants: 1, price: rupiah(1_350_000) })),
-    );
-
-    const roomRows = kosRows.flatMap((k) =>
-      k.rooms.map((r) => ({ ...r, id: newId(), kosId: k.id, roomTypeId: k.roomTypeId, timezone: k.timezone })),
-    );
-    await tx.insert(room).values(
-      roomRows.map((r) => ({
-        id: r.id,
-        orgId,
-        kosId: r.kosId,
-        roomTypeId: r.roomTypeId,
-        name: r.name,
-        groupLabel: r.floor,
-        // "Occupied" comes from the stay. The column holds only the owner's setting.
-        status: r.status === "occupied" ? ("vacant" as const) : r.status,
-      })),
-    );
-
-    await tx
-      .insert(caretakerAssignment)
-      .values({ id: newId(), orgId, memberId: caretaker.memberId, kosId: kosRows[fixture.caretaker.kos]!.id });
-
-    const stays = roomRows
-      .filter((r) => r.tenant !== undefined)
-      .map((r) => ({
-        room: r,
-        tenancyId: newId(),
-        memberId: tenants[r.tenant!]!.memberId,
-        startsOn: monthsAgoInZone(now, fixture.tenants[r.tenant!]!.monthsAgo, r.timezone),
-      }));
-    await tx.insert(tenancy).values(stays.map((s) => ({ id: s.tenancyId, orgId, roomId: s.room.id, startsOn: s.startsOn })));
-    await tx.insert(tenancyRent).values(
-      stays.map((s) => ({ orgId, tenancyId: s.tenancyId, amount: rupiah(1_350_000), fromDate: s.startsOn, reason: "start" as const })),
-    );
-    await tx.insert(occupancy).values(
-      stays.map((s) => ({ id: newId(), orgId, roomId: s.room.id, tenancyId: s.tenancyId, memberId: s.memberId, startsOn: s.startsOn })),
-    );
-
+    const signsInAs = (role: DemoRole) => rows.people.find((p) => p.signsInAs === role)!.userId;
     return {
       status: "cloned",
       demo: {
         orgId,
         expiresAt,
-        users: { owner: owner.userId, caretaker: caretaker.userId, tenant: tenants[fixture.featuredTenant]!.userId },
+        users: { owner: signsInAs("owner"), caretaker: signsInAs("caretaker"), tenant: signsInAs("tenant") },
       },
     } as const;
   });

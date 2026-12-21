@@ -3,7 +3,9 @@ import { and, eq, like } from "drizzle-orm";
 import { getAdminDb } from "../db/admin-client";
 import { member, organization, user } from "../db/schema/auth";
 import { cloneDemo, DEMO_EMAIL_PREFIX, type DemoLimits, type DemoRole } from "./clone";
+import { storage } from "../storage";
 import { type DemoCookie, demoCookie, readDemoCookie } from "./cookie";
+import { uploadSeedPhotos } from "./seed-photos";
 
 export type LaunchResult =
   /** Sign in as `userId`, and set `cookie` when present (a new copy). */
@@ -77,6 +79,9 @@ export async function launchDemo(opts: {
     return { status: cloned.status, clearCookie: check.status !== "missing" && !usable };
   }
   const { demo } = cloned;
+  // Blob stores get the seed photos from `pnpm demo:upload-seed-photos`. Memory storage starts empty in each process.
+  const files = storage();
+  if (files.name === "memory") await uploadSeedPhotos(files);
   return {
     status: "ready",
     orgId: demo.orgId,
