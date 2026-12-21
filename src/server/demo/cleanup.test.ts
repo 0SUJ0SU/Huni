@@ -1,13 +1,17 @@
-import { inArray } from "drizzle-orm";
+import { eq, inArray, like } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { getAdminDb } from "@/server/db/admin-client";
 import { newId } from "@/server/db/id";
-import { demoLaunch } from "@/server/db/schema/admin";
+import { demoLaunch, storageCleanup } from "@/server/db/schema/admin";
 import { member, organization, session, user } from "@/server/db/schema/auth";
-import { kos, room } from "@/server/db/schema/huni";
+import { conditionCheck, conditionItem, kos, occupancy, room } from "@/server/db/schema/huni";
+import { memoryDriver } from "@/server/storage/memory";
 import { insertRoomType, insertStay } from "../../../tests/helpers/orgs";
-import { cleanUpExpiredDemos, DEMO_LAUNCH_RETENTION_MS, ORPHAN_DEMO_USER_AGE_MS } from "./cleanup";
+import { cleanUpExpiredDemos, DEMO_LAUNCH_RETENTION_MS, emptyDeletedDemoStorage, ORPHAN_DEMO_USER_AGE_MS } from "./cleanup";
+
+const capture = vi.hoisted(() => vi.fn());
+vi.mock("@sentry/nextjs", async (original) => ({ ...(await original<object>()), captureException: capture }));
 
 const HOUR = 60 * 60 * 1000;
 const created = { orgIds: [] as string[], userIds: [] as string[], launchIds: [] as string[] };
@@ -186,5 +190,111 @@ describe("cleanUpExpiredDemos", () => {
     expect(await existing(user, kept.map((u) => u.userId))).toEqual(kept.map((u) => u.userId).sort());
     expect(await existing(session, kept.map((u) => u.sessionId))).toEqual(kept.map((u) => u.sessionId).sort());
     expect(await existing(user, live.userIds)).toEqual([...live.userIds].sort());
+  });
+});
+
+/** A check-in with one area pointing at a stored photo, as an upload leaves it. */
+async function photoRow(org: SeededOrg, photoPath: string): Promise<void> {
+  const db = getAdminDb();
+  const [occ] = await db.select().from(occupancy).where(eq(occupancy.orgId, org.orgId));
+  const checkId = newId();
+  await db.insert(conditionCheck).values({
+    id: checkId,
+    orgId: org.orgId,
+    roomId: occ!.roomId,
+    tenancyId: occ!.tenancyId,
+    occupancyId: occ!.id,
+    kind: "move_in",
+    doneBy: occ!.memberId,
+  });
+  await db.insert(conditionItem).values({ orgId: org.orgId, checkId, area: "bed", photoPath });
+}
+
+describe("emptyDeletedDemoStorage", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  const photo = new Uint8Array([0xff, 0xd8, 0xff]);
+
+  it("queues an expired demo's prefix with the cleanup, then empties it once the cleanup has committed", async () => {
+    vi.stubEnv("STORAGE_DRIVER", "memory");
+    const expired = await seedOrg({ demo: true, expiresAt: new Date(Date.now() - 60_000) });
+    const noPhotos = await seedOrg({ demo: true, expiresAt: new Date(Date.now() - 60_000) });
+    const real = await seedOrg({ demo: false, expiresAt: null });
+    await photoRow(expired, `development/org/${expired.orgId}/checks/c/a.jpg`);
+    await memoryDriver.put(`development/org/${expired.orgId}/checks/c/a.jpg`, photo, "image/jpeg");
+    await memoryDriver.put(`development/org/${expired.orgId}/checks/c/b.jpg`, photo, "image/jpeg");
+    await memoryDriver.put(`development/org/${real.orgId}/checks/c/a.jpg`, photo, "image/jpeg");
+    await memoryDriver.put("seed/7b-bed.jpg", photo, "image/jpeg");
+
+    await cleanUpExpiredDemos();
+    const queued = await getAdminDb().select().from(storageCleanup).where(eq(storageCleanup.prefix, `development/org/${expired.orgId}/`));
+    expect(queued).toHaveLength(1);
+    expect(await getAdminDb().select().from(storageCleanup).where(eq(storageCleanup.prefix, `development/org/${noPhotos.orgId}/`))).toEqual([]);
+    expect(await memoryDriver.exists(`development/org/${expired.orgId}/checks/c/a.jpg`)).toBe(true);
+
+    const result = await emptyDeletedDemoStorage();
+    expect(result.deletedFiles).toBeGreaterThanOrEqual(2);
+    expect(await memoryDriver.exists(`development/org/${expired.orgId}/checks/c/a.jpg`)).toBe(false);
+    expect(await memoryDriver.exists(`development/org/${expired.orgId}/checks/c/b.jpg`)).toBe(false);
+    expect(await memoryDriver.exists(`development/org/${real.orgId}/checks/c/a.jpg`)).toBe(true);
+    expect(await memoryDriver.exists("seed/7b-bed.jpg")).toBe(true);
+    expect(await getAdminDb().select().from(storageCleanup).where(eq(storageCleanup.prefix, `development/org/${expired.orgId}/`))).toEqual([]);
+    await memoryDriver.delete([`development/org/${real.orgId}/checks/c/a.jpg`, "seed/7b-bed.jpg"]);
+  });
+
+  it("keeps a prefix it couldn't empty for the next run, and reports it", async () => {
+    vi.stubEnv("STORAGE_DRIVER", "memory");
+    const prefix = `development/org/${newId()}/`;
+    await getAdminDb().insert(storageCleanup).values({ prefix });
+    await memoryDriver.put(`${prefix}a.jpg`, photo, "image/jpeg");
+    const failure = new Error("Blob unavailable");
+    const real = memoryDriver.deletePrefix.bind(memoryDriver);
+    vi.spyOn(memoryDriver, "deletePrefix").mockImplementation((p) => (p === prefix ? Promise.reject(failure) : real(p)));
+
+    const first = await emptyDeletedDemoStorage();
+    expect(first.failedPrefixes).toBeGreaterThanOrEqual(1);
+    expect(capture).toHaveBeenCalledWith(failure, { tags: { area: "storage" } });
+    expect(await getAdminDb().select().from(storageCleanup).where(eq(storageCleanup.prefix, prefix))).toHaveLength(1);
+
+    vi.restoreAllMocks();
+    await emptyDeletedDemoStorage();
+    expect(await memoryDriver.exists(`${prefix}a.jpg`)).toBe(false);
+    expect(await getAdminDb().select().from(storageCleanup).where(eq(storageCleanup.prefix, prefix))).toEqual([]);
+  });
+
+  it("refuses a queued prefix that isn't one org's folder", async () => {
+    vi.stubEnv("STORAGE_DRIVER", "memory");
+    await getAdminDb().insert(storageCleanup).values({ prefix: "development/org/" });
+    try {
+      await expect(emptyDeletedDemoStorage()).rejects.toThrow(/Refusing/);
+    } finally {
+      await getAdminDb().delete(storageCleanup).where(eq(storageCleanup.prefix, "development/org/"));
+    }
+  });
+
+  it("leaves another environment's queued prefixes and files alone", async () => {
+    vi.stubEnv("STORAGE_DRIVER", "memory");
+    const prefix = `production/org/${newId()}/`;
+    await getAdminDb().insert(storageCleanup).values({ prefix });
+    await memoryDriver.put(`${prefix}a.jpg`, photo, "image/jpeg");
+    try {
+      await emptyDeletedDemoStorage();
+      expect(await memoryDriver.exists(`${prefix}a.jpg`)).toBe(true);
+      expect(await getAdminDb().select().from(storageCleanup).where(eq(storageCleanup.prefix, prefix))).toHaveLength(1);
+    } finally {
+      await getAdminDb().delete(storageCleanup).where(eq(storageCleanup.prefix, prefix));
+      await memoryDriver.delete([`${prefix}a.jpg`]);
+    }
+  });
+
+  it("queues only this environment's photos when deleting a demo copied from production", async () => {
+    vi.stubEnv("STORAGE_DRIVER", "memory");
+    const copied = await seedOrg({ demo: true, expiresAt: new Date(Date.now() - 60_000) });
+    await photoRow(copied, `production/org/${copied.orgId}/checks/c/a.jpg`);
+    await cleanUpExpiredDemos();
+    expect(await getAdminDb().select().from(storageCleanup).where(like(storageCleanup.prefix, `%/org/${copied.orgId}/`))).toEqual([]);
   });
 });

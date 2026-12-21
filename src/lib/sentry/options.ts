@@ -26,6 +26,7 @@ const PERSONAL_KEYS = new Set([
   "lastname",
   "fullname",
   "username",
+  "displayname",
   "phone",
   "phonenumber",
   "address",
@@ -38,21 +39,26 @@ const PERSONAL_KEYS = new Set([
 ]);
 
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+// Indonesian numbers as people type or store them: +62, 62 or 0, then 8 to 12
+// more digits, spaces, dots or dashes allowed. Not inside a longer word or id.
+const PHONE = /(?<![\w+])(?:\+62|62|0)[\s.-]?[1-9](?:[\s.-]?\d){7,11}(?!\w)/g;
 const REDACTED = "[redacted]";
 
 function isPersonalKey(key: string): boolean {
   const lower = key.toLowerCase();
-  return PERSONAL_KEYS.has(lower) || PERSONAL_KEYS.has(lower.replace(/[-_\s]/g, ""));
+  const bare = lower.replace(/[-_\s]/g, "");
+  // Emergency contacts in every shape: emergencyName, emergency_phone, emergencyRelation...
+  return PERSONAL_KEYS.has(lower) || PERSONAL_KEYS.has(bare) || bare.startsWith("emergency");
 }
 
-/** Replaces email addresses in a string. */
+/** Replaces email addresses and phone numbers in a string. */
 export function scrubText(text: string): string {
-  return text.replace(EMAIL, REDACTED);
+  return text.replace(EMAIL, REDACTED).replace(PHONE, REDACTED);
 }
 
 /**
- * Deep copy with emails removed from strings and, unless `keys` is false,
- * personal keys redacted.
+ * Deep copy with emails and phone numbers removed from strings and, unless
+ * `keys` is false, personal keys redacted.
  */
 export function scrubValue(value: unknown, { keys = true } = {}, depth = 0): unknown {
   if (depth > 8) return REDACTED;
@@ -70,9 +76,9 @@ export function scrubValue(value: unknown, { keys = true } = {}, depth = 0): unk
 
 /**
  * beforeSend: no personal data leaves the app. Drops the user and the
- * request's cookies, headers and body. Scrubs emails and name-like keys from
- * the message, exception values, breadcrumbs and extra, and emails from
- * contexts.
+ * request's cookies, headers and body. Scrubs emails, phone numbers, and
+ * name, phone and emergency contact keys from the message, exception values,
+ * breadcrumbs and extra, and emails and phone numbers from contexts.
  */
 export function scrubEvent(event: ErrorEvent): ErrorEvent {
   const scrubbed = { ...event };
@@ -99,7 +105,7 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
     }));
   }
   if (event.extra) scrubbed.extra = scrubValue(event.extra) as typeof event.extra;
-  // Contexts are the SDK's own (os.name, browser.name, runtime.name): emails only.
+  // Contexts are the SDK's own (os.name, browser.name, runtime.name): text only, keys kept.
   if (event.contexts) scrubbed.contexts = scrubValue(event.contexts, { keys: false }) as typeof event.contexts;
   return scrubbed;
 }

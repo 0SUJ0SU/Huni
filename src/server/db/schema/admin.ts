@@ -53,3 +53,13 @@ export const joinAttempt = pgTable(
   },
   (t) => [index("join_attempt_key_hash_created_at_idx").on(t.keyHash, t.createdAt)],
 ).enableRLS();
+
+/**
+ * Storage prefixes (`<environment>/org/<orgId>/`) of demo orgs the cleanup deleted, still to
+ * be emptied. Written in the cleanup transaction and deleted once the files
+ * are gone, so a failed delete is tried again on the next run.
+ */
+export const storageCleanup = pgTable("storage_cleanup", {
+  prefix: text("prefix").primaryKey(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}).enableRLS();

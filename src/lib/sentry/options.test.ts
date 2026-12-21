@@ -92,4 +92,32 @@ describe("scrubText", () => {
   it("removes every address in a string", () => {
     expect(scrubText("a@b.co and C.D+tag@sub.example.id")).toBe("[redacted] and [redacted]");
   });
+
+  it("removes Indonesian phone numbers however they're written", () => {
+    for (const phone of ["+6281234567890", "+62 812-3456-7890", "081234567890", "0812 3456 7890", "0812.3456.789", "6281234567890"]) {
+      expect(scrubText(`call ${phone} now`)).toBe("call [redacted] now");
+    }
+    expect(scrubText("Phone (+6281234567890) failed the check")).toBe("Phone ([redacted]) failed the check");
+  });
+
+  it("leaves ids, counts and dates alone", () => {
+    const text = "occupancy 0Kx81234567890abc at 2026-12-19, 120 rooms, 1734567890123 ms, code MLT-7B4K2Q";
+    expect(scrubText(text)).toBe(text);
+  });
+});
+
+describe("emergency contacts and phones in event data", () => {
+  it("redacts emergency contact and phone keys in every spelling", () => {
+    const event = scrubEvent({
+      type: undefined,
+      extra: {
+        profile: { phone: "+6281234567890", emergencyName: "Ibu Sri", emergency_phone: "+6281111111111", emergencyRelation: "Mother", displayName: "Rani" },
+        note: "tenant's number is 081234567890",
+      },
+    } as ErrorEvent);
+    expect(event.extra).toEqual({
+      profile: { phone: "[redacted]", emergencyName: "[redacted]", emergency_phone: "[redacted]", emergencyRelation: "[redacted]", displayName: "[redacted]" },
+      note: "tenant's number is [redacted]",
+    });
+  });
 });

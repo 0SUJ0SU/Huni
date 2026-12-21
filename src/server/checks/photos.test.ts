@@ -44,11 +44,11 @@ async function photographed(org: TestOrg) {
 }
 
 describe("uploadCheckPhoto()", () => {
-  it("stores the photo under the org's prefix and links it to the area", async () => {
+  it("stores the photo under the environment and org, and links it to the area", async () => {
     const org = await createTestOrg("ph-upload");
     const { itemId } = await photographed(org);
     const path = (await db().select().from(conditionItem).where(eq(conditionItem.id, itemId)))[0]!.photoPath!;
-    expect(path.startsWith(`org/${org.orgId}/checks/`)).toBe(true);
+    expect(path.startsWith(`development/org/${org.orgId}/checks/`)).toBe(true);
     expect(path.endsWith(".jpg")).toBe(true);
     expect(await photoBytes(path)).toEqual([...jpeg(1)]);
   });

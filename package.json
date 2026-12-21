@@ -18,6 +18,7 @@
     "build:vercel": "pnpm db:migrate && next build",
     "db:setup-role": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/db/migrate/setup-role.ts",
     "db:migrate": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/db/migrate/run.ts",
+    "storage:clear-preview": "tsx --env-file-if-exists=.env.local src/server/storage/clear-preview.ts",
     "demo:measure": "tsx --conditions=react-server --env-file-if-exists=.env.local src/server/demo/measure.ts",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",

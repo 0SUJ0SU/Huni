@@ -7,7 +7,7 @@ export type StoredFile = {
 /**
  * Where photos live. `blob` is Vercel Blob (a private store). `memory` keeps
  * files in the server process for CI and Playwright. Paths always start with
- * `org/<orgId>/` or `seed/`.
+ * `<environment>/org/<orgId>/` or `seed/`.
  */
 export interface StorageDriver {
   readonly name: "blob" | "memory";

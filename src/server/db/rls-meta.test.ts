@@ -105,7 +105,7 @@ describe("RLS meta-test", () => {
 
   it("admin-only tables have RLS enabled and forced, no policies, and no app_user grants", async () => {
     const adminTables = tableNames(adminSchema);
-    expect(adminTables).toEqual(expect.arrayContaining(["demo_launch", "cron_run", "join_attempt"]));
+    expect(adminTables).toEqual(expect.arrayContaining(["demo_launch", "cron_run", "join_attempt", "storage_cleanup"]));
     const rows = (await publicTables()).filter((t) => adminTables.includes(t.table));
     expect(rows).toHaveLength(adminTables.length);
     for (const t of rows) {

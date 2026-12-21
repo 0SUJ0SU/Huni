@@ -14,9 +14,22 @@ export function storage(): StorageDriver {
   throw new Error(`Unknown STORAGE_DRIVER "${name}"`);
 }
 
-export const orgPrefix = (orgId: string) => `org/${orgId}/`;
+export type StorageEnvironment = "production" | "preview" | "development";
 
-/** Demo seed photos, shared by every demo and never deleted. */
+/**
+ * Production and previews share one Blob store, and Vercel Cron only runs on
+ * production. Every uploaded file sits under its environment, so production's
+ * cleanup only touches `production/` and `pnpm storage:clear-preview` empties
+ * what previews left behind. Local runs and CI are `development`.
+ */
+export function storageEnvironment(vercelEnv: string | undefined = process.env.VERCEL_ENV): StorageEnvironment {
+  return vercelEnv === "production" || vercelEnv === "preview" ? vercelEnv : "development";
+}
+
+/** Everything one org uploaded in this environment. */
+export const orgPrefix = (orgId: string, env: StorageEnvironment = storageEnvironment()) => `${env}/org/${orgId}/`;
+
+/** Demo seed photos, shared by every environment and never deleted. */
 export const SEED_PREFIX = "seed/";
 
 /**

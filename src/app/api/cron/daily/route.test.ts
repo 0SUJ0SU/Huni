@@ -6,6 +6,8 @@ import { cronRun } from "@/server/db/schema/admin";
 const capture = vi.hoisted(() => vi.fn());
 const cleanup = vi.hoisted(() => vi.fn());
 const prune = vi.hoisted(() => vi.fn());
+const emptyStorage = vi.hoisted(() => vi.fn());
+const pruneJoins = vi.hoisted(() => vi.fn());
 
 vi.mock("@sentry/nextjs", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@sentry/nextjs")>()),
@@ -13,7 +15,11 @@ vi.mock("@sentry/nextjs", async (importOriginal) => ({
 }));
 // The cleanup itself is tested in server/demo/cleanup.test.ts. Running it here
 // too would race that file's tests (both delete every expired demo on the branch).
-vi.mock("@/server/demo/cleanup", () => ({ cleanUpExpiredDemos: cleanup }));
+vi.mock("@/server/demo/cleanup", () => ({ cleanUpExpiredDemos: cleanup, emptyDeletedDemoStorage: emptyStorage }));
+emptyStorage.mockResolvedValue({ emptiedPrefixes: 2, deletedFiles: 5, failedPrefixes: 0 });
+// Tested in ../join-attempts.test.ts.
+vi.mock("../join-attempts", () => ({ pruneJoinAttempts: pruneJoins }));
+pruneJoins.mockResolvedValue(7);
 cleanup.mockResolvedValue({ orgIds: ["org_a", "org_b"], deletedOrgs: 2, deletedUsers: 6, deletedOrphanUsers: 3, deletedLaunches: 1 });
 // Pruning is tested in server/auth/rate-limit.test.ts.
 vi.mock("@/server/auth/rate-limit", () => ({ pruneRateLimits: prune }));
@@ -63,8 +69,20 @@ describe("GET /api/cron/daily", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; runId: string; deletedOrgs: number };
     runIds.push(body.runId);
-    expect(body).toMatchObject({ ok: true, deletedOrgs: 2, deletedUsers: 6, deletedOrphanUsers: 3, deletedLaunches: 1, deletedRateLimits: 4 });
+    expect(body).toMatchObject({
+      ok: true,
+      deletedOrgs: 2,
+      deletedUsers: 6,
+      deletedOrphanUsers: 3,
+      deletedLaunches: 1,
+      emptiedPrefixes: 2,
+      deletedFiles: 5,
+      failedPrefixes: 0,
+      deletedRateLimits: 4,
+      deletedJoinAttempts: 7,
+    });
     expect(prune).toHaveBeenCalledOnce();
+    expect(emptyStorage.mock.invocationCallOrder[0]).toBeGreaterThan(cleanup.mock.invocationCallOrder.at(-1)!);
     expect(body).not.toHaveProperty("orgIds");
     expect(await runRow(body.runId)).toMatchObject({
       job: "daily",

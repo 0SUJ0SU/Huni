@@ -10,8 +10,9 @@ const sdk = vi.hoisted(() => ({
 vi.mock("@vercel/blob", async (original) => ({ ...(await original<object>()), ...sdk }));
 
 import { blobDriver } from "./blob";
-import { checkPhotoPath, orgPrefix, sniffImage, storage } from "./index";
+import { checkPhotoPath, orgPrefix, sniffImage, storage, storageEnvironment } from "./index";
 import { memoryDriver } from "./memory";
+import { clearPreviewFiles } from "./preview";
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]);
@@ -43,10 +44,21 @@ describe("storage()", () => {
 });
 
 describe("paths and images", () => {
-  it("puts photos under the org's prefix, a new name each time, with the image's extension", () => {
+  it("names the environment from VERCEL_ENV, with local runs and CI as development", () => {
+    expect(storageEnvironment("production")).toBe("production");
+    expect(storageEnvironment("preview")).toBe("preview");
+    expect(storageEnvironment("development")).toBe("development");
+    expect(storageEnvironment(undefined)).toBe("development");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(orgPrefix("org1")).toBe("preview/org/org1/");
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(checkPhotoPath("org1", "c", "i", "image/jpeg").startsWith("production/org/org1/checks/c/")).toBe(true);
+  });
+
+  it("puts photos under the environment and org, a new name each time, with the image's extension", () => {
     const a = checkPhotoPath("org1", "check1", "item1", "image/jpeg");
     const b = checkPhotoPath("org1", "check1", "item1", "image/png");
-    expect(a).toMatch(/^org\/org1\/checks\/check1\/item1-[0-9a-f]{16}\.jpg$/);
+    expect(a).toMatch(/^development\/org\/org1\/checks\/check1\/item1-[0-9a-f]{16}\.jpg$/);
     expect(b.endsWith(".png")).toBe(true);
     expect(a.startsWith(orgPrefix("org1"))).toBe(true);
     expect(checkPhotoPath("org1", "check1", "item1", "image/jpeg")).not.toBe(a);
@@ -79,6 +91,20 @@ describe("memory driver", () => {
     expect(await memoryDriver.deletePrefix(prefix)).toBe(1);
     expect(await memoryDriver.exists("org/other/c.jpg")).toBe(true);
     await memoryDriver.delete(["org/other/c.jpg"]);
+  });
+});
+
+describe("clearPreviewFiles", () => {
+  it("deletes everything under preview/ and nothing else", async () => {
+    const jpeg = new TextEncoder().encode("x");
+    await memoryDriver.put("preview/org/a/checks/c/1.jpg", jpeg, "image/jpeg");
+    await memoryDriver.put("preview/org/b/checks/c/2.jpg", jpeg, "image/jpeg");
+    await memoryDriver.put("production/org/a/checks/c/1.jpg", jpeg, "image/jpeg");
+    await memoryDriver.put("seed/7b-bed.jpg", jpeg, "image/jpeg");
+    expect(await clearPreviewFiles(memoryDriver)).toBe(2);
+    expect(await memoryDriver.exists("production/org/a/checks/c/1.jpg")).toBe(true);
+    expect(await memoryDriver.exists("seed/7b-bed.jpg")).toBe(true);
+    await memoryDriver.delete(["production/org/a/checks/c/1.jpg", "seed/7b-bed.jpg"]);
   });
 });
 
