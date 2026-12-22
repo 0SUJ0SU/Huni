@@ -1,8 +1,9 @@
 import "server-only";
 import { and, eq, gte, isNull, or, sql } from "drizzle-orm";
 import { KOS_TIME_ZONES, type KosTimeZone } from "@/i18n/format";
+import type { IsoDate } from "@/lib/dates";
 import { caretakerAssignment, kos, occupancy, room } from "../db/schema/huni";
-import { withOrg } from "../db/with-org";
+import { type OrgTx, withOrg } from "../db/with-org";
 import { assertCan, Refused } from "../errors";
 import { invalid, requiredText } from "../input";
 import { revokeOpenCodes } from "../invites/open-codes";
@@ -57,6 +58,16 @@ export async function updateKos(actor: Actor, kosId: string, input: KosDetails):
   });
 }
 
+/** People living in the kos or moving in: what stops it being archived. Kos detail shows the same count. */
+export async function peopleIn(tx: OrgTx, kosId: string, today: IsoDate): Promise<number> {
+  const [row] = await tx
+    .select({ count: sql<number>`count(distinct ${occupancy.memberId})::int` })
+    .from(occupancy)
+    .innerJoin(room, and(eq(room.id, occupancy.roomId), eq(room.orgId, occupancy.orgId)))
+    .where(and(eq(room.kosId, kosId), or(isNull(occupancy.endsOn), gte(occupancy.endsOn, today))));
+  return row!.count;
+}
+
 /**
  * Refused while anyone lives there or is moving in (`kos-has-tenants`, with
  * the count). Revokes the kos's open codes and ends its caretaker assignments
@@ -67,13 +78,8 @@ export async function archiveKos(actor: Actor, kosId: string, now: Date = new Da
   return withOrg(scopeOf(actor), async (tx) => {
     const row = await loadKos(tx, kosId, { lock: true });
     if (row.archivedAt) return { revokedCodes: 0, endedAssignments: 0 };
-    const today = kosToday(row, now);
-    const [tenants] = await tx
-      .select({ count: sql<number>`count(distinct ${occupancy.memberId})::int` })
-      .from(occupancy)
-      .innerJoin(room, and(eq(room.id, occupancy.roomId), eq(room.orgId, occupancy.orgId)))
-      .where(and(eq(room.kosId, kosId), or(isNull(occupancy.endsOn), gte(occupancy.endsOn, today))));
-    if (tenants!.count > 0) throw new Refused("kos-has-tenants", { count: tenants!.count });
+    const count = await peopleIn(tx, kosId, kosToday(row, now));
+    if (count > 0) throw new Refused("kos-has-tenants", { count });
 
     const revokedCodes = await revokeOpenCodes(tx, { kosId });
     const ended = await tx.delete(caretakerAssignment).where(eq(caretakerAssignment.kosId, kosId)).returning({ id: caretakerAssignment.id });

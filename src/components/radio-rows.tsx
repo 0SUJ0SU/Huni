@@ -7,6 +7,7 @@ import { cx } from "@/lib/cx";
  * around a visually hidden radio and a 22px ring that fills to a 7px ring
  * when on, so "chosen" is a shape, not only a colour. The row shows the focus
  * ring when its radio has keyboard focus. Controlled: the caller keeps `value`.
+ * In a form of fields (kos detail), `legendStyle="field"` labels it like them.
  */
 export type RadioOption<V extends string> = { value: V; title: ReactNode; secondary?: ReactNode };
 
@@ -18,6 +19,7 @@ export function RadioRows<V extends string>({
   onChange,
   hint,
   hintId,
+  legendStyle = "section",
   className,
 }: {
   legend: string;
@@ -27,11 +29,12 @@ export function RadioRows<V extends string>({
   onChange: (value: V) => void;
   hint?: ReactNode;
   hintId?: string;
+  legendStyle?: "section" | "field";
   className?: string;
 }) {
   return (
     <fieldset className={cx("m-0 flex min-w-0 flex-col gap-3 border-0 p-0", className)} aria-describedby={hint !== undefined ? hintId : undefined}>
-      <legend className="mb-3 px-1 text-section text-ink">{legend}</legend>
+      <legend className={cx("px-1", legendStyle === "field" ? "mb-2 text-secondary font-medium text-ink-muted" : "mb-3 text-section text-ink")}>{legend}</legend>
       <div className="rounded-xl bg-surface shadow-card">
         {options.map((option) => {
           const on = option.value === value;

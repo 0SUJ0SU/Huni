@@ -113,12 +113,12 @@ describe("updateRoom()", () => {
   it("refuses Under repair with someone living there or moving in", async () => {
     const org = await createTestOrg("rooms-repair");
     const { owner } = await actorsOf(org);
-    expect((await refusal(updateRoom(owner, org.roomId, { status: "maintenance" }))).code).toBe("room-not-empty");
+    expect((await refusal(updateRoom(owner, org.roomId, { status: "maintenance" }))).code).toBe("room-not-empty-repair");
 
     const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, roomTypeId: org.roomTypeId, name: "8A" });
     const t = await insertMember(org.orgId, "tenant", "upcoming");
     await insertStay(db(), { orgId: org.orgId, roomId, memberIds: [t.memberId], startsOn: addDays(today(), 10) });
-    expect((await refusal(updateRoom(owner, roomId, { status: "maintenance" }))).code).toBe("room-not-empty");
+    expect((await refusal(updateRoom(owner, roomId, { status: "maintenance" }))).code).toBe("room-not-empty-repair");
   });
 
   it("asks for a date when a type change changes the rent, then writes type_change and notifies", async () => {
@@ -194,7 +194,7 @@ describe("archiveRoom() and restoreRoom()", () => {
   it("refuses a room someone lives in", async () => {
     const org = await createTestOrg("rooms-archive-full");
     const { owner } = await actorsOf(org);
-    expect((await refusal(archiveRoom(owner, org.roomId))).code).toBe("room-not-empty");
+    expect((await refusal(archiveRoom(owner, org.roomId))).code).toBe("room-not-empty-archive");
   });
 
   it("revokes its open codes and declines requests for it in the same step", async () => {

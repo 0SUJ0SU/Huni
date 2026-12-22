@@ -367,7 +367,8 @@
     "range-backwards": "Put the lower number first.",
     "range-too-many": "Add up to 50 rooms at a time.",
     "room-archived": "This room is archived.",
-    "room-not-empty": "Only an empty room can be archived or set to Under repair.",
+    "room-not-empty-archive": "Only an empty room can be archived.",
+    "room-not-empty-repair": "Only an empty room can be set to Under repair.",
     "room-full-for-type": "Two people share {room}. Pick a type for 2, or move one of them first.",
     "room-full": "Room {room} is full.",
     "code-open": "This room already has an open code. Share that one, or cancel it to make a new one.",
@@ -392,5 +393,29 @@
     "move-depends": "A move into this room is booked for after the last day. Change that move first.",
     "request-closed": "This request has already been decided or withdrawn.",
     "move-started": "The move date has come, so it can't be undone."
+  },
+  "owner": {
+    "kos": {
+      "title": "Your kos",
+      "rooms": "{count, plural, one {# room} other {# rooms}}",
+      "roomsIn": "{count, plural, one {# room} other {# rooms}}, {area}",
+      "add": "Add a kos",
+      "archived": "Archived",
+      "archivedOn": "Archived {date}",
+      "addTitle": "Add a kos",
+      "create": "Add kos",
+      "name": "Name",
+      "address": "Address",
+      "noticePeriod": "Notice period",
+      "days": "days",
+      "noticeHint": "Tenants can't pick a last day sooner than this.",
+      "save": "Save",
+      "archive": "Archive kos",
+      "archiveTitle": "Archive {name}?",
+      "archiveText": "Its open codes are cancelled and its caretakers are taken off it. You can restore it later.",
+      "archiveYes": "Archive kos",
+      "archiveNo": "Keep it",
+      "restore": "Restore kos"
+    }
   }
 }

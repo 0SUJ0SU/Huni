@@ -4,6 +4,7 @@ import {
   formatRupiah,
   formatRupiahShort,
   formatDay,
+  formatDayWithYear,
   formatShortDate,
   formatTime,
   rupiah,
@@ -82,6 +83,12 @@ describe("dates and times in the kos's time zone", () => {
   it("a calendar day stays the same day: Sun, 31 Jan and Min, 31 Jan", () => {
     expect(formatDay("2027-01-31", "en")).toBe("Sun, 31 Jan");
     expect(formatDay("2027-01-31", "id")).toBe("Min, 31 Jan");
+  });
+
+  it("a day with its year: 2 Nov 2026 in both languages", () => {
+    expect(formatDayWithYear("2026-11-02", "en")).toBe("2 Nov 2026");
+    expect(formatDayWithYear("2026-11-02", "id")).toBe("2 Nov 2026");
+    expect(formatDayWithYear("2026-08-17", "id")).toBe("17 Agu 2026");
   });
 
   it("time: 09:00 and 09.00", () => {

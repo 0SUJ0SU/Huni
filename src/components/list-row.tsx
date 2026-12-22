@@ -48,7 +48,7 @@ export function ListRow({ title, secondary, value, amount, icon, leading, href, 
   const showChevron = !action && (href !== undefined || chevron === true);
   const content = (
     <>
-      {icon && <Icon icon={icon} className={cx("flex-none", danger && "text-danger-text")} />}
+      {icon && <Icon icon={icon} className={cx("flex-none", muted && "text-ink-muted", danger && "text-danger-text")} />}
       {!icon && leading}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className={cx("line-clamp-2 break-words", unread ? "font-semibold" : "font-medium", muted && "text-ink-muted", danger && "text-danger-text")}>{title}</span>

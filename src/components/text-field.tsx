@@ -10,7 +10,8 @@ import { Icon } from "./icon";
  * A text field (design system, Text field): a visible label
  * tied to the input, 52px, radius 14, 16px text so iOS doesn't zoom, at most
  * one hint line, and an error under the field linked by aria-describedby.
- * Passwords get a show button that toggles aria-pressed.
+ * Passwords get a show button that toggles aria-pressed. A `suffix` is the
+ * unit after a number ("30 days"), part of the label for screen readers.
  */
 export type TextFieldProps = Omit<ComponentProps<"input">, "className" | "children" | "id"> & {
   label: string;
@@ -18,24 +19,27 @@ export type TextFieldProps = Omit<ComponentProps<"input">, "className" | "childr
   error?: ReactNode;
   /** Shown under the field, linked like the hint (the live password check). */
   extra?: ReactNode;
+  /** The unit after the value, inside the field. */
+  suffix?: string;
   id?: string;
   className?: string;
 };
 
-export function TextField({ label, hint, error, extra, id, className, type = "text", ...input }: TextFieldProps) {
+export function TextField({ label, hint, error, extra, suffix, id, className, type = "text", ...input }: TextFieldProps) {
   const t = useTranslations("common.a11y");
   const generated = useId();
   const inputId = id ?? generated;
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
   const extraId = `${inputId}-extra`;
+  const suffixId = `${inputId}-suffix`;
   const [shown, setShown] = useState(false);
   const isPassword = type === "password";
   const describedBy = [hint !== undefined && hintId, extra !== undefined && extraId, error !== undefined && errorId].filter(Boolean).join(" ");
 
   return (
     <div className={cx("flex flex-col gap-2", className)}>
-      <label htmlFor={inputId} className="px-1 text-secondary font-medium text-ink-muted">
+      <label id={`${inputId}-label`} htmlFor={inputId} className="px-1 text-secondary font-medium text-ink-muted">
         {label}
       </label>
       <div className="relative">
@@ -44,13 +48,20 @@ export function TextField({ label, hint, error, extra, id, className, type = "te
           type={isPassword && shown ? "text" : type}
           aria-invalid={error !== undefined || undefined}
           aria-describedby={describedBy || undefined}
+          aria-labelledby={suffix !== undefined ? `${inputId}-label ${suffixId}` : undefined}
           className={cx(
             "block min-h-field w-full rounded-md bg-surface px-4 py-3.5 text-body text-ink shadow-[inset_0_0_0_1px_var(--control-line)] outline-offset-2 placeholder:text-ink-muted",
             error !== undefined && "shadow-[inset_0_0_0_2px_var(--danger-text)]",
             isPassword && "pr-14",
+            suffix !== undefined && "pr-20",
           )}
           {...input}
         />
+        {suffix !== undefined && (
+          <span id={suffixId} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-body text-ink-muted">
+            {suffix}
+          </span>
+        )}
         {isPassword && (
           <button
             type="button"
@@ -85,7 +96,8 @@ export function TextField({ label, hint, error, extra, id, className, type = "te
 
 /**
  * A multi-line text field (the kos address): the same label, hint and error
- * wiring as TextField, with a 96px box whose text starts at the top.
+ * wiring as TextField, with a box whose text starts at the top: 96px, or 72px
+ * for two rows. It grows with what's typed.
  */
 export type TextAreaFieldProps = Omit<ComponentProps<"textarea">, "className" | "children" | "id"> & {
   label: string;
@@ -113,7 +125,8 @@ export function TextAreaField({ label, hint, error, id, className, rows = 3, ...
         aria-invalid={error !== undefined || undefined}
         aria-describedby={describedBy || undefined}
         className={cx(
-          "block min-h-24 w-full resize-none rounded-md bg-surface px-4 py-3.5 text-body text-ink shadow-[inset_0_0_0_1px_var(--control-line)] outline-offset-2 field-sizing-content placeholder:text-ink-muted",
+          "block w-full resize-none rounded-md bg-surface px-4 py-3.5 text-body text-ink shadow-[inset_0_0_0_1px_var(--control-line)] outline-offset-2 field-sizing-content placeholder:text-ink-muted",
+          rows === 2 ? "min-h-18" : "min-h-24",
           error !== undefined && "shadow-[inset_0_0_0_2px_var(--danger-text)]",
         )}
         {...textarea}

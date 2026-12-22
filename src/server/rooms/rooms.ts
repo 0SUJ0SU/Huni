@@ -143,7 +143,7 @@ async function planChanges(tx: OrgTx, actor: Actor, current: RoomRow, changes: R
   };
 
   if (next.status === "maintenance" && current.status !== "maintenance") {
-    if ((await staysReachedFrom(tx, [current.id], today)).length > 0) throw new Refused("room-not-empty");
+    if ((await staysReachedFrom(tx, [current.id], today)).length > 0) throw new Refused("room-not-empty-repair");
   }
   if (newType.id !== oldType.id && newType.maxOccupants < 2) {
     const [shared] = await sharedRoomsFrom(tx, { roomId: current.id }, today);
@@ -234,7 +234,7 @@ export async function archiveRoom(actor: Actor, roomId: string, now: Date = new 
     assertCan(actor, "room.archive", current.kosId);
     if (current.archivedAt) return { revokedCodes: 0, declinedRequests: 0 };
     const today = kosToday(await loadKos(tx, current.kosId), now);
-    if ((await staysReachedFrom(tx, [roomId], today)).length > 0) throw new Refused("room-not-empty");
+    if ((await staysReachedFrom(tx, [roomId], today)).length > 0) throw new Refused("room-not-empty-archive");
 
     const revokedCodes = await revokeOpenCodes(tx, { roomId });
     const declined = await tx
