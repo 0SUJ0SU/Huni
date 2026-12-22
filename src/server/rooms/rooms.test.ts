@@ -127,7 +127,7 @@ describe("updateRoom()", () => {
     const deluxe = await insertRoomType(db(), { orgId: org.orgId, kosId: org.kosId, name: "Deluxe", price: 1_750_000, maxOccupants: 2 });
 
     const impact = await roomRentImpact(owner, org.roomId, { roomTypeId: deluxe });
-    expect(impact).toMatchObject({ needsDate: true, newPrice: 1_750_000, tenants: 1, defaultFrom: firstOfNextMonth(today()) });
+    expect(impact).toMatchObject({ needsDate: true, newPrice: 1_750_000, tenants: 1, names: [expect.stringMatching(/^tenant rooms-type/)], defaultFrom: firstOfNextMonth(today()) });
     expect((await refusal(updateRoom(owner, org.roomId, { roomTypeId: deluxe }))).code).toBe("date-needed");
     // Refused means nothing was kept, the type included.
     const [still] = await db().select({ roomTypeId: room.roomTypeId }).from(room).where(eq(room.id, org.roomId));

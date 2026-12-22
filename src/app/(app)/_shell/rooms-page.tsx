@@ -9,25 +9,23 @@ import { KosSwitcher } from "./kos-switcher";
 import { RoomsList } from "./rooms-list";
 
 /**
- * Rooms for owners and caretakers, one kos at a time, its rooms by floor, read
- * only. There's no "All kos" chip: with All selected elsewhere, it shows the
- * first kos. Owners see each room's status, caretakers the names only.
+ * Rooms for caretakers, one kos at a time, its rooms by floor, read only.
+ * There's no "All kos" chip: with All selected elsewhere, it shows the first
+ * kos. Owners have their own Rooms tab.
  */
 export async function RoomsPage({ actor, noKos }: { actor: Actor; noKos?: React.ReactNode }) {
   const [t, choice] = await Promise.all([getTranslations("shell"), currentKosChoice(actor)]);
   const kos = singleKos(choice);
-  const owner = actor.role === "owner";
   const groups = kos ? await roomsOf(actor, kos.id) : [];
-  const empty = owner ? "ownerRooms" : "careRooms";
   return (
     <>
       <ScreenHeader variant="tab" title={t("tabs.rooms")} below={<KosSwitcher choice={choice} withAll={false} selected={kos?.id ?? null} />} />
       {!kos ? (
         noKos
       ) : groups.length ? (
-        <RoomsList groups={groups} showStatus={owner} />
+        <RoomsList groups={groups} />
       ) : (
-        <EmptyState icon={DoorClosed} title={t(`empty.${empty}.title`, { kos: kos.name })} text={t(`empty.${empty}.text`)} />
+        <EmptyState icon={DoorClosed} title={t("empty.careRooms.title", { kos: kos.name })} text={t("empty.careRooms.text")} />
       )}
     </>
   );

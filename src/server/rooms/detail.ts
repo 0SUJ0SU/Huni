@@ -64,6 +64,8 @@ export type RoomDetail = {
   manualStatus: ManualRoomStatus;
   status: RoomStatus;
   archived: boolean;
+  /** The kos's date it was archived on. */
+  archivedOn: IsoDate | null;
   type: {
     id: string;
     name: string;
@@ -77,6 +79,8 @@ export type RoomDetail = {
   price: Rupiah | null;
   /** The room's own rent. Null for caretakers and for rooms that follow their type. */
   ownRent: Rupiah | null;
+  /** The type's price for new tenants. Null for caretakers. */
+  typePrice: Rupiah | null;
   occupants: LivingHere[];
   availableFrom: IsoDate | null;
   /** Owners only: open tenant codes, and how many more could be made today. */
@@ -99,6 +103,7 @@ type Raw = {
   today: IsoDate;
   status: ManualRoomStatus;
   archived: boolean;
+  archivedOn: IsoDate | null;
   rentOverride: number | null;
   type: RoomDetail["type"] & { price: number };
   stays: DateRun[];
@@ -128,6 +133,7 @@ export function shapeRoomDetail(raw: Raw, show: { money: boolean; manage: boolea
     manualStatus: raw.status,
     status: roomStatus(raw, raw.stays, raw.openCodes, today),
     archived: raw.archived,
+    archivedOn: raw.archivedOn,
     type: {
       id: raw.type.id,
       name: raw.type.name,
@@ -139,6 +145,7 @@ export function shapeRoomDetail(raw: Raw, show: { money: boolean; manage: boolea
     },
     price: show.money ? price : null,
     ownRent: show.money ? (raw.rentOverride as Rupiah | null) : null,
+    typePrice: show.money ? (raw.type.price as Rupiah) : null,
     occupants,
     availableFrom: availableFrom(occupants),
     openCodes: show.manage ? raw.openCodes : [],
@@ -165,6 +172,7 @@ export async function roomDetail(actor: Actor, roomId: string, now: Date = new D
       )
       select r.id, r.name, r.group_label as "groupLabel", r.kos_id as "kosId", r.kos_name as "kosName",
         r.timezone as "timeZone", r.today::text as "today", r.status, r.archived_at is not null as "archived",
+        (r.archived_at at time zone r.timezone::text)::date::text as "archivedOn",
         r.rent_override::int as "rentOverride",
         json_build_object('id', t.id, 'name', t.name, 'sizeLabel', t.size_label, 'maxOccupants', t.max_occupants,
           'facilities', t.facilities, 'customFacilities', t.custom_facilities, 'price', t.price,

@@ -8,8 +8,10 @@ import { cx } from "@/lib/cx";
  * when on, so "chosen" is a shape, not only a colour. The row shows the focus
  * ring when its radio has keyboard focus. Controlled: the caller keeps `value`.
  * In a form of fields (kos detail), `legendStyle="field"` labels it like them.
+ * `amount` sits on the right like a list row's, and `after` holds a control
+ * that belongs to the choice (Edit room's own rent).
  */
-export type RadioOption<V extends string> = { value: V; title: ReactNode; secondary?: ReactNode };
+export type RadioOption<V extends string> = { value: V; title: ReactNode; secondary?: ReactNode; amount?: ReactNode; after?: ReactNode };
 
 export function RadioRows<V extends string>({
   legend,
@@ -41,7 +43,7 @@ export function RadioRows<V extends string>({
           return (
             <label
               key={option.value}
-              className="motion-press flex min-h-row w-full cursor-pointer items-center gap-3 px-5 py-2.5 text-ink not-first:border-t not-first:border-hairline first:rounded-t-xl last:rounded-b-xl active:bg-hairline has-focus-visible:outline-2 has-focus-visible:outline-focus has-focus-visible:outline-solid"
+              className="motion-press flex min-h-row w-full cursor-pointer items-center gap-3 px-5 py-2.5 text-ink not-first:border-t not-first:border-hairline first:rounded-t-xl last:rounded-b-xl active:bg-hairline has-[input[type=radio]:focus-visible]:outline-2 has-[input[type=radio]:focus-visible]:outline-focus has-[input[type=radio]:focus-visible]:outline-solid"
             >
               <input
                 type="radio"
@@ -64,6 +66,8 @@ export function RadioRows<V extends string>({
                   <span className="line-clamp-2 text-secondary break-words text-ink-muted">{option.secondary}</span>
                 )}
               </span>
+              {option.amount !== undefined && <span className="flex-none text-right text-body whitespace-nowrap text-ink">{option.amount}</span>}
+              {option.after}
             </label>
           );
         })}

@@ -23,6 +23,7 @@ describe("shapeRoomDetail", () => {
     today: "2026-12-22",
     status: "vacant" as const,
     archived: false,
+    archivedOn: null,
     rentOverride: null,
     type: { id: "t", name: "Deluxe", sizeLabel: "3×4 m", maxOccupants: 2, facilities: [], customFacilities: [], archived: false, price: 1_750_000 },
     stays: [{ startsOn: "2026-06-15", endsOn: null }],
@@ -45,8 +46,8 @@ describe("shapeRoomDetail", () => {
   });
 
   it("prefers the room's own rent, and hides money and management from caretakers", () => {
-    expect(shapeRoomDetail({ ...raw, rentOverride: 1_950_000 }, { money: true, manage: true })).toMatchObject({ price: 1_950_000, ownRent: 1_950_000 });
-    expect(shapeRoomDetail({ ...raw, rentOverride: 1_950_000 }, { money: false, manage: false })).toMatchObject({ price: null, ownRent: null, codesLeft: 0 });
+    expect(shapeRoomDetail({ ...raw, rentOverride: 1_950_000 }, { money: true, manage: true })).toMatchObject({ price: 1_950_000, ownRent: 1_950_000, typePrice: 1_750_000 });
+    expect(shapeRoomDetail({ ...raw, rentOverride: 1_950_000 }, { money: false, manage: false })).toMatchObject({ price: null, ownRent: null, typePrice: null, codesLeft: 0 });
   });
 });
 

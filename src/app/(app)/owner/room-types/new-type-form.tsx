@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/button";
 import { addRoomType, type RoomTypeFormState } from "./actions";
-import { MoneyField } from "./money-field";
+import { MoneyField } from "@/components/money-field";
 import { TypeFields, useTypeRefusal } from "./type-fields";
 
 /** New room type: the type's fields and its monthly price, then "Add room type". */

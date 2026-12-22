@@ -36,9 +36,11 @@ export type RoomsTab = {
   living: { people: number; rooms: number };
   /** People waiting for a room or with a request pending, each counted once. */
   waitingPeople: number;
-  /** Archived rooms, so they can be opened and restored. */
-  archived: { id: string; name: string }[];
+  /** Archived rooms, so they can be opened and restored, with the kos's date each was archived on. */
+  archived: ArchivedRoom[];
 };
+
+export type ArchivedRoom = { id: string; name: string; archivedOn: IsoDate };
 
 const byName = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
@@ -67,7 +69,7 @@ type RawRoom = {
   waitingMembers: string[];
 };
 
-type RawTab = { today: IsoDate; typeNames: string[]; rooms: RawRoom[]; archived: { id: string; name: string }[] };
+type RawTab = { today: IsoDate; typeNames: string[]; rooms: RawRoom[]; archived: ArchivedRoom[] };
 
 /** Turns the query's rows into the tab. Pure, so the counting rules have unit tests. */
 export function shapeRoomsTab(raw: RawTab): RoomsTab {
@@ -108,11 +110,11 @@ export async function roomsTab(actor: Actor, kosId: string, now: Date = new Date
   const raw = await withOrg({ orgId: actor.orgId, userId: actor.userId }, async (tx) => {
     const { rows } = await tx.execute<RawTab>(sql`
       with k as (
-        select id, (${at}::timestamptz at time zone timezone::text)::date as today from kos where id = ${kosId}
+        select id, timezone, (${at}::timestamptz at time zone timezone::text)::date as today from kos where id = ${kosId}
       )
       select k.today::text as "today",
         coalesce((select json_agg(t.name) from room_type t where t.kos_id = k.id and t.archived_at is null), '[]'::json) as "typeNames",
-        coalesce((select json_agg(json_build_object('id', r.id, 'name', r.name))
+        coalesce((select json_agg(json_build_object('id', r.id, 'name', r.name, 'archivedOn', (r.archived_at at time zone k.timezone::text)::date))
                     from room r where r.kos_id = k.id and r.archived_at is not null), '[]'::json) as "archived",
         coalesce((
           select json_agg(json_build_object(

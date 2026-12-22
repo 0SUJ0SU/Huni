@@ -6,6 +6,7 @@ import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { FieldError } from "@/components/field-error";
 import { ListRow } from "@/components/list-row";
+import { moneyDigits } from "@/components/money-field";
 import { Note } from "@/components/note";
 import { Section } from "@/components/section";
 import { StickyActions } from "@/components/sticky-actions";
@@ -96,7 +97,7 @@ export function TypeForm({
                   autoComplete="off"
                   aria-invalid={error("price") !== undefined || undefined}
                   value={newPrice === null ? "" : formatRupiah(newPrice)}
-                  onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 9))}
+                  onChange={(event) => setDigits(moneyDigits(event.target.value))}
                   className={cx(
                     "h-target w-38 flex-none rounded-md bg-surface px-3.5 text-right text-body text-ink tabular-nums shadow-[inset_0_0_0_1px_var(--control-line)] outline-offset-2",
                     error("price") !== undefined && "shadow-[inset_0_0_0_2px_var(--danger-text)]",

@@ -129,7 +129,7 @@ describe("rooms on Neon", () => {
       .insert(room)
       .values([
         { orgId: org.orgId, kosId: org.kosId, roomTypeId: org.roomTypeId, name: "2C", groupLabel: "Floor 2" },
-        { orgId: org.orgId, kosId: org.kosId, roomTypeId: org.roomTypeId, name: "OLD", archivedAt: new Date() },
+        { orgId: org.orgId, kosId: org.kosId, roomTypeId: org.roomTypeId, name: "OLD", archivedAt: new Date("2026-11-01T18:30:00Z") },
       ])
       .returning({ id: room.id });
     const waiting = await insertMember(org.orgId, "tenant", "waiting");
@@ -147,7 +147,8 @@ describe("rooms on Neon", () => {
     const tab = await roomsTab(owner, org.kosId);
     expect(tab.living).toEqual({ people: 1, rooms: 1 });
     expect(tab.waitingPeople).toBe(2);
-    expect(tab.archived).toEqual([{ id: old!.id, name: "OLD" }]);
+    // 18:30 UTC is already the next day in Jakarta.
+    expect(tab.archived).toEqual([{ id: old!.id, name: "OLD", archivedOn: "2026-11-02" }]);
     expect(tab.typeNames).toHaveLength(1);
     const rows = tab.groups.flatMap((g) => g.rooms);
     expect(rows.find((r) => r.name === "2C")).toMatchObject({ status: "vacant", waiting: 1, occupants: [] });

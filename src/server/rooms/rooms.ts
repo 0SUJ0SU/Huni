@@ -4,7 +4,7 @@ import { firstOfNextMonth, type IsoDate } from "@/lib/dates";
 import { parseRoomRange, takenRoomNames } from "@/lib/room-range";
 import type { Rupiah } from "@/i18n/format";
 import { isViolation } from "../db/errors";
-import { type ManualRoomStatus, moveRequest, room, roomType } from "../db/schema/huni";
+import { type ManualRoomStatus, memberProfile, moveRequest, room, roomType } from "../db/schema/huni";
 import { type OrgTx, withOrg } from "../db/with-org";
 import { assertCan, NotFound, Refused } from "../errors";
 import { invalid, notBefore, optionalText, price as checkPrice, requiredText } from "../input";
@@ -164,6 +164,8 @@ export type RoomRentImpact = {
   newPrice: Rupiah;
   /** People living there from `from`. */
   tenants: number;
+  /** Their names, by name, for "Rani and Ayu pay Rp1.950.000 from". */
+  names: string[];
   today: IsoDate;
   defaultFrom: IsoDate;
 };
@@ -178,10 +180,20 @@ export async function roomRentImpact(actor: Actor, roomId: string, changes: Room
       stays.map((s) => s.tenancyId),
       from ?? plan.today,
     );
+    const memberIds = [...new Set(occupants.map((o) => o.memberId))];
+    const names =
+      memberIds.length === 0
+        ? []
+        : await tx
+            .select({ name: memberProfile.displayName })
+            .from(memberProfile)
+            .where(inArray(memberProfile.memberId, memberIds))
+            .orderBy(memberProfile.displayName);
     return {
       needsDate: stays.length > 0,
       newPrice: plan.newPrice,
-      tenants: new Set(occupants.map((o) => o.memberId)).size,
+      tenants: memberIds.length,
+      names: names.map((n) => n.name),
       today: plan.today,
       defaultFrom: firstOfNextMonth(plan.today),
     };
