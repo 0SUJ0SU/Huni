@@ -9,19 +9,18 @@ export const MAX_ROOMS_PER_ADD = 50;
 /** Matches the database's `room_name_length` check. */
 export const ROOM_NAME_MAX_LENGTH = 20;
 
-export type RoomRangeError =
-  /** No name typed. */
-  | "empty"
-  /** A name over 20 characters. */
-  | "too-long"
-  /** The ends differ before their last part (`3D` to `4F`). */
-  | "different-prefix"
-  /** The ends don't both end in a number or both in a letter (`3D` to `3`, `D` to `9`). */
-  | "not-a-range"
-  /** The end comes before the start. */
-  | "backwards"
-  /** More than 50 rooms. */
-  | "too-many";
+/**
+ * Why a range was refused:
+ *
+ * - `empty`: no name typed.
+ * - `too-long`: a name over 20 characters.
+ * - `different-prefix`: the ends differ before their last part (`3D` to `4F`).
+ * - `not-a-range`: the ends don't both end in a number or both in a letter (`3D` to `3`, `D` to `9`).
+ * - `backwards`: the end comes before the start.
+ * - `too-many`: more than 50 rooms.
+ */
+export const ROOM_RANGE_ERRORS = ["empty", "too-long", "different-prefix", "not-a-range", "backwards", "too-many"] as const;
+export type RoomRangeError = (typeof ROOM_RANGE_ERRORS)[number];
 
 export type RoomRange = { ok: true; names: string[] } | { ok: false; error: RoomRangeError };
 

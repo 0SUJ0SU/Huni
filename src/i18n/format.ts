@@ -67,7 +67,7 @@ export function formatRupiahShort(amount: number): string {
 type DateOptions = { locale: Locale; timeZone: KosTimeZone };
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
-function dateFormat(locale: Locale, timeZone: KosTimeZone, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+function dateFormat(locale: Locale, timeZone: KosTimeZone | "UTC", options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const key = `${locale}|${timeZone}|${JSON.stringify(options)}`;
   let format = formatters.get(key);
   if (!format) {
@@ -82,7 +82,7 @@ function dateFormat(locale: Locale, timeZone: KosTimeZone, options: Intl.DateTim
  * drops the comma ("Thu 25 Dec"), and the spec's strings have it in both
  * languages: Thu, 25 Dec and Kam, 25 Des.
  */
-function weekdayDayMonth(date: Date, { locale, timeZone }: DateOptions, length: "short" | "long"): string {
+function weekdayDayMonth(date: Date, { locale, timeZone }: { locale: Locale; timeZone: KosTimeZone | "UTC" }, length: "short" | "long"): string {
   const parts = dateFormat(locale, timeZone, { weekday: length, day: "numeric", month: length }).formatToParts(date);
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
   return `${part("weekday")}, ${part("day")} ${part("month")}`;
@@ -91,6 +91,15 @@ function weekdayDayMonth(date: Date, { locale, timeZone }: DateOptions, length: 
 /** Thu, 25 Dec (en) or Kam, 25 Des (id). */
 export function formatShortDate(date: Date, options: DateOptions): string {
   return weekdayDayMonth(date, options, "short");
+}
+
+/**
+ * A calendar day stored as `2027-01-31` (a stay's last day, a move date) as
+ * Sun, 31 Jan. A day is already the kos's own, so it's read at UTC midnight
+ * and never shifted.
+ */
+export function formatDay(day: string, locale: Locale): string {
+  return weekdayDayMonth(new Date(`${day}T00:00:00Z`), { locale, timeZone: "UTC" }, "short");
 }
 
 /** Tuesday, 23 December (en) or Selasa, 23 Desember (id): the date above the Home greeting. */
