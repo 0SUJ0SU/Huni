@@ -273,19 +273,22 @@ export async function archiveRoom(actor: Actor, roomId: string, now: Date = new 
 
 /**
  * Refused when an active room has since taken its name ("There's already a
- * room 3D") or its type has been archived.
+ * room 3D"). A room whose type has since been archived comes back with
+ * `roomTypeId`, an active type of its kos. Without one it's refused with
+ * `type-archived`. The room is empty, so the new type changes no one's rent.
  */
-export async function restoreRoom(actor: Actor, roomId: string): Promise<void> {
+export async function restoreRoom(actor: Actor, roomId: string, options: { roomTypeId?: string } = {}): Promise<void> {
   await withOrg(scopeOf(actor), async (tx) => {
     const current = await loadRoom(tx, roomId, { lock: true });
     assertCan(actor, "room.restore", current.kosId);
     if (!current.archivedAt) return;
-    await activeType(tx, current.roomTypeId, current.kosId);
+    const [own] = await tx.select({ archivedAt: roomType.archivedAt }).from(roomType).where(eq(roomType.id, current.roomTypeId));
+    const roomTypeId = own?.archivedAt && options.roomTypeId ? (await activeType(tx, options.roomTypeId, current.kosId)).id : (await activeType(tx, current.roomTypeId, current.kosId)).id;
     const [clash] = await tx
       .select({ id: room.id })
       .from(room)
       .where(and(eq(room.kosId, current.kosId), eq(room.name, current.name), isNull(room.archivedAt)));
     if (clash) throw new Refused("names-taken", { names: [current.name] });
-    await uniqueNames([current.name], () => tx.update(room).set({ archivedAt: null }).where(eq(room.id, roomId)));
+    await uniqueNames([current.name], () => tx.update(room).set({ archivedAt: null, roomTypeId }).where(eq(room.id, roomId)));
   });
 }

@@ -144,6 +144,16 @@ describe("regenerateInvite() and revokeInvite()", () => {
     expect(await codeRow(fresh.inviteId)).toMatchObject({ roomId, moveInOn: addDays(today(), 2), revokedAt: null });
   });
 
+  it("takes a new move-in date for a tenant code", async () => {
+    const org = await createTestOrg("inv-regen-date");
+    const { owner } = await actorsOf(org);
+    const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, maxOccupants: 1 });
+    const old = await createTenantInvite(owner, roomId, { moveInOn: addDays(today(), 2) });
+    const fresh = await regenerateInvite(owner, old.inviteId, { moveInOn: addDays(today(), 9) });
+    expect(await codeRow(fresh.inviteId)).toMatchObject({ roomId, moveInOn: addDays(today(), 9) });
+    expect((await refusal(regenerateInvite(owner, fresh.inviteId, { moveInOn: "next week" }))).code).toBe("invalid");
+  });
+
   it("moves the date to a stay booked in the room since the code was made", async () => {
     const org = await createTestOrg("inv-regen-booked");
     const { owner } = await actorsOf(org);

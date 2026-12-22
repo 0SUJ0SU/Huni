@@ -96,11 +96,12 @@ export async function archiveRoomAction(roomId: string): Promise<RoomFormState> 
   redirect(ROOMS_PATH);
 }
 
-/** Restore stays on the room. */
-export async function restoreRoomAction(roomId: string): Promise<RoomFormState> {
+/** Restore stays on the room. A room whose type was archived comes back with the type picked in the sheet. */
+export async function restoreRoomAction(roomId: string, _: RoomFormState, form: FormData): Promise<RoomFormState> {
   const actor = await requireRole("owner");
+  const roomTypeId = text(form.get("roomTypeId"));
   try {
-    await restoreRoom(actor, roomId);
+    await restoreRoom(actor, roomId, { roomTypeId: roomTypeId || undefined });
   } catch (error) {
     return { refusal: refusalData(error, "room") };
   }

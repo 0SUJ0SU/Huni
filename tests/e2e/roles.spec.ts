@@ -90,15 +90,17 @@ test("owner with two kos: All kos by default, a chosen kos sticks across tabs, a
   await tabs(page).getByRole("link", { name: "Rooms" }).click();
   await expect(switcher(page).getByRole("button")).toHaveText(["Kos Anggrek", "Kos Melati"]);
   await expect(chip("Kos Melati")).toHaveAttribute("aria-pressed", "true");
-  await expect(section(page, "Floor 2")).toContainText(/5B\s*Under repair/);
-  await expect(section(page, "Floor 1")).toContainText(/1C\s*Vacant/);
-  await expect(section(page, "Floor 1")).toContainText(/2B\s*Reserved/);
+  // Each row: the name, who lives there or the type, then the status or type.
+  const room = (name: string) => page.getByRole("link", { name: new RegExp(`^${name}\\b`) });
+  await expect(section(page, "Floor 2").getByRole("link", { name: /^5B\b/ })).toContainText("Under repair");
+  await expect(section(page, "Floor 1").getByRole("link", { name: /^1C\b/ })).toContainText(/free now\s*Vacant/);
+  await expect(section(page, "Floor 1").getByRole("link", { name: /^2B\b/ })).toContainText("Reserved");
   await expect(page.getByText("7B", { exact: true })).toHaveCount(0);
 
   await chip("Kos Anggrek").click();
   await expect(chip("Kos Anggrek")).toHaveAttribute("aria-pressed", "true");
-  await expect(section(page, "Floor 2")).toContainText(/7B\s*Occupied/);
-  await expect(section(page, "Floor 1")).toContainText(/3A\s*Under repair/);
+  await expect(room("7B")).toContainText(/Rani Pratiwi and Ayu Kartika\s*Deluxe/);
+  await expect(room("3A")).toContainText("Under repair");
 
   // The choice is kept for the other tabs.
   await tabs(page).getByRole("link", { name: "Home" }).click();

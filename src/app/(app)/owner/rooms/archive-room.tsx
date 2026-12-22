@@ -4,6 +4,7 @@ import { Archive, ArchiveRestore } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/button";
+import { ChipChoices } from "@/components/chip-choices";
 import { ListRow } from "@/components/list-row";
 import { Sheet } from "@/components/sheet";
 import { parseLocale } from "@/i18n/config";
@@ -57,28 +58,81 @@ export function ArchiveRoom({ roomId, name, empty }: { roomId: string; name: str
 }
 
 /**
- * An archived room: Restore, with the day it was archived. With its type
- * archived too it can't come back, so the row is disabled and says so. A
- * refusal (another room took its name) shows in place of the date.
+ * An archived room: Restore, with the day it was archived. A room whose type
+ * was archived too comes back as another type, picked from the kos's active
+ * types in a sheet. With none, the row is disabled and says so. A refusal
+ * (another room took its name) shows in place of the date.
  */
-export function RestoreRoom({ roomId, archivedOn, archivedType }: { roomId: string; archivedOn: string; archivedType: string | null }) {
+export function RestoreRoom({
+  roomId,
+  name,
+  archivedOn,
+  archivedType,
+  types,
+}: {
+  roomId: string;
+  name: string;
+  archivedOn: string;
+  /** The room's own type's name, when that type is archived. */
+  archivedType: string | null;
+  /** The kos's active types, to pick from when `archivedType` is set. */
+  types: { id: string; name: string }[];
+}) {
   const t = useTranslations("owner.rooms");
   const tRefusal = useTranslations("refusal");
   const locale = parseLocale(useLocale());
-  const [state, action, pending] = useActionState<RoomFormState>(restoreRoomAction.bind(null, roomId), {});
+  const [state, action, pending] = useActionState<RoomFormState, FormData>(restoreRoomAction.bind(null, roomId), {});
+  const [openedAt, setOpenedAt] = useState<RoomFormState | null>(null);
+  const [typeId, setTypeId] = useState(types[0]?.id ?? "");
+  const heading = useId();
   const refused = state.refusal && !pending ? refusalMessage(tRefusal, state.refusal, locale) : undefined;
-  if (archivedType !== null) {
-    return <ListRow icon={ArchiveRestore} title={t("restore")} secondary={t("restoreTypeArchived", { type: archivedType })} button={{ "aria-disabled": true }} />;
+  const secondary = refused ?? t("archivedOn", { date: archivedOn });
+
+  if (archivedType === null) {
+    return (
+      <form action={action}>
+        <ListRow icon={ArchiveRestore} title={t("restore")} secondary={secondary} error={refused !== undefined} button={{ type: "submit", "aria-busy": pending || undefined }} />
+      </form>
+    );
+  }
+  if (types.length === 0) {
+    return <ListRow icon={ArchiveRestore} title={t("restore")} secondary={t("restoreNoTypes", { type: archivedType })} button={{ "aria-disabled": true }} />;
   }
   return (
-    <form action={action}>
+    <>
       <ListRow
         icon={ArchiveRestore}
         title={t("restore")}
-        secondary={refused ?? t("archivedOn", { date: archivedOn })}
+        secondary={secondary}
         error={refused !== undefined}
-        button={{ type: "submit", "aria-busy": pending || undefined }}
+        button={{ onClick: () => setOpenedAt(state), "aria-haspopup": "dialog" }}
       />
-    </form>
+      <Sheet open={openedAt === state} onClose={() => setOpenedAt(null)} labelledBy={heading}>
+        <div className="flex flex-col gap-2 px-1">
+          <h2 id={heading} className="font-display text-sheet break-words">
+            {t("restoreTitle", { name })}
+          </h2>
+          <p className="text-body text-ink-2">{t("restoreTypeText", { type: archivedType })}</p>
+        </div>
+        <form action={action} className="flex flex-col gap-6">
+          <ChipChoices
+            legend={t("type")}
+            name="roomTypeId"
+            type="radio"
+            options={types.map((x) => ({ value: x.id, label: x.name }))}
+            selected={[typeId]}
+            onChange={(value) => setTypeId(value)}
+          />
+          <div className="flex flex-col gap-2">
+            <Button type="submit" block pending={pending}>
+              {t("restoreYes")}
+            </Button>
+            <Button variant="white" edge block onClick={() => setOpenedAt(null)}>
+              {t("restoreNo")}
+            </Button>
+          </div>
+        </form>
+      </Sheet>
+    </>
   );
 }

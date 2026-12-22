@@ -1,4 +1,4 @@
-import { CalendarClock, Pencil } from "lucide-react";
+import { CalendarClock, Pencil, QrCode, UserPlus } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Card } from "@/components/card";
@@ -12,7 +12,9 @@ import { firstName } from "@/lib/first-name";
 import { requireRole } from "@/server/auth/require-role";
 import { NotAllowed, NotFound } from "@/server/errors";
 import { type RoomDetail, roomDetail } from "@/server/rooms/detail";
+import { listRoomTypes } from "@/server/rooms/room-types";
 import { ArchiveRoom, RestoreRoom } from "../archive-room";
+import { invitePath, newTenantInvitePath } from "../../invites/paths";
 import { editRoomPath, ROOMS_PATH } from "../paths";
 
 /** The first letter of a name on a grey disc (OwnerRoomDetail's Living here). */
@@ -36,9 +38,10 @@ function Place({ n }: { n: number }) {
 /**
  * Room detail for owners (OwnerRoomDetail, OwnerRoomWaitlist): the type with
  * its size and facilities and the rent, floor and kos, who lives there or is
- * moving in, last days and booked moves, the waitlist in order, then Manage.
- * An archived room shows Restore alone. Invites, moves, notices and check-out
- * come with their own screens.
+ * moving in, last days and booked moves, its open codes and Invite a tenant
+ * while there's space, the waitlist in order, then Manage.
+ * An archived room shows Restore alone. Moves, notices and check-out come with
+ * their own screens.
  */
 export default async function RoomDetailPage({ params }: { params: Promise<{ roomId: string }> }) {
   const actor = await requireRole("owner");
@@ -50,8 +53,9 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
     if (error instanceof NotFound || error instanceof NotAllowed) notFound();
     throw error;
   }
-  const [t, tShell, tFacility, tCommon, locale] = await Promise.all([
+  const [t, tInvite, tShell, tFacility, tCommon, locale] = await Promise.all([
     getTranslations("owner.rooms"),
+    getTranslations("owner.invites"),
     getTranslations("shell.rooms"),
     getTranslations("facility"),
     getTranslations("common.button"),
@@ -60,11 +64,18 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
   const header = <ScreenHeader variant="sub" title={t("roomTitle", { name: room.name })} backHref={ROOMS_PATH} backLabel={tCommon("back")} />;
 
   if (room.archivedOn) {
+    const types = room.type.archived ? await listRoomTypes(actor, room.kosId) : [];
     return (
       <>
         {header}
         <Card>
-          <RestoreRoom roomId={room.id} archivedOn={formatDayWithYear(room.archivedOn, locale)} archivedType={room.type.archived ? room.type.name : null} />
+          <RestoreRoom
+            roomId={room.id}
+            name={room.name}
+            archivedOn={formatDayWithYear(room.archivedOn, locale)}
+            archivedType={room.type.archived ? room.type.name : null}
+            types={types.map(({ id, name }) => ({ id, name }))}
+          />
         </Card>
       </>
     );
@@ -139,6 +150,26 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
                 />
               ),
             )}
+          </Card>
+        </Section>
+      )}
+
+      {(room.openCodes.length > 0 || room.codesLeft > 0) && (
+        <Section title={tInvite("section")}>
+          <Card>
+            {room.openCodes.map((code) => (
+              <ListRow
+                key={code.id}
+                icon={QrCode}
+                title={code.code}
+                secondary={tInvite("codeRow", {
+                  moveIn: formatDay(code.moveInOn, locale),
+                  until: formatDay(todayIn(room.timeZone, new Date(code.expiresAt)), locale),
+                })}
+                href={invitePath(code.id)}
+              />
+            ))}
+            {room.codesLeft > 0 && <ListRow icon={UserPlus} title={tInvite("inviteTenant")} href={newTenantInvitePath(room.id)} />}
           </Card>
         </Section>
       )}

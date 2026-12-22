@@ -18,11 +18,15 @@ import { type RoomRow, roomsTab } from "@/server/shell/rooms";
 import { KosSwitcher } from "../../../_shell/kos-switcher";
 import { ROOM_TYPES_PATH } from "../../room-types/paths";
 import { addRoomsPath, ROOMS_PATH, roomPath } from "../../rooms/paths";
+import { Floor } from "./floor";
+
+/** Floors after these open from a "See floor 3" row, as OwnerRooms draws them. */
+const OPEN_FLOORS = 2;
 
 /**
  * Rooms (OwnerRooms), one kos at a time: Room types, Tenants and anyone
- * waiting, the All, Vacant and Repair filter, the rooms by floor, then the
- * archived rooms. "Add rooms" floats over the tab bar.
+ * waiting, the All, Vacant and Repair filter, the rooms by floor (the first
+ * two open, the rest behind "See floor 3" under All), then the archived rooms. "Add rooms" floats over the tab bar.
  */
 export default async function OwnerRooms({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const actor = await requireRole("owner");
@@ -93,15 +97,17 @@ export default async function OwnerRooms({ searchParams }: { searchParams: Promi
           {groups.length === 0 ? (
             <p className="px-1 text-body text-ink-muted">{filter === "vacant" ? t("noneVacant") : t("noneRepair")}</p>
           ) : (
-            groups.map((group) =>
-              group.label ? (
-                <Section key={group.label} title={group.label}>
-                  <Card>{group.rooms.map(row)}</Card>
-                </Section>
-              ) : (
-                <Card key="ungrouped">{group.rooms.map(row)}</Card>
-              ),
-            )
+            groups.map((group, i) => (
+              <Floor
+                key={group.label ?? "ungrouped"}
+                label={group.label}
+                heading={group.label ?? tShell("rooms.ungrouped")}
+                count={group.rooms.length}
+                open={filter !== "all" || i < OPEN_FLOORS}
+              >
+                {group.rooms.map(row)}
+              </Floor>
+            ))
           )}
         </>
       ) : (

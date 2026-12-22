@@ -235,4 +235,33 @@ describe("archiveRoom() and restoreRoom()", () => {
     await db().update(roomType).set({ archivedAt: new Date() }).where(eq(roomType.id, old));
     expect((await refusal(restoreRoom(owner, oldRoom))).code).toBe("type-archived");
   });
+
+  it("brings back a room whose type was archived with an active type of its kos", async () => {
+    const org = await createTestOrg("rooms-restore-type");
+    const { owner } = await actorsOf(org);
+    const old = await insertRoomType(db(), { orgId: org.orgId, kosId: org.kosId, name: "Old" });
+    const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, roomTypeId: old, name: "3X" });
+    await archiveRoom(owner, roomId);
+    await db().update(roomType).set({ archivedAt: new Date() }).where(eq(roomType.id, old));
+
+    // Another kos's type, or the archived one, won't do.
+    const other = await createTestOrg("rooms-restore-other");
+    await expect(restoreRoom(owner, roomId, { roomTypeId: other.roomTypeId })).rejects.toBeInstanceOf(NotFound);
+    expect((await refusal(restoreRoom(owner, roomId, { roomTypeId: old }))).code).toBe("type-archived");
+
+    await restoreRoom(owner, roomId, { roomTypeId: org.roomTypeId });
+    const [row] = await db().select({ archivedAt: room.archivedAt, roomTypeId: room.roomTypeId }).from(room).where(eq(room.id, roomId));
+    expect(row).toEqual({ archivedAt: null, roomTypeId: org.roomTypeId });
+  });
+
+  it("keeps the room's own active type, whatever type is passed", async () => {
+    const org = await createTestOrg("rooms-restore-keep");
+    const { owner } = await actorsOf(org);
+    const other = await insertRoomType(db(), { orgId: org.orgId, kosId: org.kosId, name: "Other" });
+    const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, roomTypeId: org.roomTypeId, name: "3Y" });
+    await archiveRoom(owner, roomId);
+    await restoreRoom(owner, roomId, { roomTypeId: other });
+    const [row] = await db().select({ roomTypeId: room.roomTypeId }).from(room).where(eq(room.id, roomId));
+    expect(row!.roomTypeId).toBe(org.roomTypeId);
+  });
 });

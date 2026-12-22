@@ -159,10 +159,12 @@ const createAction = (kind: InviteRow["kind"]): Action => (kind === "tenant" ? "
 
 /**
  * Cancels the code, unless it's already cancelled or expired, and makes a new
- * one for the same room and move-in date, or the same kos. A used code is
- * refused (`code-used`).
+ * one for the same room and move-in date, or the same kos. A tenant code can
+ * take a new `moveInOn` (Invite a tenant's date, changed before "Make a new
+ * code"). A used code is refused (`code-used`).
  */
-export async function regenerateInvite(actor: Actor, inviteId: string): Promise<CreatedInvite> {
+export async function regenerateInvite(actor: Actor, inviteId: string, input: { moveInOn?: IsoDate } = {}): Promise<CreatedInvite> {
+  const asked = input.moveInOn === undefined ? undefined : isoDate(input.moveInOn, "moveInOn");
   return withOrg(scopeOf(actor), async (tx) => {
     const old = await loadInvite(tx, inviteId);
     assertCan(actor, revokeAction(old.kind), old.kosId);
@@ -173,7 +175,7 @@ export async function regenerateInvite(actor: Actor, inviteId: string): Promise<
     if (old.kind === "tenant") {
       const target = await lockRoom(tx, old.roomId!);
       if (target.archivedAt) throw new Refused("room-archived");
-      moveInOn = await moveInDate(tx, target.id, old.moveInOn!);
+      moveInOn = await moveInDate(tx, target.id, asked ?? old.moveInOn!);
       await checkSpace(tx, target, moveInOn);
     }
     const kosRow = await loadKos(tx, old.kosId);
