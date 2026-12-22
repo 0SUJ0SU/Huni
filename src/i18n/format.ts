@@ -102,6 +102,11 @@ export function formatDay(day: string, locale: Locale): string {
   return weekdayDayMonth(new Date(`${day}T00:00:00Z`), { locale, timeZone: "UTC" }, "short");
 }
 
+/** A calendar day as 1 Jan (en) or 1 Jan (id), where the weekday would crowd a row: "Current tenants pay it from 1 Jan". */
+export function formatDayMonth(day: string, locale: Locale): string {
+  return dateFormat(locale, "UTC", { day: "numeric", month: "short" }).format(new Date(`${day}T00:00:00Z`));
+}
+
 /** A calendar day as 2 Nov 2026, for things long past such as when a kos was archived. Read like formatDay(). */
 export function formatDayWithYear(day: string, locale: Locale): string {
   return dateFormat(locale, "UTC", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${day}T00:00:00Z`));

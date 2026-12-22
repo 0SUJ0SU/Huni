@@ -12,10 +12,9 @@ import type { Actor } from "../permissions/can";
 import { occupantsFrom, staysReachedFrom, writeRentChanges } from "./rent-change";
 import { sharedRoomsFrom } from "./shared";
 
-export const ROOM_TYPE_NAME_MAX = 40;
-export const ROOM_TYPE_SIZE_MAX = 20;
-export const CUSTOM_FACILITIES_MAX = 10;
-export const CUSTOM_FACILITY_MAX = 30;
+import { CUSTOM_FACILITIES_MAX, CUSTOM_FACILITY_MAX, ROOM_TYPE_NAME_MAX, ROOM_TYPE_SIZE_MAX } from "./type-limits";
+
+export { CUSTOM_FACILITIES_MAX, CUSTOM_FACILITY_MAX, ROOM_TYPE_NAME_MAX, ROOM_TYPE_SIZE_MAX };
 
 export type RoomTypeDetails = {
   name: string;
@@ -78,6 +77,16 @@ export async function createRoomType(actor: Actor, kosId: string, input: NewRoom
   );
 }
 
+/** Lowering max occupants is refused, naming the room, while a room of the type has two people at once from today on. */
+async function writeDetails(tx: OrgTx, type: RoomTypeRow, details: ReturnType<typeof checkDetails>, now: Date): Promise<void> {
+  if (details.maxOccupants < type.maxOccupants) {
+    const today = kosToday(await loadKos(tx, type.kosId), now);
+    const [shared] = await sharedRoomsFrom(tx, { roomTypeId: type.id }, today);
+    if (shared) throw new Refused("type-has-shared-room", { roomId: shared.id, room: shared.name });
+  }
+  await uniqueName(details.name, () => tx.update(roomType).set(details).where(eq(roomType.id, type.id)));
+}
+
 /**
  * Name, size, max occupants and facilities. The price has its own writer.
  * Lowering max occupants to 1 is refused, naming the room, while a room of the
@@ -89,12 +98,7 @@ export async function updateRoomType(actor: Actor, roomTypeId: string, input: Ro
     const type = await loadType(tx, roomTypeId, { lock: true });
     assertCan(actor, "roomType.update", type.kosId);
     if (type.archivedAt) throw new Refused("type-archived");
-    if (details.maxOccupants < type.maxOccupants) {
-      const today = kosToday(await loadKos(tx, type.kosId), now);
-      const [shared] = await sharedRoomsFrom(tx, { roomTypeId }, today);
-      if (shared) throw new Refused("type-has-shared-room", { roomId: shared.id, room: shared.name });
-    }
-    await uniqueName(details.name, () => tx.update(roomType).set(details).where(eq(roomType.id, roomTypeId)));
+    await writeDetails(tx, type, details, now);
   });
 }
 
@@ -154,6 +158,25 @@ export async function priceChangeImpact(actor: Actor, roomTypeId: string, from?:
   });
 }
 
+type PriceInput = { price: number; from?: IsoDate };
+type RentChanges = { tenancyIds: string[]; notified: string[] };
+
+async function writePrice(tx: OrgTx, actor: Actor, type: RoomTypeRow, newPrice: Rupiah, from: IsoDate | undefined, now: Date): Promise<RentChanges> {
+  const impact = await impactIn(tx, type, from ?? null, now);
+  if (impact.stays > 0 && !from) throw new Refused("date-needed", { defaultFrom: maxDate(impact.defaultFrom, impact.today) });
+  if (from) notBefore(from, impact.today);
+
+  await tx.update(roomType).set({ price: newPrice }).where(eq(roomType.id, type.id));
+  if (impact.stays === 0) return { tenancyIds: [], notified: [] };
+  const stays = await staysReachedFrom(tx, impact.roomIds, from!);
+  return writeRentChanges(
+    tx,
+    { orgId: actor.orgId, memberId: actor.memberId },
+    stays.map((s) => ({ ...s, kosId: type.kosId, amount: newPrice })),
+    { from: from!, today: impact.today, reason: "price_change" },
+  );
+}
+
 /**
  * New tenants pay the new price at once. Stays in the type's rooms without
  * their own rent get a `price_change` row from `from`, which must be today or
@@ -161,30 +184,37 @@ export async function priceChangeImpact(actor: Actor, roomTypeId: string, from?:
  * only the price changes and `from` isn't needed. With some and no `from`, it's
  * `Refused("date-needed")`.
  */
-export async function changeRoomTypePrice(
-  actor: Actor,
-  roomTypeId: string,
-  input: { price: number; from?: IsoDate },
-  now: Date = new Date(),
-): Promise<{ tenancyIds: string[]; notified: string[] }> {
+export async function changeRoomTypePrice(actor: Actor, roomTypeId: string, input: PriceInput, now: Date = new Date()): Promise<RentChanges> {
   const newPrice = checkPrice(input.price, "price");
   return withOrg(scopeOf(actor), async (tx) => {
     const type = await loadType(tx, roomTypeId, { lock: true });
     assertCan(actor, "roomType.changePrice", type.kosId);
     if (type.archivedAt) throw new Refused("type-archived");
-    const impact = await impactIn(tx, type, input.from ?? null, now);
-    if (impact.stays > 0 && !input.from) throw new Refused("date-needed", { defaultFrom: maxDate(impact.defaultFrom, impact.today) });
-    if (input.from) notBefore(input.from, impact.today);
+    return writePrice(tx, actor, type, newPrice, input.from, now);
+  });
+}
 
-    await tx.update(roomType).set({ price: newPrice }).where(eq(roomType.id, roomTypeId));
-    if (impact.stays === 0) return { tenancyIds: [], notified: [] };
-    const stays = await staysReachedFrom(tx, impact.roomIds, input.from!);
-    return writeRentChanges(
-      tx,
-      { orgId: actor.orgId, memberId: actor.memberId },
-      stays.map((s) => ({ ...s, kosId: type.kosId, amount: newPrice })),
-      { from: input.from!, today: impact.today, reason: "price_change" },
-    );
+/**
+ * The Room type page's Save: the details, and the price when it differs, in
+ * one step. A refused price leaves the details unsaved too, so the form never
+ * shows half of what was typed as saved.
+ */
+export async function saveRoomType(
+  actor: Actor,
+  roomTypeId: string,
+  input: RoomTypeDetails & { price: number; from?: IsoDate },
+  now: Date = new Date(),
+): Promise<RentChanges> {
+  const details = checkDetails(input);
+  const newPrice = checkPrice(input.price, "price");
+  return withOrg(scopeOf(actor), async (tx) => {
+    const type = await loadType(tx, roomTypeId, { lock: true });
+    assertCan(actor, "roomType.update", type.kosId);
+    if (type.archivedAt) throw new Refused("type-archived");
+    await writeDetails(tx, type, details, now);
+    if (newPrice === type.price) return { tenancyIds: [], notified: [] };
+    assertCan(actor, "roomType.changePrice", type.kosId);
+    return writePrice(tx, actor, type, newPrice, input.from, now);
   });
 }
 

@@ -16,6 +16,7 @@ import {
   listRoomTypes,
   priceChangeImpact,
   roomTypeDetail,
+  saveRoomType,
   updateRoomType,
 } from "./room-types";
 
@@ -258,6 +259,55 @@ describe("changeRoomTypePrice()", () => {
     await db().update(room).set({ rentOverride: 1_000_000 as never }).where(eq(room.id, roomId));
     await tenantIn(org, roomId, "2026-01-01");
     expect(await changeRoomTypePrice(owner, own, { price: 2_000_000 })).toEqual({ tenancyIds: [], notified: [] });
+  });
+});
+
+describe("saveRoomType()", () => {
+  /** A Standard type at Rp1.350.000 with one room and a tenant living in it. */
+  async function standard(label: string) {
+    const org = await createTestOrg(label);
+    const { owner } = await actorsOf(org);
+    const typeId = await insertRoomType(db(), { orgId: org.orgId, kosId: org.kosId, price: 1_350_000, name: "Standard" });
+    const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, roomTypeId: typeId, name: "A" });
+    const tenant = await tenantIn(org, roomId, "2026-01-01");
+    const form = { name: "Standard", sizeLabel: "3×3 m", maxOccupants: 1, facilities: ["fan"], customFacilities: [], price: 1_350_000 };
+    return { owner, typeId, tenant, form };
+  }
+
+  it("saves the details and a new price for current tenants in one step", async () => {
+    const { owner, typeId, tenant, form } = await standard("rt-save");
+    const from = firstOfNextMonth(today());
+    const saved = await saveRoomType(owner, typeId, { ...form, name: "Standard plus", price: 1_400_000, from });
+    expect(saved.notified).toEqual([tenant.memberId]);
+    const [row] = await db().select().from(roomType).where(eq(roomType.id, typeId));
+    expect(row).toMatchObject({ name: "Standard plus", sizeLabel: "3×3 m", facilities: ["fan"], price: 1_400_000 });
+    expect(await rentRows(tenant.tenancyId)).toContainEqual({ fromDate: from, amount: 1_400_000, reason: "price_change" });
+  });
+
+  it("keeps the details unsaved when the price is refused", async () => {
+    const { owner, typeId, form } = await standard("rt-save-refused");
+    expect((await refusal(saveRoomType(owner, typeId, { ...form, name: "Renamed", price: 1_400_000 }))).code).toBe("date-needed");
+    expect((await refusal(saveRoomType(owner, typeId, { ...form, name: "Renamed", price: 1_400_000, from: addDays(today(), -1) }))).code).toBe(
+      "date-in-past",
+    );
+    const [row] = await db().select().from(roomType).where(eq(roomType.id, typeId));
+    expect(row).toMatchObject({ name: "Standard", price: 1_350_000 });
+  });
+
+  it("needs no date when the price stays the same", async () => {
+    const { owner, typeId, tenant, form } = await standard("rt-save-details");
+    expect(await saveRoomType(owner, typeId, { ...form, sizeLabel: "4×4 m" })).toEqual({ tenancyIds: [], notified: [] });
+    const [row] = await db().select().from(roomType).where(eq(roomType.id, typeId));
+    expect(row!.sizeLabel).toBe("4×4 m");
+    expect(await updates([tenant.memberId])).toEqual([]);
+  });
+
+  it("is refused for caretakers", async () => {
+    const org = await createTestOrg("rt-save-care");
+    const { caretaker } = await actorsOf(org);
+    await expect(saveRoomType(caretaker, org.roomTypeId, { name: "X", maxOccupants: 1, facilities: [], customFacilities: [], price: 1_000_000 })).rejects.toBeInstanceOf(
+      NotAllowed,
+    );
   });
 });
 

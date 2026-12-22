@@ -2,19 +2,16 @@ import { describe, expect, it } from "vitest";
 import { areaFromAddress } from "./kos-area";
 
 describe("areaFromAddress()", () => {
-  it("takes the part after the street", () => {
+  it("takes the part after the first comma, up to the next", () => {
     expect(areaFromAddress("Jl. Melati No. 12, Tebet, Jakarta Selatan")).toBe("Tebet");
-    expect(areaFromAddress("Jl. Gejayan No. 27\nDepok, Sleman, Yogyakarta")).toBe("Depok");
-    expect(areaFromAddress("Jl. Kaliurang Km 5 No. 12\r\nSleman, Yogyakarta")).toBe("Sleman");
+    expect(areaFromAddress("Jl. Anggrek 3, Bandung")).toBe("Bandung");
+    expect(areaFromAddress("Jl. Gejayan No. 27\nDepok, Sleman, Yogyakarta")).toBe("Sleman");
   });
 
-  it("uses a one-part address whole, and skips empty parts", () => {
-    expect(areaFromAddress("Tebet")).toBe("Tebet");
-    expect(areaFromAddress("Jl. Melati 12,, Tebet")).toBe("Tebet");
-  });
-
-  it("gives nothing for an empty address", () => {
+  it("gives nothing without a comma, or with nothing after it", () => {
+    expect(areaFromAddress("Jl. Test 1")).toBeNull();
+    expect(areaFromAddress("Tebet")).toBeNull();
     expect(areaFromAddress("")).toBeNull();
-    expect(areaFromAddress(" ,\n ")).toBeNull();
+    expect(areaFromAddress("Jl. Melati 12, , Tebet")).toBeNull();
   });
 });

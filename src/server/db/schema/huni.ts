@@ -38,6 +38,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { Rupiah } from "@/i18n/format";
+import { FACILITY_KEYS, type FacilityKey } from "../../../lib/facilities";
 import { newId } from "../id";
 import { member, organization } from "./auth";
 
@@ -114,8 +115,8 @@ export const kos = pgTable(
   ],
 );
 
-export const FACILITY_KEYS = ["ac", "own_bathroom", "water_heater", "wardrobe", "desk", "window", "bed", "fan"] as const;
-export type FacilityKey = (typeof FACILITY_KEYS)[number];
+// Kept in lib so client forms can list them without this file.
+export { FACILITY_KEYS, type FacilityKey };
 
 export const roomType = pgTable(
   "room_type",

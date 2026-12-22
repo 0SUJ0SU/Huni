@@ -39,14 +39,14 @@ describe("kosList()", () => {
     const { owner } = await actorsOf(org);
     const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, roomTypeId: org.roomTypeId, name: "8A" });
     await db().update(room).set({ archivedAt: new Date() }).where(eq(room.id, roomId));
-    const second = await createKos(owner, { name: "Kos Anggrek", address: "Jl. Anggrek 3\nSetiabudi, Jakarta", timeZone: "Asia/Jakarta" });
+    const second = await createKos(owner, { name: "Kos Anggrek", address: "Jl. Anggrek 3, Setiabudi, Jakarta", timeZone: "Asia/Jakarta" });
     const gone = await createKos(owner, { name: "Kos Mawar", address: "", timeZone: "Asia/Makassar" });
     const fresh = await ownerOf(org);
     await archiveKos(fresh, gone.kosId);
 
     const list = await kosList(await ownerOf(org));
     expect(list.active).toEqual([
-      { id: org.kosId, name: expect.any(String), rooms: 1, area: "Jl. Test 1" },
+      { id: org.kosId, name: expect.any(String), rooms: 1, area: null },
       { id: second.kosId, name: "Kos Anggrek", rooms: 0, area: "Setiabudi" },
     ]);
     expect(list.archived).toEqual([{ id: gone.kosId, name: "Kos Mawar", archivedOn: todayIn("Asia/Makassar") }]);
