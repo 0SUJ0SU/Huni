@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { firstOfNextMonth, type IsoDate, maxDate } from "@/lib/dates";
 import type { Rupiah } from "@/i18n/format";
-import { FACILITY_KEYS, type FacilityKey, room, roomType } from "../db/schema/huni";
+import { FACILITY_KEYS, type FacilityKey, kos, room, roomType } from "../db/schema/huni";
 import { isViolation } from "../db/errors";
 import { type OrgTx, withOrg } from "../db/with-org";
 import { assertCan, NotFound, Refused } from "../errors";
@@ -249,13 +249,45 @@ export async function duplicateRoomType(actor: Actor, roomTypeId: string, target
   });
 }
 
-/** Active types of a kos with a room count, for the Room types list. Caretakers get no prices. */
-export async function listRoomTypes(
-  actor: Actor,
-  kosId: string,
-): Promise<{ id: string; name: string; sizeLabel: string | null; maxOccupants: number; facilities: FacilityKey[]; customFacilities: string[]; price: Rupiah | null; rooms: number }[]> {
+/** A price change that hasn't reached current tenants yet: what they'll pay and from when. */
+export type PendingPriceChange = { amount: Rupiah; fromDate: IsoDate };
+
+/**
+ * The latest `price_change` row not yet in effect on a stay in one of the
+ * type's rooms that follow its price. A second change replaces the first's
+ * rows, so they all carry the same amount and date.
+ */
+const pendingChangeOf = (typeId: unknown, at: string) => sql<PendingPriceChange | null>`(
+  select json_build_object('amount', tr.amount, 'fromDate', tr.from_date)
+    from tenancy_rent tr
+    join tenancy te on te.id = tr.tenancy_id
+    join room r on r.id = te.room_id
+    join kos k on k.id = r.kos_id
+   where r.room_type_id = ${typeId} and r.rent_override is null and tr.reason = 'price_change'
+     and tr.from_date > (${at}::timestamptz at time zone k.timezone::text)::date
+   order by tr.from_date desc, tr.created_at desc
+   limit 1)`;
+
+export type RoomTypeListItem = {
+  id: string;
+  name: string;
+  sizeLabel: string | null;
+  maxOccupants: number;
+  facilities: FacilityKey[];
+  customFacilities: string[];
+  price: Rupiah | null;
+  rooms: number;
+  pendingChange: PendingPriceChange | null;
+};
+
+/**
+ * Active types of a kos with a room count, for the Room types list, in one
+ * statement. Caretakers get no prices and no pending change.
+ */
+export async function listRoomTypes(actor: Actor, kosId: string, now: Date = new Date()): Promise<RoomTypeListItem[]> {
   assertCan(actor, "roomType.read", kosId);
   const showPrice = actor.role !== "caretaker";
+  const at = now.toISOString();
   return withOrg(scopeOf(actor), async (tx) => {
     const rows = await tx
       .select({
@@ -267,12 +299,62 @@ export async function listRoomTypes(
         customFacilities: roomType.customFacilities,
         price: roomType.price,
         rooms: sql<number>`count(${room.id})::int`,
+        pendingChange: pendingChangeOf(roomType.id, at),
       })
       .from(roomType)
       .leftJoin(room, and(eq(room.roomTypeId, roomType.id), eq(room.orgId, roomType.orgId), isNull(room.archivedAt)))
       .where(and(eq(roomType.kosId, kosId), isNull(roomType.archivedAt)))
       .groupBy(roomType.id)
       .orderBy(roomType.name);
-    return rows.map((r) => ({ ...r, price: showPrice ? r.price : null }));
+    return rows.map((r) => ({ ...r, price: showPrice ? r.price : null, pendingChange: showPrice ? r.pendingChange : null }));
   });
+}
+
+export type RoomTypeDetail = Omit<RoomTypeListItem, "rooms"> & {
+  kosId: string;
+  kosName: string;
+  archived: boolean;
+  /** Active rooms of the type. `ownRent` is null for rooms that follow the type's price, and for caretakers. */
+  rooms: { id: string; name: string; ownRent: Rupiah | null }[];
+};
+
+/** The Room type page, in one statement. Archived types can be read too. */
+export async function roomTypeDetail(actor: Actor, roomTypeId: string, now: Date = new Date()): Promise<RoomTypeDetail> {
+  const showPrice = actor.role !== "caretaker";
+  const at = now.toISOString();
+  const row = await withOrg(scopeOf(actor), async (tx) => {
+    const [found] = await tx
+      .select({
+        id: roomType.id,
+        kosId: roomType.kosId,
+        kosName: kos.name,
+        name: roomType.name,
+        sizeLabel: roomType.sizeLabel,
+        maxOccupants: roomType.maxOccupants,
+        facilities: roomType.facilities,
+        customFacilities: roomType.customFacilities,
+        price: roomType.price,
+        archivedAt: roomType.archivedAt,
+        pendingChange: pendingChangeOf(roomType.id, at),
+        rooms: sql<{ id: string; name: string; ownRent: Rupiah | null }[]>`coalesce((
+          select json_agg(json_build_object('id', r.id, 'name', r.name, 'ownRent', r.rent_override))
+            from room r where r.room_type_id = ${roomType.id} and r.archived_at is null
+        ), '[]'::json)`,
+      })
+      .from(roomType)
+      .innerJoin(kos, and(eq(kos.id, roomType.kosId), eq(kos.orgId, roomType.orgId)))
+      .where(eq(roomType.id, roomTypeId));
+    return found;
+  });
+  if (!row) throw new NotFound("roomType");
+  assertCan(actor, "roomType.read", row.kosId);
+  const byName = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+  const { archivedAt, ...rest } = row;
+  return {
+    ...rest,
+    archived: archivedAt !== null,
+    price: showPrice ? row.price : null,
+    pendingChange: showPrice ? row.pendingChange : null,
+    rooms: row.rooms.map((r) => ({ ...r, ownRent: showPrice ? r.ownRent : null })).sort((a, b) => byName.compare(a.name, b.name)),
+  };
 }

@@ -4,6 +4,7 @@ import { addDays, firstOfNextMonth, todayIn } from "@/lib/dates";
 import { getAdminDb } from "@/server/db/admin-client";
 import { kos, notification, occupancy, room, roomType, tenancyRent } from "@/server/db/schema/huni";
 import { NotAllowed, Refused } from "@/server/errors";
+import { rupiah } from "@/i18n/format";
 import { actorsOf } from "../../../tests/helpers/actors";
 import { createTestOrg, deleteTestOrgs, insertMember, insertRoom, insertRoomType, insertStay, type TestOrg } from "../../../tests/helpers/orgs";
 import {
@@ -14,6 +15,7 @@ import {
   duplicateRoomType,
   listRoomTypes,
   priceChangeImpact,
+  roomTypeDetail,
   updateRoomType,
 } from "./room-types";
 
@@ -305,5 +307,45 @@ describe("listRoomTypes()", () => {
     const ownerView = await listRoomTypes(owner, org.kosId);
     expect(ownerView).toEqual([expect.objectContaining({ id: org.roomTypeId, rooms: 1, price: 1_350_000 })]);
     expect(await listRoomTypes(caretaker, org.kosId)).toEqual([expect.objectContaining({ id: org.roomTypeId, rooms: 1, price: null })]);
+  });
+
+  it("shows a price change that hasn't reached current tenants yet, to owners only", async () => {
+    const org = await createTestOrg("rt-pending");
+    const { owner, caretaker } = await actorsOf(org);
+    expect((await listRoomTypes(owner, org.kosId))[0]!.pendingChange).toBeNull();
+    const from = firstOfNextMonth(today());
+    await changeRoomTypePrice(owner, org.roomTypeId, { price: 1_500_000, from });
+    expect((await listRoomTypes(owner, org.kosId))[0]).toMatchObject({ price: 1_500_000, pendingChange: { amount: 1_500_000, fromDate: from } });
+    expect((await listRoomTypes(caretaker, org.kosId))[0]!.pendingChange).toBeNull();
+  });
+});
+
+describe("roomTypeDetail()", () => {
+  it("names the type's rooms with their own rent, and reads archived types", async () => {
+    const org = await createTestOrg("rt-detail");
+    const { owner, caretaker, tenant } = await actorsOf(org);
+    const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, name: "3A", roomTypeId: org.roomTypeId });
+    await db().update(room).set({ rentOverride: rupiah(1_950_000) }).where(eq(room.id, roomId));
+    await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, name: "OLD", roomTypeId: org.roomTypeId }).then(({ roomId: old }) =>
+      db().update(room).set({ archivedAt: new Date() }).where(eq(room.id, old)),
+    );
+
+    const detail = await roomTypeDetail(owner, org.roomTypeId);
+    expect(detail).toMatchObject({ kosId: org.kosId, price: 1_350_000, archived: false, pendingChange: null });
+    expect(detail.rooms).toEqual([
+      { id: roomId, name: "3A", ownRent: 1_950_000 },
+      { id: org.roomId, name: "7B", ownRent: null },
+    ]);
+    expect((await roomTypeDetail(caretaker, org.roomTypeId)).rooms.map((r) => r.ownRent)).toEqual([null, null]);
+    expect((await roomTypeDetail(caretaker, org.roomTypeId)).price).toBeNull();
+
+    const spare = await insertRoomType(db(), { orgId: org.orgId, kosId: org.kosId, name: "Spare" });
+    await archiveRoomType(owner, spare);
+    expect(await roomTypeDetail(owner, spare)).toMatchObject({ archived: true, rooms: [] });
+
+    const stranger = await createTestOrg("rt-detail-other");
+    await expect(roomTypeDetail((await actorsOf(stranger)).owner, org.roomTypeId)).rejects.toThrow("Not found");
+    // Tenants read their own kos's types through the Kos tab, not this page, but can() allows it.
+    expect((await roomTypeDetail(tenant, org.roomTypeId)).id).toBe(org.roomTypeId);
   });
 });

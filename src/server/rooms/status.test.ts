@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isActiveOn, isUpcoming, roomStatus } from "./status";
+import { availableFrom, isActiveOn, isUpcoming, roomStatus } from "./status";
 
 const today = "2026-12-15";
 const room = (status: "vacant" | "reserved" | "maintenance" = "vacant") => ({ status });
@@ -41,5 +41,27 @@ describe("date runs", () => {
     expect(isActiveOn(upcoming, today)).toBe(false);
     expect(isUpcoming(upcoming, today)).toBe(true);
     expect(isUpcoming(startsToday, today)).toBe(false);
+  });
+});
+
+describe("availableFrom", () => {
+  it("is the day after the last occupant leaves, once everyone has a last day", () => {
+    expect(availableFrom([{ startsOn: "2026-01-01", endsOn: "2027-01-31" }])).toBe("2027-02-01");
+    expect(
+      availableFrom([
+        { startsOn: "2026-01-01", endsOn: "2027-01-31" },
+        { startsOn: "2026-06-01", endsOn: "2027-02-14" },
+      ]),
+    ).toBe("2027-02-15");
+  });
+
+  it("is null while someone stays on, and for an empty room", () => {
+    expect(
+      availableFrom([
+        { startsOn: "2026-01-01", endsOn: "2027-01-31" },
+        { startsOn: "2026-06-01", endsOn: null },
+      ]),
+    ).toBeNull();
+    expect(availableFrom([])).toBeNull();
   });
 });

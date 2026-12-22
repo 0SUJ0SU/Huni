@@ -1,9 +1,12 @@
+import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { createTestOrg, deleteTestOrgs, insertStay, testInviteCode } from "../../../tests/helpers/orgs";
+import { actorsOf } from "../../../tests/helpers/actors";
+import { createTestOrg, deleteTestOrgs, insertMember, insertRoomType, insertStay, testInviteCode } from "../../../tests/helpers/orgs";
 import { getAdminDb } from "../db/admin-client";
-import { inviteCode, room } from "../db/schema/huni";
+import { newId } from "../db/id";
+import { kos, inviteCode, moveRequest, room } from "../db/schema/huni";
 import type { Actor } from "../permissions/can";
-import { groupRooms, roomsOf, tenantRoom } from "./rooms";
+import { groupRooms, roomsOf, roomsTab, shapeRoomsTab, tenantRoom } from "./rooms";
 
 afterAll(deleteTestOrgs);
 
@@ -18,6 +21,44 @@ describe("groupRooms", () => {
       ["Floor 10", ["10A"]],
       [null, ["Annex"]],
     ]);
+  });
+});
+
+describe("shapeRoomsTab", () => {
+  const base = { groupLabel: "Floor 1", status: "vacant" as const, typeName: "Standard", stays: [], occupants: [], openInvites: 0, waiting: 0, waitingMembers: [] };
+  const person = (memberId: string, startsOn: string, endsOn: string | null = null) => ({ memberId, name: memberId, startsOn, endsOn });
+
+  it("counts people living here today once, the rooms they're in, and people waiting once", () => {
+    const tab = shapeRoomsTab({
+      today: "2026-12-22",
+      typeNames: ["Deluxe", "Standard"],
+      archived: [],
+      rooms: [
+        { ...base, id: "a", name: "1A", stays: [{ startsOn: "2026-01-01", endsOn: null }], occupants: [person("rani", "2026-01-01"), person("ayu", "2026-12-01")] },
+        { ...base, id: "b", name: "1B", stays: [{ startsOn: "2027-01-01", endsOn: null }], occupants: [person("wulan", "2027-01-01")], waiting: 2, waitingMembers: ["nadia", "sinta"] },
+        { ...base, id: "c", name: "1C", waiting: 1, waitingMembers: ["nadia"] },
+      ],
+    });
+    expect(tab.living).toEqual({ people: 2, rooms: 1 });
+    expect(tab.waitingPeople).toBe(2);
+    expect(tab.groups[0]!.rooms.map((r) => [r.name, r.status, r.waiting])).toEqual([
+      ["1A", "occupied", 0],
+      ["1B", "reserved", 2],
+      ["1C", "vacant", 1],
+    ]);
+  });
+
+  it("gives the date a room frees up once every occupant has a last day", () => {
+    const tab = shapeRoomsTab({
+      today: "2026-12-22",
+      typeNames: [],
+      archived: [],
+      rooms: [
+        { ...base, id: "a", name: "2D", stays: [{ startsOn: "2025-08-01", endsOn: "2027-01-31" }], occupants: [person("budi", "2025-08-01", "2027-01-31")] },
+        { ...base, id: "b", name: "2E", stays: [{ startsOn: "2025-08-01", endsOn: null }], occupants: [person("andi", "2025-08-01")] },
+      ],
+    });
+    expect(tab.groups[0]!.rooms.map((r) => r.availableFrom)).toEqual(["2027-02-01", null]);
   });
 });
 
@@ -78,6 +119,56 @@ describe("rooms on Neon", () => {
       [null, [["7B", "occupied"]]],
     ]);
     await expect(roomsOf({ ...owner, kos: {} }, org.kosId)).rejects.toThrow("Not allowed");
+  });
+
+  it("gives the tab's rows: occupants, waitlist counts, type names and archived rooms", async () => {
+    const org = await createTestOrg("shell-rooms-tab");
+    const db = getAdminDb();
+    const { owner, caretaker, tenant } = await actorsOf(org);
+    const [free, old] = await db
+      .insert(room)
+      .values([
+        { orgId: org.orgId, kosId: org.kosId, roomTypeId: org.roomTypeId, name: "2C", groupLabel: "Floor 2" },
+        { orgId: org.orgId, kosId: org.kosId, roomTypeId: org.roomTypeId, name: "OLD", archivedAt: new Date() },
+      ])
+      .returning({ id: room.id });
+    const waiting = await insertMember(org.orgId, "tenant", "waiting");
+    await db.insert(moveRequest).values({
+      orgId: org.orgId,
+      kosId: org.kosId,
+      memberId: org.tenantMemberId,
+      withMemberId: waiting.memberId,
+      fromRoomId: org.roomId,
+      toRoomId: free!.id,
+      status: "pending",
+      position: 1,
+    });
+
+    const tab = await roomsTab(owner, org.kosId);
+    expect(tab.living).toEqual({ people: 1, rooms: 1 });
+    expect(tab.waitingPeople).toBe(2);
+    expect(tab.archived).toEqual([{ id: old!.id, name: "OLD" }]);
+    expect(tab.typeNames).toHaveLength(1);
+    const rows = tab.groups.flatMap((g) => g.rooms);
+    expect(rows.find((r) => r.name === "2C")).toMatchObject({ status: "vacant", waiting: 1, occupants: [] });
+    expect(rows.find((r) => r.name === "7B")).toMatchObject({
+      status: "occupied",
+      occupants: [{ memberId: org.tenantMemberId, startsOn: "2026-01-01", endsOn: null }],
+    });
+    expect((await roomsTab(caretaker, org.kosId)).groups).toEqual(tab.groups);
+    await expect(roomsTab(tenant, org.kosId)).rejects.toThrow("Not allowed");
+  });
+
+  it("gives a kos with types and no rooms its type names", async () => {
+    const org = await createTestOrg("shell-rooms-empty");
+    const db = getAdminDb();
+    const kosId = newId();
+    await db.insert(kos).values({ id: kosId, orgId: org.orgId, name: "Kos Kenanga 5" });
+    await insertRoomType(db, { orgId: org.orgId, kosId, name: "Standard" });
+    const owner = (await actorsOf(org)).owner;
+    const tab = await roomsTab({ ...owner, kos: { ...owner.kos, [kosId]: owner.kos[org.kosId]! } }, kosId);
+    expect(tab).toMatchObject({ groups: [], typeNames: ["Standard"], living: { people: 0, rooms: 0 }, waitingPeople: 0, archived: [] });
+    await db.delete(kos).where(eq(kos.id, kosId));
   });
 
   it("finds the tenant's room and kos, and nothing for others", async () => {

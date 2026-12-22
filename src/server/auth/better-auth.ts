@@ -305,3 +305,22 @@ export async function orgMemberRole(organizationId: string, memberId: string): P
   });
   return row?.role ?? null;
 }
+
+/**
+ * The ids of an org's members with one role, through Better Auth's adapter.
+ * The adapter returns 100 rows unless told otherwise, so the limit is set well
+ * past any real kos.
+ */
+export async function orgMemberIdsWithRole(organizationId: string, role: "caretaker" | "tenant"): Promise<string[]> {
+  const ctx = await auth.$context;
+  const rows = await ctx.adapter.findMany<{ id: string }>({
+    model: "member",
+    where: [
+      { field: "organizationId", value: organizationId },
+      { field: "role", value: role },
+    ],
+    select: ["id"],
+    limit: 10_000,
+  });
+  return rows.map((r) => r.id);
+}
