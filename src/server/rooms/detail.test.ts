@@ -28,7 +28,7 @@ describe("shapeRoomDetail", () => {
     type: { id: "t", name: "Deluxe", sizeLabel: "3×4 m", maxOccupants: 2, facilities: [], customFacilities: [], archived: false, price: 1_750_000 },
     stays: [{ startsOn: "2026-06-15", endsOn: null }],
     occupants: [
-      { occupancyId: "o1", tenancyId: "s", memberId: "rani", name: "Rani", phone: null, startsOn: "2026-06-15", endsOn: null, notice: null, move: null },
+      { occupancyId: "o1", tenancyId: "s", memberId: "rani", name: "Rani", phone: null, startsOn: "2026-06-15", endsOn: null, notice: null, move: null, arrival: null },
     ],
     openCodes: [],
     waitlist: [],

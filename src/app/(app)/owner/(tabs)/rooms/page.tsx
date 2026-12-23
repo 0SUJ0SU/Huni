@@ -18,6 +18,7 @@ import { type RoomRow, roomsTab } from "@/server/shell/rooms";
 import { KosSwitcher } from "../../../_shell/kos-switcher";
 import { ROOM_TYPES_PATH } from "../../room-types/paths";
 import { addRoomsPath, ROOMS_PATH, roomPath } from "../../rooms/paths";
+import { WAITING_PATH } from "../../stays/paths";
 import { TENANTS_PATH } from "../../tenants/paths";
 import { Floor } from "./floor";
 
@@ -82,7 +83,7 @@ export default async function OwnerRooms({ searchParams }: { searchParams: Promi
           secondary={tab.living.people ? t("tenantsCount", { people: tab.living.people, rooms: tab.living.rooms }) : t("tenantsNone")}
           href={TENANTS_PATH}
         />
-        {tab.waitingPeople > 0 && <ListRow icon={Hourglass} title={t("waiting")} secondary={t("waitingPeople", { count: tab.waitingPeople })} />}
+        {tab.waitingPeople > 0 && <ListRow icon={Hourglass} title={t("waiting")} secondary={t("waitingPeople", { count: tab.waitingPeople })} href={WAITING_PATH} />}
       </Card>
       {counts.all > 0 ? (
         <>

@@ -34,6 +34,8 @@ export type LivingHere = {
   /** A notice sent or confirmed and not withdrawn or cancelled. */
   notice: OpenNotice | null;
   move: BookedMove | null;
+  /** The approved move that brings them in, for someone moving in from another room. */
+  arrival: { requestId: string } | null;
 };
 
 export type WaitlistEntry = {
@@ -194,6 +196,13 @@ export async function roomDetail(actor: Actor, roomId: string, now: Date = new D
               select json_build_object('requestId', m.id, 'toRoomId', m.to_room_id, 'toRoomName', tr.name, 'moveOn', m.move_on)
                 from move_request m join room tr on tr.id = m.to_room_id
                where m.status = 'approved' and m.move_on > r.today and m.from_room_id = r.id
+                 and o.member_id in (m.member_id, m.with_member_id)
+               limit 1
+            ),
+            'arrival', (
+              select json_build_object('requestId', m.id)
+                from move_request m
+               where m.status = 'approved' and m.to_room_id = r.id and m.move_on = o.starts_on
                  and o.member_id in (m.member_id, m.with_member_id)
                limit 1
             )))

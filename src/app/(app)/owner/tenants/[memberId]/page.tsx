@@ -13,13 +13,14 @@ import { requireRole } from "@/server/auth/require-role";
 import { NotAllowed, NotFound } from "@/server/errors";
 import { type TenantDetail, tenantDetail } from "@/server/tenants/read";
 import { roomPath } from "../../rooms/paths";
+import { moveRequestPath, noticePath } from "../../stays/paths";
 import { TENANTS_PATH } from "../paths";
 
 /**
  * Tenant detail (OwnerTenantDetail): phone with Call, the emergency contact,
  * and the room with since when, when they move in, or the day they moved out.
- * Then a last day, a booked move or a move request, read only until the
- * screens that decide them. Billing and Extras wait for Phase 2.
+ * Then a last day, a booked move or a move request, each opening its screen.
+ * Billing and Extras wait for Phase 2.
  */
 export default async function TenantDetailPage({ params }: { params: Promise<{ memberId: string }> }) {
   const actor = await requireRole("owner");
@@ -82,10 +83,19 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ m
               icon={CalendarClock}
               title={t("lastDay", { day: formatDay(notice.lastDay, locale) })}
               secondary={notice.confirmedAt ? t("noticeConfirmed", { date: dayOf(notice.confirmedAt) }) : t("noticeSent", { date: dayOf(notice.sentAt) })}
+              href={noticePath(notice.id)}
             />
           )}
-          {move && <ListRow icon={CalendarClock} title={t("movingTo", { room: move.toRoomName, day: formatDay(move.moveOn, locale) })} />}
-          {request && <ListRow icon={CalendarClock} title={request.status === "waiting" ? t("waiting", { room: request.toRoomName }) : t("asked", { room: request.toRoomName })} />}
+          {move && (
+            <ListRow icon={CalendarClock} title={t("movingTo", { room: move.toRoomName, day: formatDay(move.moveOn, locale) })} href={moveRequestPath(move.requestId)} />
+          )}
+          {request && (
+            <ListRow
+              icon={CalendarClock}
+              title={request.status === "waiting" ? t("waiting", { room: request.toRoomName }) : t("asked", { room: request.toRoomName })}
+              href={moveRequestPath(request.id)}
+            />
+          )}
         </Card>
       )}
     </>

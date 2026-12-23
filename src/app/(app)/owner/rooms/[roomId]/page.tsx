@@ -1,8 +1,11 @@
-import { CalendarClock, Pencil, QrCode, UserPlus } from "lucide-react";
+import { CalendarClock, CalendarX, DoorOpen, KeyRound, Pencil, QrCode, UserPlus } from "lucide-react";
 import { notFound } from "next/navigation";
+import { Fragment } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Card } from "@/components/card";
+import { Initial } from "@/components/initial";
 import { ListRow } from "@/components/list-row";
+import { PlaceNumber } from "@/components/place-number";
 import { ScreenHeader } from "@/components/screen-header";
 import { Section } from "@/components/section";
 import { parseLocale } from "@/i18n/config";
@@ -15,34 +18,21 @@ import { type RoomDetail, roomDetail } from "@/server/rooms/detail";
 import { listRoomTypes } from "@/server/rooms/room-types";
 import { ArchiveRoom, RestoreRoom } from "../archive-room";
 import { invitePath, newTenantInvitePath } from "../../invites/paths";
+import { CancelMoveIn } from "../../stays/cancel-move-in";
+import { CancelNotice } from "../../stays/notice-forms";
+import { checkOutPath, moveRequestPath, moveTenantPath, noticePath } from "../../stays/paths";
+import { checkOutable, movable } from "../../stays/who";
 import { tenantPath } from "../../tenants/paths";
 import { editRoomPath, ROOMS_PATH } from "../paths";
-
-/** The first letter of a name on a grey disc (OwnerRoomDetail's Living here). */
-function Initial({ name }: { name: string }) {
-  return (
-    <span aria-hidden="true" className="flex size-9 flex-none items-center justify-center rounded-full bg-surface-sunken font-display text-body font-bold text-ink">
-      {firstName(name).charAt(0).toLocaleUpperCase() || "?"}
-    </span>
-  );
-}
-
-/** A waitlist place, 1, 2, … (OwnerRoomWaitlist). */
-function Place({ n }: { n: number }) {
-  return (
-    <span aria-hidden="true" className="flex size-7 flex-none items-center justify-center rounded-full bg-surface-sunken text-secondary font-semibold text-ink tabular-nums">
-      {n}
-    </span>
-  );
-}
 
 /**
  * Room detail for owners (OwnerRoomDetail, OwnerRoomWaitlist): the type with
  * its size and facilities and the rent, floor and kos, who lives there or is
  * moving in, last days and booked moves, its open codes and Invite a tenant
- * while there's space, the waitlist in order, then Manage.
- * An archived room shows Restore alone. Moves, notices and check-out come with
- * their own screens.
+ * while there's space, the waitlist in order, then Manage: Edit room, a move
+ * for each person who can move, Check out, cancelling a move-in to come, and
+ * Archive. A confirmed notice can be cancelled here. Notices, booked moves and
+ * the waitlist open their own screens. An archived room shows Restore alone.
  */
 export default async function RoomDetailPage({ params }: { params: Promise<{ roomId: string }> }) {
   const actor = await requireRole("owner");
@@ -83,9 +73,11 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
   }
 
   const about = [room.type.sizeLabel, ...room.type.facilities.map((key) => tFacility(key)), ...room.type.customFacilities].filter(Boolean).join(", ");
-  const leaving = room.occupants.filter((o) => o.notice || o.move);
+  const leaving = room.occupants.filter((o) => o.notice || o.move || o.endsOn);
   const shared = room.occupants.length > 1;
   const askedOn = (at: string) => formatDayMonth(todayIn(room.timeZone, new Date(at)), locale);
+  const leavers = checkOutable(room.occupants);
+  const arriving = room.occupants.filter((o) => o.state === "upcoming");
 
   return (
     <>
@@ -126,29 +118,41 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
           <Card>
             {leaving.map((o) =>
               o.notice ? (
+                <Fragment key={o.notice.id}>
+                  <ListRow
+                    icon={CalendarClock}
+                    title={
+                      shared
+                        ? t("nameLastDay", { name: o.name, day: formatDay(o.notice.lastDay, locale) })
+                        : t("lastDay", { day: formatDay(o.notice.lastDay, locale) })
+                    }
+                    secondary={
+                      o.notice.confirmedAt
+                        ? t("noticeConfirmed", { date: askedOn(o.notice.confirmedAt) })
+                        : t("noticeSent", { date: askedOn(o.notice.sentAt) })
+                    }
+                    href={noticePath(o.notice.id)}
+                  />
+                  {o.notice.confirmedAt && <CancelNotice noticeId={o.notice.id} name={firstName(o.name)} roomName={room.name} shared={shared} />}
+                </Fragment>
+              ) : o.move ? (
                 <ListRow
-                  key={o.notice.id}
+                  key={o.move.requestId}
                   icon={CalendarClock}
                   title={
                     shared
-                      ? t("nameLastDay", { name: o.name, day: formatDay(o.notice.lastDay, locale) })
-                      : t("lastDay", { day: formatDay(o.notice.lastDay, locale) })
+                      ? t("nameMovingTo", { name: o.name, room: o.move.toRoomName, day: formatDay(o.move.moveOn, locale) })
+                      : t("movingTo", { room: o.move.toRoomName, day: formatDay(o.move.moveOn, locale) })
                   }
-                  secondary={
-                    o.notice.confirmedAt
-                      ? t("noticeConfirmed", { date: askedOn(o.notice.confirmedAt) })
-                      : t("noticeSent", { date: askedOn(o.notice.sentAt) })
-                  }
+                  href={moveRequestPath(o.move.requestId)}
                 />
               ) : (
+                // A last day from a check-out, with no notice behind it.
                 <ListRow
-                  key={o.move!.requestId}
+                  key={o.occupancyId}
                   icon={CalendarClock}
-                  title={
-                    shared
-                      ? t("nameMovingTo", { name: o.name, room: o.move!.toRoomName, day: formatDay(o.move!.moveOn, locale) })
-                      : t("movingTo", { room: o.move!.toRoomName, day: formatDay(o.move!.moveOn, locale) })
-                  }
+                  title={shared ? t("nameLastDay", { name: o.name, day: formatDay(o.endsOn!, locale) }) : t("lastDay", { day: formatDay(o.endsOn!, locale) })}
+                  secondary={t("checkedOut")}
                 />
               ),
             )}
@@ -183,9 +187,10 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
               {room.waitlist.map((w) => (
                 <ListRow
                   key={w.requestId}
-                  leading={<Place n={w.place} />}
+                  leading={<PlaceNumber n={w.place} />}
                   title={w.withName ? t("waitlistWith", { name: w.name, with: w.withName }) : w.name}
                   secondary={t("waitlistFrom", { room: w.fromRoomName, date: askedOn(w.askedAt) })}
+                  href={moveRequestPath(w.requestId)}
                 />
               ))}
             </Card>
@@ -201,6 +206,25 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
       <Section title={t("manage")}>
         <Card>
           <ListRow icon={Pencil} title={t("edit")} secondary={t("editHint")} href={editRoomPath(room.id)} />
+          {movable(room.occupants).map((o) => (
+            <ListRow key={o.occupancyId} icon={KeyRound} title={t("moveTo", { name: firstName(o.name) })} href={moveTenantPath(room.id, o.occupancyId)} />
+          ))}
+          {leavers.length > 0 && (
+            <ListRow icon={DoorOpen} title={leavers.length === 1 ? t("checkOutName", { name: firstName(leavers[0]!.name) }) : t("checkOut")} href={checkOutPath(room.id)} />
+          )}
+          {arriving.map((o) =>
+            o.arrival ? (
+              <ListRow
+                key={o.occupancyId}
+                icon={CalendarX}
+                title={t("cancelMove", { name: firstName(o.name) })}
+                secondary={t("movingInOn", { day: formatDay(o.startsOn, locale) })}
+                href={moveRequestPath(o.arrival.requestId)}
+              />
+            ) : (
+              <CancelMoveIn key={o.occupancyId} occupancyId={o.occupancyId} name={firstName(o.name)} roomName={room.name} day={formatDay(o.startsOn, locale)} />
+            ),
+          )}
           <ArchiveRoom roomId={room.id} name={room.name} empty={room.empty} />
         </Card>
       </Section>
