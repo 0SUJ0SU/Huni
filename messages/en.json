@@ -552,6 +552,10 @@
       "regenerate": "Make a new code",
       "regenerateHint": "The old one stops working",
       "cancel": "Cancel code",
+      "cancelTitle": "Cancel this code?",
+      "cancelText": "Anyone you've sent it to can't use it any more.",
+      "cancelYes": "Cancel code",
+      "cancelNo": "Keep it",
       "reservedNote": "Room {room} shows as Reserved until the code is used or cancelled.",
       "closed": {
         "used": "This code has been used.",
@@ -566,6 +570,55 @@
       "printCaretaker": "Caretaker",
       "printScan": "Scan with your phone's camera, or enter the code at {site}",
       "printAgain": "Print"
+    },
+    "tenants": {
+      "title": "Tenants",
+      "segments": "Tenants by stay",
+      "current": "Current",
+      "upcoming": "Moving in",
+      "former": "Moved out",
+      "segmentCount": "{label}, {count, plural, one {# person} other {# people}}",
+      "search": "Search by name or room",
+      "noMatch": "No one matches {query}.",
+      "room": "{room}",
+      "roomWith": "{room}, with {name}",
+      "leaving": "Leaving {date}",
+      "from": "From {date}",
+      "left": "Left {date}",
+      "formerHint": "They can still open Huni, read only, for 90 days after moving out.",
+      "empty": {
+        "current": {
+          "title": "No one lives here yet",
+          "text": "Tenants show up here once they join with a code."
+        },
+        "upcoming": {
+          "title": "No one moving in",
+          "text": "Tenants with a move-in date to come show up here."
+        },
+        "former": {
+          "title": "No one moved out lately",
+          "text": "Tenants who left in the last 90 days show up here."
+        }
+      },
+      "phone": "Phone",
+      "call": "Call",
+      "callName": "Call {name}",
+      "noPhone": "No phone number yet",
+      "emergency": "{name}, {relation}",
+      "emergencyLine": "Emergency contact, {phone}",
+      "emergencyNoPhone": "Emergency contact",
+      "roomTitle": "Room {room}",
+      "roomTitleWith": "Room {room}, with {name}",
+      "since": "Since {date}",
+      "movesIn": "Moves in {day}",
+      "movedOut": "Moved out on {date}",
+      "stay": "Stay",
+      "lastDay": "Last day {day}",
+      "noticeConfirmed": "You confirmed this on {date}",
+      "noticeSent": "Sent {date}, not confirmed yet",
+      "movingTo": "Moving to {room} on {day}",
+      "asked": "Asked to move to {room}",
+      "waiting": "Waiting for {room}"
     }
   },
   "facility": {

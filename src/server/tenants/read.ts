@@ -133,6 +133,7 @@ export type OpenMoveRequest = {
 export type TenantDetail = TenantRow & {
   kosId: string;
   kosName: string;
+  timeZone: KosTimeZone;
   phone: string | null;
   /** Owners only. Null when there's none, or for caretakers. */
   emergency: { name: string | null; relation: string | null; phone: string | null } | null;
@@ -199,6 +200,7 @@ export async function tenantDetail(actor: Actor, memberId: string, now: Date = n
     ...rowOf(raw, state, stay),
     kosId: stay.kosId,
     kosName: stay.kosName,
+    timeZone: stay.timezone,
     phone: raw.phone,
     emergency:
       hasEmergency && can(actor, "occupant.readEmergency", stay.kosId, { memberId })

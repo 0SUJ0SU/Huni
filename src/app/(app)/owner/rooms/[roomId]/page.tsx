@@ -15,6 +15,7 @@ import { type RoomDetail, roomDetail } from "@/server/rooms/detail";
 import { listRoomTypes } from "@/server/rooms/room-types";
 import { ArchiveRoom, RestoreRoom } from "../archive-room";
 import { invitePath, newTenantInvitePath } from "../../invites/paths";
+import { tenantPath } from "../../tenants/paths";
 import { editRoomPath, ROOMS_PATH } from "../paths";
 
 /** The first letter of a name on a grey disc (OwnerRoomDetail's Living here). */
@@ -113,6 +114,7 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
                 leading={<Initial name={o.name} />}
                 title={o.name}
                 secondary={o.state === "upcoming" ? t("movingInOn", { day: formatDay(o.startsOn, locale) }) : t("since", { date: formatDayWithYear(o.startsOn, locale) })}
+                href={tenantPath(o.memberId)}
               />
             ))}
           </Card>

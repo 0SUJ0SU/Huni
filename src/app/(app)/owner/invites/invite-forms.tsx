@@ -6,6 +6,7 @@ import { type ReactNode, useActionState, useId, useState } from "react";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { ListRow } from "@/components/list-row";
+import { Sheet } from "@/components/sheet";
 import { TextField } from "@/components/text-field";
 import { parseLocale } from "@/i18n/config";
 import { type RefusalData, refusalMessage } from "@/i18n/refusal";
@@ -54,7 +55,8 @@ export function NewInviteForm({ roomId, today }: { roomId: string; today: IsoDat
 /**
  * The open code's page around its card (OwnerInviteTenant): the move-in date,
  * which "Make a new code" uses, then the card, then Make a new code and
- * Cancel code. The card sits between, so the date posts through `form`.
+ * Cancel code, which a sheet confirms since a link already shared stops
+ * working. The card sits between, so the date posts through `form`.
  */
 export function OpenInviteForm({ inviteId, moveInOn: saved, card }: { inviteId: string; moveInOn: IsoDate; card: ReactNode }) {
   const t = useTranslations("owner.invites");
@@ -62,6 +64,9 @@ export function OpenInviteForm({ inviteId, moveInOn: saved, card }: { inviteId: 
   const [regenState, regenerate, regenerating] = useActionState<InviteFormState, FormData>(regenerateInviteAction.bind(null, inviteId), {});
   const [revokeState, revoke, revoking] = useActionState<InviteFormState>(revokeInviteAction.bind(null, inviteId), {});
   const [moveInOn, setMoveInOn] = useState(saved);
+  // The sheet belongs to the state it was opened from, so a refusal closes it.
+  const [confirmAt, setConfirmAt] = useState<InviteFormState | null>(null);
+  const heading = useId();
   const regenRefused = useInviteRefusal(regenerating ? undefined : regenState.refusal);
   const revokeRefused = useInviteRefusal(revoking ? undefined : revokeState.refusal);
   const other = regenRefused.other ?? revokeRefused.other;
@@ -72,10 +77,26 @@ export function OpenInviteForm({ inviteId, moveInOn: saved, card }: { inviteId: 
       <form id={formId} noValidate action={regenerate} className="flex flex-col gap-3">
         <Card>
           <ListRow icon={RefreshCw} title={t("regenerate")} secondary={t("regenerateHint")} button={{ type: "submit", "aria-busy": regenerating || undefined }} />
-          <ListRow danger icon={X} title={t("cancel")} button={{ type: "submit", formAction: revoke, "aria-busy": revoking || undefined }} />
+          <ListRow danger icon={X} title={t("cancel")} button={{ onClick: () => setConfirmAt(revokeState), "aria-haspopup": "dialog" }} />
         </Card>
         {other !== undefined && <p role="alert" className="px-1 text-secondary font-medium text-danger-text">{other}</p>}
       </form>
+      <Sheet open={confirmAt === revokeState} onClose={() => setConfirmAt(null)} labelledBy={heading}>
+        <div className="flex flex-col gap-2 px-1">
+          <h2 id={heading} className="font-display text-sheet break-words">
+            {t("cancelTitle")}
+          </h2>
+          <p className="text-body text-ink-2">{t("cancelText")}</p>
+        </div>
+        <form action={revoke} className="flex flex-col gap-2">
+          <Button type="submit" block pending={revoking}>
+            {t("cancelYes")}
+          </Button>
+          <Button variant="white" edge block autoFocus onClick={() => setConfirmAt(null)}>
+            {t("cancelNo")}
+          </Button>
+        </form>
+      </Sheet>
     </>
   );
 }

@@ -103,6 +103,7 @@ describe("tenant readers on Neon", () => {
     const detail = await tenantDetail(owner, org.tenantMemberId);
     expect(detail).toMatchObject({
       state: "current",
+      timeZone: "Asia/Jakarta",
       roomName: "7B",
       startsOn: "2026-01-01",
       phone: "+6281234567890",

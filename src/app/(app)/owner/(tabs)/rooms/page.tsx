@@ -18,6 +18,7 @@ import { type RoomRow, roomsTab } from "@/server/shell/rooms";
 import { KosSwitcher } from "../../../_shell/kos-switcher";
 import { ROOM_TYPES_PATH } from "../../room-types/paths";
 import { addRoomsPath, ROOMS_PATH, roomPath } from "../../rooms/paths";
+import { TENANTS_PATH } from "../../tenants/paths";
 import { Floor } from "./floor";
 
 /** Floors after these open from a "See floor 3" row, as OwnerRooms draws them. */
@@ -79,6 +80,7 @@ export default async function OwnerRooms({ searchParams }: { searchParams: Promi
           icon={Users}
           title={t("tenants")}
           secondary={tab.living.people ? t("tenantsCount", { people: tab.living.people, rooms: tab.living.rooms }) : t("tenantsNone")}
+          href={TENANTS_PATH}
         />
         {tab.waitingPeople > 0 && <ListRow icon={Hourglass} title={t("waiting")} secondary={t("waitingPeople", { count: tab.waitingPeople })} />}
       </Card>
