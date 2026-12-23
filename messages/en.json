@@ -220,7 +220,9 @@
       "tenants": "Invite tenants",
       "tenantsDetail": "A code or QR per room",
       "caretaker": "Add a caretaker",
-      "caretakerDetail": "Optional"
+      "caretakerDetail": "Optional",
+      "add": "Add",
+      "invite": "Invite"
     },
     "rooms": {
       "status": {
@@ -749,6 +751,22 @@
       "codeFor": "Caretaker code",
       "forOne": "For one person. Works once, until {day}",
       "backToCaretakers": "Back to Caretakers"
+    },
+    "todo": {
+      "title": "To do",
+      "noticeTitle": "{name} is moving out",
+      "noticeLine": "{room}, last day {day}",
+      "confirm": "Confirm",
+      "requestTitle": "{name} wants to move to {room}",
+      "requestTitleWith": "{name} and {with} want to move to {room}",
+      "requestLine": "From {from}, {type}",
+      "requestLineOthers": "From {from}, {type}. {count, plural, one {# other waiting} other {# others waiting}}",
+      "checkInTitle": "Check-in for {room} not done",
+      "checkInLine": "{name} moved in {day}",
+      "checkOutTitle": "Check-out for {room} not done",
+      "checkOutLine": "{name}'s last day was {day}",
+      "inKos": "{kos}. {line}",
+      "nothingTitle": "Nothing needs you"
     }
   },
   "facility": {

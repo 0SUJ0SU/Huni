@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { IsoDate } from "@/lib/dates";
+import type { FirstDayTicks } from "@/lib/first-day";
 import { type CheckDue, checksDueSql } from "../checks/due";
 import type { moveOutReason } from "../db/schema/huni";
 import { withOrg } from "../db/with-org";
@@ -95,14 +96,8 @@ export async function ownerTodo(actor: Actor, kosIds: readonly string[], now: Da
   });
 }
 
-export type FirstDaySteps = {
-  /** The kos has a room. */
-  rooms: boolean;
-  /** A tenant has lived or is moving in here. */
-  tenants: boolean;
-  /** A caretaker joined with a code for this kos, or is assigned to it. */
-  caretaker: boolean;
-};
+/** Rooms: the kos has a room. Tenants: someone has lived or is moving in here. Caretaker: one joined with a code for it, or is assigned to it. */
+export type FirstDaySteps = FirstDayTicks;
 
 /** Ticks for Home's first-day list, for one kos. */
 export async function firstDaySteps(actor: Actor, kosId: string): Promise<FirstDaySteps> {
