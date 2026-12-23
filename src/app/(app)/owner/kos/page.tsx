@@ -8,7 +8,7 @@ import { parseLocale } from "@/i18n/config";
 import { formatDayWithYear } from "@/i18n/format";
 import { requireRole } from "@/server/auth/require-role";
 import { kosList } from "@/server/kos/read";
-import { ADD_KOS_PATH, kosPath } from "./paths";
+import { ADD_KOS_PATH, ARCHIVED_KOS_ID, kosPath } from "./paths";
 
 /** Your kos (OwnerKosList): each kos with its rooms and area, Add a kos, and archived kos at the foot when there are any. */
 export default async function YourKosPage() {
@@ -30,7 +30,7 @@ export default async function YourKosPage() {
         <ListRow icon={Plus} title={t("add")} href={ADD_KOS_PATH} />
       </Card>
       {list.archived.length > 0 && (
-        <Section title={t("archived")}>
+        <Section id={ARCHIVED_KOS_ID} title={t("archived")}>
           <Card>
             {list.archived.map((kos) => (
               <ListRow

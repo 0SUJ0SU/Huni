@@ -12,6 +12,7 @@ import type { Actor } from "@/server/permissions/can";
 import { listPlaces } from "@/server/onboarding/places";
 import { parseTheme } from "@/theme/theme";
 import { headers } from "next/headers";
+import type { ReactNode } from "react";
 import { FreshDemo } from "../../(public)/_ui/fresh-demo";
 import { signOut } from "../../session-actions";
 import { NameRow, type PlaceChoice, SeeDemoAs, SwitchPlace, ThemeSetting } from "./account-parts";
@@ -22,9 +23,9 @@ import { firstName } from "@/lib/first-name";
  * who you are, your name (editable) and email, the theme, "Switch place" with
  * more than one membership, and Sign out. Demo users see "See this demo as"
  * and "Start a fresh demo" instead of the email.
- * Owner settings rows for later phases aren't shown yet.
+ * `roleSections` sit under who you are: the owner's Your kos and People.
  */
-export async function AccountView({ actor }: { actor: Actor }) {
+export async function AccountView({ actor, roleSections }: { actor: Actor; roleSections?: ReactNode }) {
   const [t, session, places] = await Promise.all([getTranslations(), currentSession(), listPlaces(await headers())]);
   if (!session) return null;
   const { user } = session;
@@ -51,6 +52,8 @@ export async function AccountView({ actor }: { actor: Actor }) {
           <span className="text-secondary text-ink-muted">{roleLabel(role)}</span>
         </span>
       </Card>
+
+      {roleSections}
 
       <Section title={t("shell.accountPage.profile")}>
         <Card>

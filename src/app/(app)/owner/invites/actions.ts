@@ -8,6 +8,7 @@ import { requireRole } from "@/server/auth/require-role";
 import { createTenantInvite, regenerateInvite, revokeInvite } from "@/server/invites/invites";
 import { inviteDetail } from "@/server/invites/read";
 import { refusalData } from "@/server/refusal-data";
+import { CARETAKERS_PATH } from "../caretakers/paths";
 import { roomPath } from "../rooms/paths";
 import { invitePath } from "./paths";
 
@@ -40,7 +41,7 @@ export async function regenerateInviteAction(inviteId: string, _: InviteFormStat
   redirect(invitePath(fresh));
 }
 
-/** Cancel code, then back to the room. */
+/** Cancel code, then back to the room, or to Caretakers for a caretaker code. */
 export async function revokeInviteAction(inviteId: string): Promise<InviteFormState> {
   const actor = await requireRole("owner");
   let roomId: string | null;
@@ -51,5 +52,5 @@ export async function revokeInviteAction(inviteId: string): Promise<InviteFormSt
     return { refusal: refusalData(error, "invite") };
   }
   revalidatePath("/owner", "layout");
-  redirect(roomId ? roomPath(roomId) : "/owner");
+  redirect(roomId ? roomPath(roomId) : CARETAKERS_PATH);
 }

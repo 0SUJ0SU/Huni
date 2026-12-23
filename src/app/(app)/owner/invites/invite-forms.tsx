@@ -56,9 +56,10 @@ export function NewInviteForm({ roomId, today }: { roomId: string; today: IsoDat
  * The open code's page around its card (OwnerInviteTenant): the move-in date,
  * which "Make a new code" uses, then the card, then Make a new code and
  * Cancel code, which a sheet confirms since a link already shared stops
- * working. The card sits between, so the date posts through `form`.
+ * working. The card sits between, so the date posts through `form`. A
+ * caretaker code has no date.
  */
-export function OpenInviteForm({ inviteId, moveInOn: saved, card }: { inviteId: string; moveInOn: IsoDate; card: ReactNode }) {
+export function OpenInviteForm({ inviteId, moveInOn: saved, card }: { inviteId: string; moveInOn: IsoDate | null; card: ReactNode }) {
   const t = useTranslations("owner.invites");
   const formId = useId();
   const [regenState, regenerate, regenerating] = useActionState<InviteFormState, FormData>(regenerateInviteAction.bind(null, inviteId), {});
@@ -72,7 +73,9 @@ export function OpenInviteForm({ inviteId, moveInOn: saved, card }: { inviteId: 
   const other = regenRefused.other ?? revokeRefused.other;
   return (
     <>
-      <MoveInField form={formId} value={moveInOn} onChange={setMoveInOn} hint={moveInOn === saved ? t("moveInHint") : t("moveInChanged")} error={regenRefused.date} />
+      {moveInOn !== null && (
+        <MoveInField form={formId} value={moveInOn} onChange={setMoveInOn} hint={moveInOn === saved ? t("moveInHint") : t("moveInChanged")} error={regenRefused.date} />
+      )}
       {card}
       <form id={formId} noValidate action={regenerate} className="flex flex-col gap-3">
         <Card>

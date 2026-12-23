@@ -6,6 +6,7 @@ import {
   formatDay,
   formatDayMonth,
   formatDayWithYear,
+  formatList,
   formatShortDate,
   formatTime,
   rupiah,
@@ -95,6 +96,13 @@ describe("dates and times in the kos's time zone", () => {
     expect(formatDayWithYear("2026-11-02", "en")).toBe("2 Nov 2026");
     expect(formatDayWithYear("2026-11-02", "id")).toBe("2 Nov 2026");
     expect(formatDayWithYear("2026-08-17", "id")).toBe("17 Agu 2026");
+  });
+
+  it("list: and, dan", () => {
+    expect(formatList(["Kos Melati 12"], "en")).toBe("Kos Melati 12");
+    expect(formatList(["Kos Melati 12", "Kos Kenanga 5"], "en")).toBe("Kos Melati 12 and Kos Kenanga 5");
+    expect(formatList(["3D", "3E", "3F"], "en")).toBe("3D, 3E and 3F");
+    expect(formatList(["3D", "3E"], "id")).toBe("3D dan 3E");
   });
 
   it("time: 09:00 and 09.00", () => {

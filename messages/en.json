@@ -325,7 +325,12 @@
       "fresh": "Start a fresh demo",
       "freshDetail": "A new copy, with the data as it started",
       "signOut": "Sign out",
-      "current": "Current"
+      "current": "Current",
+      "yourKos": "Your kos",
+      "archivedKos": "Archived kos",
+      "people": "People",
+      "caretakers": "Caretakers",
+      "noCaretakers": "No caretakers yet"
     },
     "notAllowed": {
       "title": "Only {owner} can change this",
@@ -715,6 +720,35 @@
       "freed": "The {count, plural, one {# person} other {# people}} waiting for {room} hear it's free from {day}. Do the room check on the last day.",
       "roomCheck": "Do the room check on the last day.",
       "submit": "Check out {name}"
+    },
+    "caretakers": {
+      "title": "Caretakers",
+      "invite": "Invite a caretaker",
+      "noKos": "No kos switched on",
+      "openCode": "Open code for {kos}",
+      "openCodeLine": "Works until {day}",
+      "togglesAt": "At {kos}, caretakers can",
+      "canPost": "Post on the board",
+      "canBroadcast": "Send urgent broadcasts",
+      "canRecordCash": "Record cash payments",
+      "alwaysSee": "They always see requests, packages, guests, meter readings and check-ins for their kos. Never money reports or prices.",
+      "phone": "Phone",
+      "noPhone": "No phone number",
+      "call": "Call",
+      "callName": "Call {name}",
+      "since": "Caretaker since",
+      "looksAfter": "Looks after",
+      "onlySwitchedOn": "{name} only sees the kos switched on.",
+      "remove": "Remove {name}",
+      "removeHint": "Access ends straight away. What was done stays in the history.",
+      "removeTitle": "Remove {name}?",
+      "removeText": "{name} can't open this kos in Huni any more. Coming back takes a new code.",
+      "removeYes": "Remove caretaker",
+      "removeNo": "Keep",
+      "kos": "Kos",
+      "codeFor": "Caretaker code",
+      "forOne": "For one person. Works once, until {day}",
+      "backToCaretakers": "Back to Caretakers"
     }
   },
   "facility": {
