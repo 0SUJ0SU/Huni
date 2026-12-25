@@ -67,14 +67,14 @@ test("moving out: waiting for the owner, then confirmed, and moved out with only
   await expect(main).toContainText(`Your last day${day(lastDay)}In 15 days`);
   const steps = section(page, "Before you go");
   await expect(steps).toContainText(`Waiting for Ibu Sari to confirmNotice sent ${formatDayMonth(today(), "en")}`);
-  await expect(page.getByRole("img", { name: "Step 1 of 2" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "0 of 2 steps done" })).toBeVisible();
   await expect(section(page, "Get set up")).toHaveCount(0);
 
   await confirmNotice(setup, { startsOn, endsOn: lastDay });
   await page.reload();
   await expect(steps).toContainText(`Notice confirmedBy Ibu Sari on ${formatDayMonth(today(), "en")}`);
   await expect(steps).toContainText(`Room checkWith Pak Joko${day(lastDay)}`);
-  await expect(page.getByRole("img", { name: "Step 2 of 2" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "1 of 2 steps done" })).toBeVisible();
 
   const left = addDays(today(), -1);
   await setStay(setup, { startsOn, endsOn: left });

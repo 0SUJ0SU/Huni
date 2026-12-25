@@ -8,6 +8,7 @@ const cleanup = vi.hoisted(() => vi.fn());
 const prune = vi.hoisted(() => vi.fn());
 const emptyStorage = vi.hoisted(() => vi.fn());
 const pruneJoins = vi.hoisted(() => vi.fn());
+const clearPictures = vi.hoisted(() => vi.fn());
 
 vi.mock("@sentry/nextjs", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@sentry/nextjs")>()),
@@ -24,6 +25,9 @@ cleanup.mockResolvedValue({ orgIds: ["org_a", "org_b"], deletedOrgs: 2, deletedU
 // Pruning is tested in server/auth/rate-limit.test.ts.
 vi.mock("@/server/auth/rate-limit", () => ({ pruneRateLimits: prune }));
 prune.mockResolvedValue(4);
+// Tested in server/auth/google-pictures.test.ts.
+vi.mock("@/server/auth/google-pictures", () => ({ clearGooglePictures: clearPictures }));
+clearPictures.mockResolvedValue(3);
 
 const { GET } = await import("./route");
 
@@ -80,6 +84,7 @@ describe("GET /api/cron/daily", () => {
       failedPrefixes: 0,
       deletedRateLimits: 4,
       deletedJoinAttempts: 7,
+      clearedGooglePictures: 3,
     });
     expect(prune).toHaveBeenCalledOnce();
     expect(emptyStorage.mock.invocationCallOrder[0]).toBeGreaterThan(cleanup.mock.invocationCallOrder.at(-1)!);

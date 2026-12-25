@@ -155,7 +155,15 @@
           "light": "#111315",
           "dark": "#1C1E20"
         },
-        "usage": "Dark blocks: the wifi card on Kos, the avatar. Neutral, never tinted."
+        "usage": "Dark blocks: the wifi card on Kos. Neutral, never tinted."
+      },
+      {
+        "name": "avatar",
+        "value": {
+          "light": "#111315",
+          "dark": "#2A2C2F"
+        },
+        "usage": "The account button in headers and the avatar on Account, with a lime initial."
       },
       {
         "name": "on-hero",

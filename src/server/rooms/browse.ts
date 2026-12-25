@@ -165,7 +165,7 @@ export type TenantRoomDetail = {
   timeZone: KosTimeZone;
   today: IsoDate;
   yours: boolean;
-  type: { name: string; sizeLabel: string | null; maxOccupants: number; facilities: FacilityKey[]; customFacilities: string[] };
+  type: { id: string; name: string; sizeLabel: string | null; maxOccupants: number; facilities: FacilityKey[]; customFacilities: string[] };
   /** For new tenants, which a move pays. For their own room, what their stay pays. */
   price: Rupiah;
   availability: Availability;
@@ -220,7 +220,7 @@ export async function tenantRoomDetail(actor: Actor, roomId: string, now: Date =
       select r.id, r.name, r.group_label as "groupLabel", r.kos_id as "kosId", r.timezone as "timeZone", r.today::text as "today",
         r.archived_at is not null as "archived", r.status, r.rent_override::int as "rentOverride",
         ${staysJson(sql`r.today`)} as "stays", ${openInvites(at)} as "openInvites", ${freeFromSql(at, sql`r.today`)} as "freeFrom",
-        json_build_object('name', t.name, 'sizeLabel', t.size_label, 'maxOccupants', t.max_occupants,
+        json_build_object('id', t.id, 'name', t.name, 'sizeLabel', t.size_label, 'maxOccupants', t.max_occupants,
           'facilities', t.facilities, 'customFacilities', t.custom_facilities, 'price', t.price) as "type",
         json_build_object('roomId', o.room_id, 'roomName', o.room_name, 'startsOn', o.starts_on, 'endsOn', o.ends_on,
           'noticed', exists (select 1 from move_out_notice n where n.occupancy_id = o.id and n.status in ('sent', 'confirmed')),

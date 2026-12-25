@@ -52,7 +52,8 @@ export function MovingOut({
   locale: Locale;
 }) {
   const t = useTranslations("tenant.home");
-  const at = confirmed ? 2 : 1;
+  // The bar fills as steps finish, not as they start.
+  const finished = (confirmed ? 1 : 0) + (stay.checkedOut ? 1 : 0);
   const days = daysBetween(stay.today, lastDay);
   const dayOf = (moment: string) => formatDayMonth(todayIn(stay.timeZone, new Date(moment)), locale);
   const { notice, checkedOut } = stay;
@@ -67,9 +68,9 @@ export function MovingOut({
           </div>
           <Icon icon={DoorOpen} size={28} className="flex-none text-ink-muted" />
         </div>
-        <div role="img" aria-label={t("stepOf", { n: at, total: STEPS })} className="grid grid-cols-2 gap-1">
+        <div role="img" aria-label={t("stepsDone", { done: finished, total: STEPS })} className="grid grid-cols-2 gap-1">
           {Array.from({ length: STEPS }, (_, i) => (
-            <span key={i} className={cx("h-1.5 rounded-full", i < at ? "bg-action" : "bg-surface-sunken")} />
+            <span key={i} className={cx("h-1.5 rounded-full", i < finished ? "bg-action" : "bg-surface-sunken")} />
           ))}
         </div>
       </Card>

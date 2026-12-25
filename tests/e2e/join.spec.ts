@@ -159,7 +159,7 @@ test("a caretaker joins by code", async ({ page }) => {
   await expect(card(page)).toContainText(/Caretaker\s*Kos Melati 12/);
   await expect(card(page)).not.toContainText("Rp");
   const phone = page.getByLabel("Phone");
-  await expect(phone).toHaveAccessibleDescription("Ibu Sari and the tenants use this to reach you.");
+  await expect(phone).toHaveAccessibleDescription("Ibu Sari uses this to reach you.");
   await phone.fill("0812 7788 9900");
   await phone.press("Enter");
   await expect(page).toHaveURL(/\/caretaker$/, SLOW);

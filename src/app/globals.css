@@ -108,6 +108,7 @@
   --color-lime-ink: var(--lime-ink);
   --color-lime-soft: var(--lime-soft);
   --color-on-lime-soft: var(--on-lime-soft);
+  --color-avatar: var(--avatar);
   --color-hero: var(--hero);
   --color-on-hero: var(--on-hero);
   --color-on-hero-muted: var(--on-hero-muted);

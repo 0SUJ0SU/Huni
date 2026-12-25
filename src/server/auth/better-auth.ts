@@ -171,8 +171,16 @@ export const auth = betterAuth({
   },
 
   databaseHooks: {
+    // Huni never shows Google's picture, so its link isn't kept. The ID token
+    // carries the link too, and nothing reads it after sign-in.
+    account: {
+      create: { before: async (account) => ({ data: { ...account, idToken: null } }) },
+      update: { before: async (account) => ({ data: { ...account, idToken: null } }) },
+    },
     user: {
+      create: { before: async (user) => ({ data: { ...user, image: null } }) },
       update: {
+        before: async (user) => ({ data: { ...user, image: null } }),
         async after(user) {
           await syncNameToProfiles(user);
         },

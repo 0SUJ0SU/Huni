@@ -60,14 +60,14 @@ export function IconLink({ label, icon, look, badge, className, ...link }: Commo
   );
 }
 
-/** The account button: the first letter of the name, lime on the dark hero block. */
+/** The account button: the first letter of the name, lime on the avatar colour. */
 export function AvatarLink({ label, initial, className, ...link }: { label: string; initial: string; className?: string } & Omit<ComponentProps<typeof Link>, "className" | "children">) {
   return (
     <Link
       aria-label={label}
       data-ring="on-hero"
       className={cx(
-        "motion-press inline-flex size-target flex-none items-center justify-center rounded-full bg-hero font-display text-section font-bold tracking-[-0.025em] text-lime",
+        "motion-press inline-flex size-target flex-none items-center justify-center rounded-full bg-avatar font-display text-section font-bold tracking-[-0.025em] text-lime",
         className,
       )}
       {...link}

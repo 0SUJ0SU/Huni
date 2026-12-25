@@ -37,7 +37,7 @@ export async function AccountView({ actor, roleSections }: { actor: Actor; roleS
     <>
       <ScreenHeader variant="sub" title={t("shell.accountPage.title")} backHref={ROLE_HOME[role]} backLabel={t("common.button.back")} />
       <Card className="flex items-center gap-4 px-5 py-4">
-        <span aria-hidden="true" className="flex size-target flex-none items-center justify-center rounded-full bg-hero font-display text-section font-bold text-lime">
+        <span aria-hidden="true" className="flex size-target flex-none items-center justify-center rounded-full bg-avatar font-display text-section font-bold text-lime">
           {initial}
         </span>
         <span className="flex min-w-0 flex-col">

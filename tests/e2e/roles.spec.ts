@@ -39,12 +39,14 @@ test("tenant: your room on Home, each tab's empty state, and other roles' pages 
   for (const [tab, empty] of [
     ["Bills", "No bills yet"],
     ["Board", "No posts yet"],
-    ["Kos", "No kos info yet"],
   ] as const) {
     await tabs(page).getByRole("link", { name: tab }).click();
     await expect(page.getByRole("heading", { level: 1, name: tab })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: empty })).toBeVisible();
   }
+
+  await tabs(page).getByRole("link", { name: "Kos" }).click();
+  await expect(section(page, "Rooms")).toContainText("Your room, 7B");
 
   await sendsHome(page, ["/owner", "/owner/rooms", "/caretaker", "/caretaker/account"], "/tenant");
 });
@@ -112,6 +114,8 @@ test("owner with two kos: All kos by default, a chosen kos sticks across tabs, a
 });
 
 test("two places: Switch place in Account and the chooser both open the other place, by its role", async ({ page }) => {
+  // Four switches, each a few trips to Neon from CI.
+  test.slow();
   const email = await ownerWithKos(page, "roles-places");
   const removePlace = await addTenantPlace(email, "Kos Kenanga");
   try {

@@ -11,7 +11,7 @@ import { NotAllowed, NotFound } from "../errors";
 import { createTenantInvite } from "../invites/invites";
 import { sendMoveOutNotice } from "../stays/move-out";
 import { approveMoveRequest, createMoveRequest } from "../stays/move-requests";
-import { endStay } from "../stays/stays";
+import { endStay, moveTenant } from "../stays/stays";
 import { availabilityOf, kosRooms, shapeKosRooms, tenantRoomDetail } from "./browse";
 
 afterAll(deleteTestOrgs);
@@ -120,6 +120,18 @@ describe("tenant room readers on Neon", () => {
     const moveOn = addDays(today(), 1);
     await approveMoveRequest(owner, first.requestId, { moveOn });
     expect(await tenantRoomDetail(rani, org.roomId)).toMatchObject({ request: { status: "approved", moveOn }, leaving: true, roommate: null });
+  });
+
+  it("shows a move the owner booked on their own room, but not to a roommate who stays", async () => {
+    const org = await createTestOrg("room-owner-move");
+    const { owner } = await actorsOf(org);
+    const { roomId: shared } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, name: "8B", maxOccupants: 2 });
+    const { roomId: free } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, name: "2C" });
+    const { people } = await tenantsIn(org, shared, addDays(today(), -30), 2);
+    const moveOn = addDays(today(), 7);
+    await moveTenant(owner, people[0]!.occupancyIds[0]!, { toRoomId: free, moveOn });
+    expect((await tenantRoomDetail(await people[0]!.actor(), shared)).request).toMatchObject({ status: "approved", toRoomId: free, toRoomName: "2C", moveOn });
+    expect((await tenantRoomDetail(await people[1]!.actor(), shared)).request).toBeNull();
   });
 
   it("knows when a notice stops them asking", async () => {

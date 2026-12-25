@@ -79,11 +79,11 @@
     "updated": "Last updated {day}",
     "keeps": {
       "title": "What Huni keeps",
-      "text": "Your name, email, phone number and, if you add one, an emergency contact. For tenants: your room, move dates, rent, bills and payments. Photos taken at room checks. Requests, posts and notices in your kos."
+      "text": "Your name, email, phone number and, if you add one, an emergency contact. For tenants: your room, move dates, rent, bills and payments. Photos taken at room checks. Requests, posts and notices in your kos. When you sign in, your IP address and browser. To limit repeated tries, Huni also keeps your IP address for sign-in requests, and a scrambled copy of it for join codes and demo launches, for up to two days."
     },
     "google": {
       "title": "Signing in with Google",
-      "text": "If you use Google to sign in, Huni saves your name, your email address and whether Google has confirmed it, a link to your profile picture, your Google account's ID, and the sign-in tokens Google sends. Huni doesn't show the picture."
+      "text": "If you use Google to sign in, Huni saves your name, your email address and whether Google has confirmed it, your Google account's ID and the access token Google sends."
     },
     "why": {
       "title": "Why",
@@ -274,10 +274,6 @@
       "tenantBoard": {
         "title": "No posts yet",
         "text": "News, events and votes from your kos show up here."
-      },
-      "tenantKos": {
-        "title": "No kos info yet",
-        "text": "Wi-Fi, house rules and who to call show up here."
       },
       "ownerMoney": {
         "title": "No bills yet",
@@ -476,7 +472,7 @@
     "caretaker": "Caretaker",
     "phone": "Phone",
     "phoneHintTenant": "Kos staff use this to reach you.",
-    "phoneHintCaretaker": "{owner, select, unknown {The owner} other {{owner}}} and the tenants use this to reach you.",
+    "phoneHintCaretaker": "{owner, select, unknown {The owner} other {{owner}}} uses this to reach you.",
     "joinTenant": "Join {kos}",
     "joinCaretaker": "Join as caretaker",
     "signedOut": "Create an account or sign in to join. We keep your code while you do.",
@@ -569,7 +565,7 @@
       "houseRules": "Read the house rules",
       "lastDay": "Your last day",
       "inDays": "{days, plural, =0 {Today} =1 {Tomorrow} other {In # days}}",
-      "stepOf": "Step {n} of {total}",
+      "stepsDone": "{done} of {total} steps done",
       "beforeYouGo": "Before you go",
       "noticeConfirmed": "Notice confirmed",
       "confirmedBy": "By {owner, select, unknown {the owner} other {{owner}}} on {date}",
@@ -595,6 +591,62 @@
       "phoneHint": "The owner of your kos can see this. Caretakers can't.",
       "save": "Save",
       "cancel": "Cancel"
+    },
+    "rooms": {
+      "yourRoom": "Your room",
+      "room": "Room {room}",
+      "rooms": "Rooms",
+      "openMaps": "Open in Maps",
+      "typeRoom": "{type} room",
+      "typeRoomFloor": "{type} room, {floor}",
+      "yourRoomIs": "Your room, {room}",
+      "areFree": "{count, plural, one {{rooms} is free now} other {{rooms} are free now}}",
+      "manyFree": "{count} rooms are free now",
+      "isFreeFrom": "{room} is free from {date}",
+      "noneFree": "No free date yet",
+      "freeNow": "Free now",
+      "freeFrom": "Free from {day}",
+      "noDate": "No free date yet",
+      "perMonth": "Per month",
+      "perMonthLess": "Per month, {amount} less than {room}",
+      "perMonthMore": "Per month, {amount} more than {room}",
+      "perMonthSame": "Per month, the same as {room}",
+      "theRoom": "The room",
+      "available": "Available",
+      "size": "Size",
+      "facilities": "Facilities",
+      "ifYouMove": "If you move from {room}",
+      "approvesFirst": "{owner, select, unknown {The owner} other {{owner}}} approves first",
+      "setsDate": "{owner, select, unknown {The owner} other {{owner}}} sets the move date",
+      "rentSplit": "Rent is split by the day",
+      "staysBehind": "{name} stays in {room}",
+      "forOne": "{room} is for one person",
+      "movesToo": "{name} moves too",
+      "ask": "Ask to move to {room}",
+      "joinWaitlist": "Join the waitlist",
+      "yourRequest": "Your request",
+      "yourMove": "Your move",
+      "place": "{place, plural, =1 {You're first on the waitlist} other {You're number # on the waitlist}}",
+      "asked": "Asked {day}",
+      "askedWith": "With {name}, asked {day}",
+      "askedByOther": "{name} asked for you both on {day}",
+      "decidesOnceFree": "{owner, select, unknown {The owner} other {{owner}}} decides once {room} is free",
+      "waitingForAnswer": "Waiting for {owner, select, unknown {the owner} other {{owner}}} to answer",
+      "inInbox": "You'll hear in your Inbox",
+      "rentWouldBe": "Rent in {room} would be {price}, split by the day in the month you move.",
+      "onlyOtherWithdraws": "Only {name} can withdraw this request.",
+      "moveHere": "You move here on {day}",
+      "movingTo": "Moving to {room} on {day}",
+      "askOwner": "To change it, ask {owner, select, unknown {the owner} other {{owner}}}",
+      "askedFor": "You asked to move to {room}",
+      "otherAskedFor": "{name} asked for you both to move to {room}",
+      "oneAtATime": "You can have one request at a time",
+      "leaving": "You're moving out of {room}, so you can't ask for another room.",
+      "withdraw": "Withdraw request",
+      "withdrawTitle": "Withdraw your request?",
+      "withdrawWaiting": "You lose your place on the waitlist for {room}. You can join again later, at the back.",
+      "withdrawPending": "You can ask for {room} again later.",
+      "withdrawNo": "Keep it"
     }
   },
   "owner": {
