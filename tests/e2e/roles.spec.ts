@@ -124,6 +124,16 @@ test("two places: Switch place in Account and the chooser both open the other pl
     // A tenant who moved out yesterday: no "Your room".
     await expect(page.getByRole("heading", { level: 2, name: "Your room" })).toHaveCount(0);
 
+    // The moved-out Home has no Account, so it switches from here, and the tab bar comes back.
+    await page.getByRole("button", { name: /^Switch place/ }).click();
+    await sheet.getByRole("button", { name: /Kos Melati 12/ }).click();
+    await expect(page).toHaveURL(/\/owner$/);
+    await expect(tabs(page).getByRole("link")).toHaveCount(4);
+    await page.goto("/owner/account");
+    await page.getByRole("button", { name: /^Switch place/ }).click();
+    await sheet.getByRole("button", { name: /Kos Kenanga/ }).click();
+    await expect(page).toHaveURL(/\/tenant$/);
+
     await page.goto("/choose-place");
     const rows = page.getByRole("button", { name: /Kos (Kenanga|Melati 12)/ });
     // Last used first.

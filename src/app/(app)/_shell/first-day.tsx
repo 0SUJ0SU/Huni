@@ -1,24 +1,12 @@
-import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
-import { Icon } from "@/components/icon";
 import { ListRow } from "@/components/list-row";
 import { Section } from "@/components/section";
+import { StepDone, StepNumber } from "@/components/step-mark";
 import type { FirstDayTicks } from "@/lib/first-day";
 
 export type FirstDayLinks = { rooms: string; tenants: string; caretaker: string };
-
-const circle = "flex size-7 flex-none items-center justify-center rounded-full text-caption font-semibold";
-
-function Done({ label }: { label: string }) {
-  return (
-    <span className={`${circle} bg-action text-on-action`}>
-      <Icon icon={Check} size={16} />
-      <span className="sr-only">{label}</span>
-    </span>
-  );
-}
 
 /**
  * Owner Home's first-day list (StatesOwner board, "New owner, first day"):
@@ -44,19 +32,12 @@ export function FirstDayList({ kosName, ticks, links }: { kosName: string; ticks
   return (
     <Section title={t("title")}>
       <Card>
-        <ListRow leading={<Done label={t("done")} />} title={t("kos")} secondary={kosName} />
+        <ListRow leading={<StepDone label={t("done")} />} title={t("kos")} secondary={kosName} />
         {steps.map((step, i) => (
           <ListRow
             key={step.key}
             leading={
-              step.done ? (
-                <Done label={t("done")} />
-              ) : (
-                <span className={`${circle} bg-surface-sunken text-ink-2`}>
-                  <span aria-hidden="true">{i + 2}</span>
-                  <span className="sr-only">{t("step", { n: i + 2 })}</span>
-                </span>
-              )
+              step.done ? <StepDone label={t("done")} /> : <StepNumber n={i + 2} label={t("step", { n: i + 2 })} />
             }
             title={step.title}
             secondary={step.secondary}

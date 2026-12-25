@@ -81,13 +81,21 @@
       "title": "What Huni keeps",
       "text": "Your name, email, phone number and, if you add one, an emergency contact. For tenants: your room, move dates, rent, bills and payments. Photos taken at room checks. Requests, posts and notices in your kos."
     },
+    "google": {
+      "title": "Signing in with Google",
+      "text": "If you use Google to sign in, Huni saves your name, your email address and whether Google has confirmed it, a link to your profile picture, your Google account's ID, and the sign-in tokens Google sends. Huni doesn't show the picture."
+    },
     "why": {
       "title": "Why",
       "text": "To run your kos: bills, payments, requests and messages between you, the owner and the caretaker. Nothing is sold or used for ads."
     },
     "who": {
       "title": "Who sees it",
-      "text": "The owner of your kos sees what's needed to manage it. Caretakers see names, rooms and phone numbers, never money. Other tenants see only what's posted on the board."
+      "text": "The owner of your kos sees your name, phone number, emergency contact, room, move dates and rent, the requests and notices you send, and photos from room checks. Caretakers see names, phone numbers, rooms, move dates and room check photos in the kos they look after, never money or emergency contacts. Other tenants see only what's posted on the board, and roommates see each other's names and their room's check photos. Tenants see the names of the owner and caretakers."
+    },
+    "services": {
+      "title": "Services Huni uses",
+      "text": "Vercel runs Huni and stores the room check photos. Neon holds the database, which is everything else you give Huni. Gmail sends the emails that confirm your address or reset your password, with your name and email address in them. Sentry gets error reports and page timings. Email addresses and phone numbers are taken out of error reports before they're sent."
     },
     "demo": {
       "title": "The demo",
@@ -232,10 +240,6 @@
     "switcher": {
       "label": "Kos",
       "all": "All kos"
-    },
-    "tenantHome": {
-      "room": "Your room",
-      "roomTitle": "Room {room}"
     },
     "firstDay": {
       "title": "Get set up",
@@ -394,7 +398,10 @@
       "phone": "Enter a phone number like 0812 3456 7890.",
       "area": "Name the area in 40 characters or fewer.",
       "note": "Shorten the note to 200 characters or fewer.",
-      "keysCount": "Enter 0 to 20 keys."
+      "keysCount": "Enter 0 to 20 keys.",
+      "emergencyName": "Enter their name.",
+      "emergencyRelation": "Use 30 characters or fewer.",
+      "emergencyPhone": "Enter a phone number like 0812 3456 7890."
     },
     "date-in-past": "Pick {today} or a later date.",
     "date-needed": "Pick the day current tenants start paying it.",
@@ -544,6 +551,50 @@
     "priceChanged": {
       "title": "New rent for {room}",
       "line": "{amount} a month from {day}"
+    }
+  },
+  "tenant": {
+    "home": {
+      "movingIn": "Moving in",
+      "roomIn": "Room {room}, {kos}",
+      "rent": "Rent",
+      "checkIn": "Check-in with {name, select, unknown {the owner} other {{name}}}",
+      "checkInDetail": "On the day, about 15 minutes",
+      "setUp": "Get set up",
+      "done": "Done",
+      "step": "Step {n}",
+      "notifications": "Turn on notifications",
+      "notificationsDetail": "Bills, packages and notices",
+      "homeScreen": "Add Huni to your home screen",
+      "houseRules": "Read the house rules",
+      "lastDay": "Your last day",
+      "inDays": "{days, plural, =0 {Today} =1 {Tomorrow} other {In # days}}",
+      "stepOf": "Step {n} of {total}",
+      "beforeYouGo": "Before you go",
+      "noticeConfirmed": "Notice confirmed",
+      "confirmedBy": "By {owner, select, unknown {the owner} other {{owner}}} on {date}",
+      "lastDaySet": "Last day set",
+      "setBy": "By {owner, select, unknown {the owner} other {{owner}}}",
+      "noticeWaiting": "Waiting for {owner, select, unknown {the owner} other {{owner}}} to confirm",
+      "noticeSent": "Notice sent {date}",
+      "roomCheck": "Room check",
+      "roomCheckWith": "With {name, select, unknown {the owner} other {{name}}}",
+      "room": "Your room",
+      "roomTitle": "Room {room}",
+      "formerTenant": "Former tenant, {kos}",
+      "movedOut": "You moved out on {date}",
+      "movedOutDetail": "Your receipts stay here until {date}. After that you lose access."
+    },
+    "emergency": {
+      "add": "Add an emergency contact",
+      "title": "Emergency contact",
+      "name": "Name",
+      "relation": "Relation",
+      "relationHint": "Like mother, brother or friend",
+      "phone": "Phone",
+      "phoneHint": "The owner of your kos can see this. Caretakers can't.",
+      "save": "Save",
+      "cancel": "Cancel"
     }
   },
   "owner": {

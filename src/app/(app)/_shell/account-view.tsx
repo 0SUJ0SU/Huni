@@ -10,14 +10,13 @@ import { flags } from "@/lib/flags";
 import { JOIN_PATH, PRIVACY_PATH, ROLE_HOME } from "@/server/auth/paths";
 import { ROLES, type Role } from "@/server/auth/roles";
 import type { Actor } from "@/server/permissions/can";
-import { listPlaces } from "@/server/onboarding/places";
 import { parseTheme } from "@/theme/theme";
-import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { FreshDemo } from "../../(public)/_ui/fresh-demo";
 import { signOut } from "../../session-actions";
-import { NameRow, type PlaceChoice, SeeDemoAs, SwitchPlace, ThemeSetting } from "./account-parts";
+import { NameRow, SeeDemoAs, SwitchPlace, ThemeSetting } from "./account-parts";
 import { firstName } from "@/lib/first-name";
+import { placeChoices } from "./place-choices";
 
 /**
  * Account (Me and OwnerSettings boards), for every role, from the avatar:
@@ -27,19 +26,12 @@ import { firstName } from "@/lib/first-name";
  * `roleSections` sit under who you are: the owner's Your kos and People.
  */
 export async function AccountView({ actor, roleSections }: { actor: Actor; roleSections?: ReactNode }) {
-  const [t, session, places] = await Promise.all([getTranslations(), currentSession(), listPlaces(await headers())]);
+  const [t, session, choices] = await Promise.all([getTranslations(), currentSession(), placeChoices(actor)]);
   if (!session) return null;
   const { user } = session;
   const role: Role = actor.role;
   const initial = firstName(user.name).charAt(0).toLocaleUpperCase() || "?";
   const roleLabel = (r: Role) => t(`shell.accountPage.roleLabel.${r}`);
-
-  const choices: PlaceChoice[] = (places ?? []).map((p) => {
-    const [first, ...rest] = p.kosNames;
-    const title = !first ? p.orgName : rest.length ? t("onboarding.choosePlace.kosAndMore", { name: first, count: rest.length }) : first;
-    const secondary = p.role === "tenant" && p.roomName ? t("onboarding.choosePlace.tenantRoom", { room: p.roomName }) : roleLabel(p.role);
-    return { orgId: p.orgId, title, secondary, role: p.role, current: p.orgId === actor.orgId };
-  });
 
   return (
     <>

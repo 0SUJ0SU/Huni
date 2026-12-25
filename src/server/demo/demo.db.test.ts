@@ -23,7 +23,8 @@ import {
 import { checkPhotoPathFor, readCheckPhoto } from "@/server/checks/photos";
 import { startCheck } from "@/server/checks/checks";
 import { lookupInvite } from "@/server/invites/functions";
-import { roomsOf, tenantRoom } from "@/server/shell/rooms";
+import { roomsOf } from "@/server/shell/rooms";
+import { tenantStay } from "@/server/tenants/stay";
 import { confirmMoveOutNotice } from "@/server/stays/move-out";
 import { sessionHeaders } from "../../../tests/helpers/auth";
 import { type DemoRole, hashIp, launchLock } from "./clone";
@@ -147,7 +148,7 @@ describe("clone", () => {
     const [anggrek] = await db.select({ id: kos.id }).from(kos).where(and(eq(kos.orgId, orgId), eq(kos.name, "Kos Anggrek")));
     const statuses = Object.fromEntries((await roomsOf(owner, anggrek!.id)).flatMap((g) => g.rooms.map((r) => [r.name, r.status])));
     expect(statuses).toMatchObject({ "1B": "occupied", "2C": "vacant", "3A": "maintenance", "7B": "occupied", "8A": "reserved", "9B": "reserved" });
-    await expect(tenantRoom(rani)).resolves.toMatchObject({ roomName: "7B", kosName: "Kos Anggrek" });
+    await expect(tenantStay(rani)).resolves.toMatchObject({ state: "current", room: { name: "7B" }, kosName: "Kos Anggrek" });
 
     const [profile] = await db.select().from(memberProfile).where(eq(memberProfile.memberId, rani.memberId));
     expect(profile).toMatchObject({ displayName: "Rani Pratiwi", emergencyName: "Ibu Wati", phone: expect.stringMatching(/^\+62/) });

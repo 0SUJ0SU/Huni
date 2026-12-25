@@ -122,9 +122,9 @@ export function formatDayWithYear(day: string, locale: Locale): string {
   return dateFormat(locale, "UTC", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${day}T00:00:00Z`));
 }
 
-/** Names as "Kos Melati 12 and Kos Kenanga 5", or with commas for more. */
-export function formatList(items: readonly string[], locale: Locale): string {
-  return new Intl.ListFormat(INTL_LOCALE[locale], { type: "conjunction" }).format(items);
+/** Names as "Kos Melati 12 and Kos Kenanga 5", or with commas for more. "disjunction" says "or". */
+export function formatList(items: readonly string[], locale: Locale, type: "conjunction" | "disjunction" = "conjunction"): string {
+  return new Intl.ListFormat(INTL_LOCALE[locale], { type }).format(items);
 }
 
 /** Tuesday, 23 December (en) or Selasa, 23 Desember (id): the date above the Home greeting. */

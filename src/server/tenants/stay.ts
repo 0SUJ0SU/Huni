@@ -35,6 +35,8 @@ export type TenantStay = {
   caretakers: string[];
   notice: OpenNotice | null;
   move: BookedMove | null;
+  /** The room check on the last day is finished. */
+  checkedOut: boolean;
   /** The first last day a notice sent today could have. Current tenants only. */
   earliestLastDay: IsoDate | null;
   phone: string | null;
@@ -57,6 +59,7 @@ type Raw = {
   caretakers: string[];
   notice: OpenNotice | null;
   move: BookedMove | null;
+  checkedOut: boolean;
 };
 
 /**
@@ -103,7 +106,10 @@ export async function tenantStay(actor: Actor, now: Date = new Date()): Promise<
            where mr.status = 'approved' and mr.move_on > o.today and mr.from_room_id = o.room_id
              and o.member_id in (mr.member_id, mr.with_member_id)
            limit 1
-        ) as "move"
+        ) as "move",
+        exists (
+          select 1 from condition_check c where c.occupancy_id = o.id and c.kind = 'move_out' and c.done_at is not null
+        ) as "checkedOut"
       from o join member_profile p on p.member_id = o.member_id`);
     return rows[0];
   });
@@ -129,7 +135,7 @@ export function shapeTenantStay(raw: Raw, actor: Actor): TenantStay {
     emergency: name || phone ? { name, relation, phone } : null,
   };
   if (!can(actor, "room.read", kosId, { roomId: raw.roomId })) {
-    return { ...base, room: null, rent: null, roommates: [], caretakers: [], notice: null, move: null, earliestLastDay: null };
+    return { ...base, room: null, rent: null, roommates: [], caretakers: [], notice: null, move: null, checkedOut: false, earliestLastDay: null };
   }
   return {
     ...base,
@@ -139,6 +145,7 @@ export function shapeTenantStay(raw: Raw, actor: Actor): TenantStay {
     caretakers: raw.caretakers,
     notice: raw.notice,
     move: raw.move,
+    checkedOut: raw.checkedOut,
     earliestLastDay: can(actor, "moveOut.create", kosId) ? addDays(today, raw.noticePeriodDays) : null,
   };
 }

@@ -7,9 +7,10 @@ import { tenantsIn } from "../../../tests/helpers/stays";
 import { getAdminDb } from "../db/admin-client";
 import { memberProfile, tenancyRent } from "../db/schema/huni";
 import { rupiah } from "@/i18n/format";
+import { finishCheck, startCheck } from "../checks/checks";
 import { NotAllowed } from "../errors";
 import { confirmMoveOutNotice, sendMoveOutNotice } from "../stays/move-out";
-import { moveTenant } from "../stays/stays";
+import { endStay, moveTenant } from "../stays/stays";
 import { tenantContacts } from "./contacts";
 import { tenantStay } from "./stay";
 
@@ -57,7 +58,17 @@ describe("tenantStay on Neon", () => {
     const { noticeId } = await sendMoveOutNotice(tenant, { lastDay, reason: "new_job" });
     expect(await tenantStay(tenant)).toMatchObject({ endsOn: null, notice: { id: noticeId, status: "sent", lastDay } });
     await confirmMoveOutNotice(owner, noticeId);
-    expect(await tenantStay(tenant)).toMatchObject({ endsOn: lastDay, notice: { status: "confirmed", confirmedAt: expect.any(String) } });
+    expect(await tenantStay(tenant)).toMatchObject({ endsOn: lastDay, notice: { status: "confirmed", confirmedAt: expect.any(String) }, checkedOut: false });
+  });
+
+  it("says when the room check on the last day is finished, not while it's open", async () => {
+    const org = await createTestOrg("stay-checked");
+    const { caretaker, owner, tenant } = await actorsOf(org);
+    await endStay(owner, org.occupancyId, { lastDay: today() });
+    const { checkId } = await startCheck(caretaker, org.occupancyId, "move_out");
+    expect((await tenantStay(tenant)).checkedOut).toBe(false);
+    await finishCheck(caretaker, checkId, { keysCount: 1 });
+    expect((await tenantStay(tenant)).checkedOut).toBe(true);
   });
 
   it("tells a booked move from a last day", async () => {

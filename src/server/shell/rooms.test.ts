@@ -6,7 +6,7 @@ import { getAdminDb } from "../db/admin-client";
 import { newId } from "../db/id";
 import { kos, inviteCode, moveRequest, room } from "../db/schema/huni";
 import type { Actor } from "../permissions/can";
-import { groupRooms, roomsOf, roomsTab, shapeRoomsTab, tenantRoom } from "./rooms";
+import { groupRooms, roomsOf, roomsTab, shapeRoomsTab } from "./rooms";
 
 afterAll(deleteTestOrgs);
 
@@ -170,27 +170,5 @@ describe("rooms on Neon", () => {
     const tab = await roomsTab({ ...owner, kos: { ...owner.kos, [kosId]: owner.kos[org.kosId]! } }, kosId);
     expect(tab).toMatchObject({ groups: [], typeNames: ["Standard"], living: { people: 0, rooms: 0 }, waitingPeople: 0, archived: [] });
     await db.delete(kos).where(eq(kos.id, kosId));
-  });
-
-  it("finds the tenant's room and kos, and nothing for others", async () => {
-    const org = await createTestOrg("shell-tenant-room");
-    const tenant: Actor = {
-      userId: org.tenantUserId,
-      orgId: org.orgId,
-      memberId: org.tenantMemberId,
-      role: "tenant",
-      isDemo: false,
-      caretakerKosIds: [],
-      tenantState: "current",
-      tenantKosId: org.kosId,
-      tenantRoomId: org.roomId,
-      tenancyId: org.tenancyId,
-      accessUntil: null,
-      ownerName: null,
-      kos: {},
-    };
-    expect(await tenantRoom(tenant)).toEqual({ roomName: "7B", kosName: expect.stringMatching(/^Kos /), timeZone: "Asia/Jakarta" });
-    expect(await tenantRoom({ ...tenant, tenantRoomId: null, ownerName: null })).toBeNull();
-    expect(await tenantRoom({ ...tenant, role: "owner" })).toBeNull();
   });
 });

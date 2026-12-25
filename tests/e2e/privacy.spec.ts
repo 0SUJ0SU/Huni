@@ -14,7 +14,7 @@ test("Privacy opens signed out, from the foot of sign in, and fits 390px", async
   await page.goto("/sign-in");
   await page.getByRole("link", { name: "Privacy" }).click();
   await showsPrivacy(page);
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["What Huni keeps", "Why", "Who sees it", "The demo", "After you leave", "Questions"]);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["What Huni keeps", "Signing in with Google", "Why", "Who sees it", "Services Huni uses", "The demo", "After you leave", "Questions"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   // Google's reviewers and crawlers open it directly.
   expect((await page.request.get("/privacy", { maxRedirects: 0 })).status()).toBe(200);

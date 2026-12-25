@@ -8,7 +8,7 @@ import { SmallWordmark } from "../../(onboarding)/_ui/wordmark";
 const UPDATED_ON = "2026-12-25";
 const CONTACT_EMAIL = "hunikos.app@gmail.com";
 
-const SECTIONS = ["keeps", "why", "who", "demo", "leaving"] as const;
+const SECTIONS = ["keeps", "google", "why", "who", "services", "demo", "leaving"] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("privacy");
