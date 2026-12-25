@@ -125,7 +125,7 @@ describe("redeemInvite() with a tenant code", () => {
     await insertStay(db(), { orgId: org.orgId, roomId: code.roomId, memberIds: [other.memberId], startsOn: addDays(today(), -10) });
     const who = await verifiedUser("join-full");
 
-    expect(await refusal(redeem(who, code.code))).toEqual({ code: "room-full", params: { roomId: code.roomId, room: "9C" } });
+    expect(await refusal(redeem(who, code.code))).toMatchObject({ code: "room-full", params: { roomId: code.roomId, room: "9C", owner: expect.stringMatching(/^owner /) } });
     expect(await membersOf(org.orgId, who.userId)).toEqual([]);
     expect(await codeState(code.inviteId)).toEqual({ usedAt: null, usedBy: null });
   });
@@ -162,7 +162,7 @@ describe("redeemInvite() with a tenant code", () => {
     await addMembership(org, who, "caretaker");
     const code = await tenantCode(org);
     const [kosRow] = await db().select({ name: kos.name }).from(kos).where(eq(kos.id, org.kosId));
-    expect(await refusal(redeem(who, code.code))).toEqual({ code: "already-member", params: { kos: kosRow!.name, role: "caretaker" } });
+    expect(await refusal(redeem(who, code.code))).toMatchObject({ code: "already-member", params: { kos: kosRow!.name, role: "caretaker" } });
   });
 });
 

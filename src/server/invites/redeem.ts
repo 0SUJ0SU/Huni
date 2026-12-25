@@ -11,13 +11,13 @@ import { tenantStanding } from "../auth/standing";
 import { violatedConstraint } from "../db/errors";
 import { caretakerAssignment, inviteCode, memberProfile, occupancy, tenancy, tenancyRent } from "../db/schema/huni";
 import { type OrgTx, setOrgContext, withoutOrg } from "../db/with-org";
-import { Refused } from "../errors";
+import { type RefusalParams, Refused } from "../errors";
 import { invalid } from "../input";
 import { loadKos } from "../kos/load";
 import { notify } from "../notifications/notify";
 import { roomPrice } from "../rooms/price";
 import { occupantsFrom } from "../rooms/rent-change";
-import { claimInvite, type InviteKind, lookupInvite } from "./functions";
+import { claimInvite, type InviteKind, type InviteLookup, lookupInvite } from "./functions";
 import { lockRoom, stayToJoin } from "./invites";
 
 export type Redeemed = { orgId: string; memberId: string; role: InviteKind; home: string };
@@ -55,7 +55,8 @@ export async function redeemInvite(headers: Headers, input: { code: string; phon
   try {
     joined = await withoutOrg({ userId }, (tx) => join(tx, input.code, userId, phone, now));
   } catch (error) {
-    throw refusalFor(error) ?? error;
+    const refused = refusalFor(error) ?? error;
+    throw refused instanceof Refused ? named(refused, lookup) : refused;
   }
   await joined.afterCommit();
 
@@ -63,6 +64,18 @@ export async function redeemInvite(headers: Headers, input: { code: string; phon
   // The join is saved either way. The person can still pick the place from the chooser.
   if (!switched.ok) Sentry.captureException(new Error(`Joined, but switching org failed: ${switched.reason}`), { tags: { area: "join" } });
   return { orgId: joined.orgId, memberId: joined.memberId, role: joined.role, home: ROLE_HOME[joined.role] };
+}
+
+/**
+ * A refusal with the names its message needs, from the card the person is
+ * looking at. A race is caught where they aren't known.
+ */
+function named(refused: Refused, card: Extract<InviteLookup, { status: "valid" }>): Refused {
+  const params: RefusalParams =
+    refused.code === "already-member" ? { kos: card.kosName, role: card.kind, ...refused.params } : { ...refused.params };
+  if (refused.code === "room-full" && card.roomName) params.room ??= card.roomName;
+  if (card.ownerName) params.owner ||= card.ownerName;
+  return new Refused(refused.code, params);
 }
 
 /**

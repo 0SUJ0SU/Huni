@@ -65,7 +65,7 @@ export async function sendMoveOutNotice(
     const occ = await currentOccupancy(tx, actor.memberId, actor.tenancyId!, today);
     await finishMoves(tx, [actor.memberId], today);
     if (await bookedMove(tx, [actor.memberId], today)) throw new Refused("move-approved", await ownerNameOr(tx));
-    if (occ.endsOn !== null) throw new Refused("stay-ending");
+    if (occ.endsOn !== null) throw new Refused("own-stay-ending", await ownerNameOr(tx));
 
     await withdrawOpenRequests(tx, [actor.memberId]);
     let noticeId: string;

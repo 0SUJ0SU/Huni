@@ -357,7 +357,12 @@
       "status": "Pick a status.",
       "moveInOn": "Pick a move-in date.",
       "moveOn": "Pick a move date.",
-      "lastDay": "Pick a last day."
+      "lastDay": "Pick a last day.",
+      "reason": "Pick a reason from the list.",
+      "phone": "Enter a phone number like 0812 3456 7890.",
+      "area": "Name the area in 40 characters or fewer.",
+      "note": "Shorten the note to 200 characters or fewer.",
+      "keysCount": "Enter 0 to 20 keys."
     },
     "date-in-past": "Pick {today} or a later date.",
     "date-needed": "Pick the day current tenants start paying it.",
@@ -399,7 +404,90 @@
     "notice-past": "The last day has passed, so the notice can't be cancelled.",
     "move-depends": "A move into this room is booked for after the last day. Change that move first.",
     "request-closed": "This request has already been decided or withdrawn.",
-    "move-started": "The move date has come, so it can't be undone."
+    "move-started": "The move date has come, so it can't be undone.",
+    "too-soon": "Pick {earliest} or later.",
+    "own-stay-ending": "You already have a last day in this room. To change it, ask {owner, select, unknown {the owner} other {{owner}}}.",
+    "notice-open": "You've already sent a move-out notice. Withdraw it first.",
+    "notice-confirmed": "{owner, select, unknown {The owner} other {{owner}}} has confirmed this date. To change it, ask {owner, select, unknown {the owner} other {{owner}}}.",
+    "move-approved": "{owner, select, unknown {The owner} other {{owner}}} has approved your move. To change it, ask {owner, select, unknown {the owner} other {{owner}}}.",
+    "request-open": "There's already an open request or a booked move for you. You can have one at a time.",
+    "check-done": "This check is finished, so it can't be changed.",
+    "default-area": "This area is part of every check, so it can't be removed.",
+    "no-last-day": "There's no last day yet, so there's nothing to check out.",
+    "not-an-image": "That file isn't a photo. Use a JPEG, PNG or WebP.",
+    "photo-too-large": "That photo is too large. Pick a smaller one."
+  },
+  "joinRefusal": {
+    "generic": "Couldn't join. Try again.",
+    "invalid": {
+      "default": "Check this and try again.",
+      "phone": "Enter a phone number like 0812 3456 7890."
+    },
+    "code-not-found": "No kos has this code. Check it against the one you were sent.",
+    "code-expired": "This code has expired. Ask {owner, select, unknown {the owner} other {{owner}}} for a new one.",
+    "code-used": "This code has been used. Each code works once, so ask {owner, select, unknown {the owner} other {{owner}}} for a new one.",
+    "code-revoked": "This code was cancelled. Ask {owner, select, unknown {the owner} other {{owner}}} for a new one.",
+    "code-demo": "This is a demo code, so it can't be used to join.",
+    "code-rate-limited": "Too many tries. Try again in 10 minutes.",
+    "room-full": "Room {room} is full. Ask {owner, select, unknown {the owner} other {{owner}}} about another room.",
+    "already-living-here": "You already live in room {room}. Ask {owner, select, unknown {the owner} other {{owner}}} to move you.",
+    "already-member": "You're already part of {kos} as {role, select, owner {the owner} caretaker {a caretaker} other {a tenant}}.",
+    "stay-overlaps": "You already have a stay in this kos on that date. Ask {owner, select, unknown {the owner} other {{owner}}} for a code with another date.",
+    "demo-user": "You're in the demo. Sign out of it first, then join with your own account.",
+    "signed-out": "Sign in to join."
+  },
+  "updates": {
+    "theOwner": "The owner",
+    "theOwnerMid": "the owner",
+    "someone": "Someone",
+    "aRoom": "a room",
+    "tenantJoined": {
+      "title": "{name} joined",
+      "line": "Room {room}"
+    },
+    "caretakerJoined": {
+      "title": "{name} joined as caretaker",
+      "line": "{kos}"
+    },
+    "moveApproved": {
+      "title": "{owner} approved your move to {room}",
+      "line": "Moving on {day}"
+    },
+    "moveDeclined": {
+      "title": "Your move to {room} is off",
+      "line": "Decided by {owner}"
+    },
+    "roomFreed": {
+      "title": "{room} is free from {day}",
+      "line": "{owner} chooses who gets it"
+    },
+    "moveOutSent": {
+      "title": "{name} is moving out",
+      "line": "{room}, last day {day}"
+    },
+    "moveOutWithdrawn": {
+      "title": "{name} is staying",
+      "line": "Withdrew the notice for {room}"
+    },
+    "moveOutConfirmed": {
+      "title": "{owner} confirmed your last day"
+    },
+    "moveOutCancelled": {
+      "title": "{owner} cancelled your move-out notice",
+      "line": "You're staying in {room}"
+    },
+    "stayMoved": {
+      "title": "{owner} booked your move to {room}",
+      "line": "From {from} on {day}"
+    },
+    "stayEnded": {
+      "title": "{owner} checked you out of {room}",
+      "line": "Last day {day}"
+    },
+    "priceChanged": {
+      "title": "New rent for {room}",
+      "line": "{amount} a month from {day}"
+    }
   },
   "owner": {
     "kos": {
@@ -785,5 +873,11 @@
     "another_kos": "Another kos",
     "too_expensive": "Too expensive",
     "other": "Other"
+  },
+  "checkArea": {
+    "bed": "Bed and mattress",
+    "wardrobe": "Wardrobe",
+    "bathroom": "Bathroom",
+    "ac_lights": "AC and lights"
   }
 }

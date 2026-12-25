@@ -14,7 +14,7 @@ const scopeOf = (actor: Actor) => ({ orgId: actor.orgId, userId: actor.userId })
  * roomTakenFrom() decides it: null while any stay there has no end or a tenant
  * code is open, since then no date is free yet.
  */
-const freeFromSql = (at: string, today: SQL) => sql`
+export const freeFromSql = (at: string, today: SQL) => sql`
   case
     when exists (select 1 from tenancy te where te.room_id = r.id and te.ends_on is null)
       or exists (select 1 from invite_code i where i.room_id = r.id and i.kind = 'tenant' and i.used_at is null

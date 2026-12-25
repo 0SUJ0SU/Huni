@@ -1,0 +1,67 @@
+import { createTranslator } from "next-intl";
+import { describe, expect, it } from "vitest";
+import en from "../../messages/en.json";
+import { NOTIFICATION_KINDS, type NotificationKind, type NotificationParams } from "@/server/notifications/notify";
+import type { Update } from "@/server/notifications/read";
+import { rupiah } from "./format";
+import { updateText } from "./updates";
+
+const t = createTranslator({ locale: "en", messages: en, namespace: "updates" });
+
+const params: NotificationParams = {
+  "tenant.joined": { memberId: "m", roomId: "r" },
+  "caretaker.joined": { memberId: "m" },
+  "moveRequest.decided": { requestId: "q", toRoomId: "r", approved: true, moveOn: "2027-02-01" },
+  "room.freed": { roomId: "r", freeFrom: "2027-02-01" },
+  "moveOut.sent": { noticeId: "n", memberId: "m", lastDay: "2027-01-31" },
+  "moveOut.withdrawn": { noticeId: "n", memberId: "m" },
+  "moveOut.confirmed": { noticeId: "n", lastDay: "2027-01-31" },
+  "moveOut.cancelled": { noticeId: "n" },
+  "stay.moved": { fromRoomId: "f", toRoomId: "r", moveOn: "2027-02-01" },
+  "stay.ended": { roomId: "r", lastDay: "2027-01-31" },
+  "price.changed": { tenancyId: "s", roomId: "r", amount: rupiah(1_850_000), fromDate: "2027-02-01" },
+};
+
+const update = (kind: NotificationKind, over: Partial<Update> = {}) =>
+  ({
+    id: "u",
+    kind,
+    params: params[kind],
+    names: { person: "Budi Santoso", room: "2C", fromRoom: "2A" },
+    kosName: "Kos Melati 12",
+    timeZone: "Asia/Jakarta",
+    at: "2026-12-25T02:00:00Z",
+    unread: true,
+    ...over,
+  }) as Update;
+
+describe("updateText", () => {
+  it.each([
+    ["tenant.joined", "Budi Santoso joined", "Room 2C"],
+    ["caretaker.joined", "Budi Santoso joined as caretaker", "Kos Melati 12"],
+    ["moveRequest.decided", "Ibu Sari approved your move to 2C", "Moving on Mon, 1 Feb"],
+    ["room.freed", "2C is free from Mon, 1 Feb", "Ibu Sari chooses who gets it"],
+    ["moveOut.sent", "Budi Santoso is moving out", "2C, last day Sun, 31 Jan"],
+    ["moveOut.withdrawn", "Budi Santoso is staying", "Withdrew the notice for 2C"],
+    ["moveOut.confirmed", "Ibu Sari confirmed your last day", "Sun, 31 Jan"],
+    ["moveOut.cancelled", "Ibu Sari cancelled your move-out notice", "You're staying in 2C"],
+    ["stay.moved", "Ibu Sari booked your move to 2C", "From 2A on Mon, 1 Feb"],
+    ["stay.ended", "Ibu Sari checked you out of 2C", "Last day Sun, 31 Jan"],
+    ["price.changed", "New rent for 2C", "Rp1.850.000 a month from Mon, 1 Feb"],
+  ] as const)("words %s", (kind, title, line) => {
+    expect(updateText(t, update(kind), "Ibu Sari", "en")).toEqual({ title, line });
+  });
+
+  it("says a move is off when it was declined or cancelled", () => {
+    const declined = update("moveRequest.decided", { params: { requestId: "q", toRoomId: "r", approved: false, moveOn: null } } as Partial<Update>);
+    expect(updateText(t, declined, "Ibu Sari", "en")).toEqual({ title: "Your move to 2C is off", line: "Decided by Ibu Sari" });
+    expect(updateText(t, declined, null, "en").line).toBe("Decided by the owner");
+  });
+
+  it("never shows a key or a placeholder, names missing or not", () => {
+    for (const kind of NOTIFICATION_KINDS) {
+      const { title, line } = updateText(t, update(kind, { names: { person: null, room: null, fromRoom: null } }), null, "en");
+      expect(`${title} ${line}`, kind).not.toMatch(/[{}]|updates\.|null/);
+    }
+  });
+});

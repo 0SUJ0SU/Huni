@@ -5,10 +5,13 @@ import { formatDay } from "./format";
 /** What a server action passes back from a `Refused`: plain data, so it crosses to the client. */
 export type RefusalData = { code: string; params: Record<string, string | number | readonly string[]> };
 
+/** What a message's `owner` select matches when the owner's name can't be read: "ask the owner". */
+const NO_OWNER = "unknown";
+
 /**
- * A translator for the `refusal` namespace: next-intl's, from useTranslations,
- * getTranslations or createTranslator. Its keys are typed one by one, and the
- * key here is picked at run time, so only `has` is checked.
+ * A translator for the `refusal` or `joinRefusal` namespace: next-intl's, from
+ * useTranslations, getTranslations or createTranslator. Its keys are typed one
+ * by one, and the key here is picked at run time, so only `has` is checked.
  */
 type RefusalTranslator = { has(key: never): boolean };
 
@@ -33,8 +36,10 @@ export function refusalValues(params: RefusalData["params"], locale: Locale): Re
 }
 
 /**
- * The message for a refusal. An `invalid` field without its own message, and
- * a code without one, fall back to a general line rather than showing a key.
+ * The message for a refusal. Joining has its own namespace, since the same
+ * code (`room-full`, `code-used`) says something else to an owner. An
+ * `invalid` field without its own message, and a code without one, fall back
+ * to a general line rather than showing a key.
  */
 export function refusalMessage(t: RefusalTranslator, refusal: RefusalData, locale: Locale): string {
   const say = t as unknown as { (key: string, values?: Record<string, string | number>): string; has(key: string): boolean };
@@ -43,5 +48,6 @@ export function refusalMessage(t: RefusalTranslator, refusal: RefusalData, local
     return say(say.has(key) ? key : "invalid.default");
   }
   if (!say.has(refusal.code) || refusal.code === "generic") return say("generic");
-  return say(refusal.code, refusalValues(refusal.params, locale));
+  const values = refusalValues(refusal.params, locale);
+  return say(refusal.code, { ...values, owner: values.owner || NO_OWNER });
 }

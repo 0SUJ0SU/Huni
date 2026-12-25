@@ -58,7 +58,7 @@ export async function createMoveRequest(
   return withOrg(scopeOf(actor), async (tx) => {
     const today = kosToday(await loadKos(tx, kosId!), now);
     const occ = await currentOccupancy(tx, actor.memberId, actor.tenancyId!, today);
-    if (occ.endsOn !== null) throw new Refused("stay-ending");
+    if (occ.endsOn !== null) throw new Refused("own-stay-ending", { owner: (await orgOwnerName(tx)) ?? "" });
     const [notice] = await tx
       .select({ id: moveOutNotice.id })
       .from(moveOutNotice)
