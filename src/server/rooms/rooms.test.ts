@@ -213,7 +213,7 @@ describe("archiveRoom() and restoreRoom()", () => {
     const [req] = await db().select({ status: moveRequest.status, decidedBy: moveRequest.decidedBy }).from(moveRequest).where(eq(moveRequest.id, request!.id));
     expect(req).toEqual({ status: "declined", decidedBy: org.ownerMemberId });
     const sent = await db().select({ kind: notification.kind, params: notification.params }).from(notification).where(eq(notification.memberId, org.tenantMemberId));
-    expect(sent).toEqual([{ kind: "moveRequest.decided", params: { requestId: request!.id, toRoomId: roomId, approved: false, moveOn: null } }]);
+    expect(sent).toEqual([{ kind: "moveRequest.decided", params: { requestId: request!.id, toRoomId: roomId, outcome: "declined", moveOn: null } }]);
   });
 
   it("refuses to restore when the name has been reused or the type archived", async () => {

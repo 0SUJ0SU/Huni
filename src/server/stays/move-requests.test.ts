@@ -109,7 +109,7 @@ describe("approveMoveRequest()", () => {
     const rents = await db().select().from(tenancyRent).where(eq(tenancyRent.tenancyId, tenancyId));
     expect(rents).toMatchObject([{ fromDate: moveOn, amount: 1_350_000, reason: "start", createdBy: owner.memberId }]);
     const [update] = await updatesFor(org.tenantMemberId, "moveRequest.decided");
-    expect(update!.params).toEqual({ requestId, toRoomId: freeRoomId, approved: true, moveOn });
+    expect(update!.params).toEqual({ requestId, toRoomId: freeRoomId, outcome: "approved", moveOn });
   });
 
   it("tells the old room's waitlist it's free, and sends other pending requests for the new room back to waiting", async () => {
@@ -180,7 +180,7 @@ describe("declineMoveRequest() and withdrawMoveRequest()", () => {
     await declineMoveRequest(owner, requestId);
     expect(await requestRow(requestId)).toMatchObject({ status: "declined", decidedBy: owner.memberId });
     const [update] = await updatesFor(org.tenantMemberId, "moveRequest.decided");
-    expect(update!.params).toMatchObject({ approved: false, moveOn: null });
+    expect(update!.params).toMatchObject({ outcome: "declined", moveOn: null });
   });
 
   it("lets the tenant withdraw a waiting request, but not an approved one", async () => {
@@ -201,9 +201,12 @@ describe("cancelMove()", () => {
   it("undoes an approved move before its date: the new stay goes and the old one is open again", async () => {
     const { org, owner, tenant, freeRoomId } = await setup("mr-cancel");
     const { requestId } = await createMoveRequest(tenant, { toRoomId: freeRoomId });
-    const { tenancyId } = await approveMoveRequest(owner, requestId, { moveOn: addDays(today(), 7) });
+    const moveOn = addDays(today(), 7);
+    const { tenancyId } = await approveMoveRequest(owner, requestId, { moveOn });
 
     await cancelMove(owner, requestId);
+    const updates = await updatesFor(org.tenantMemberId, "moveRequest.decided");
+    expect(updates.map((u) => u.params)).toContainEqual({ requestId, toRoomId: freeRoomId, outcome: "cancelled", moveOn });
     expect(await stayRow(tenancyId)).toBeNull();
     expect(await occupanciesOf(org.tenantMemberId)).toMatchObject([{ roomId: org.roomId, endsOn: null }]);
     expect((await stayRow(org.tenancyId))!.endsOn).toBeNull();

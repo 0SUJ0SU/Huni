@@ -8,11 +8,11 @@ import { formatDay, formatRupiah } from "./format";
 type UpdatesTranslator = ReturnType<typeof createTranslator<typeof en, "updates">>;
 
 /**
- * An Update as its row's two lines, worded from the names as they are today.
+ * An Update as its row's title and second line, worded from the names as they are today.
  * `owner` is the org owner's display name. A person or room that can't be
- * found any more reads "Someone" and "a room".
+ * found any more reads "Someone" and "a room". A decided move says it all in the title.
  */
-export function updateText(t: UpdatesTranslator, update: Update, ownerName: string | null, locale: Locale): { title: string; line: string } {
+export function updateText(t: UpdatesTranslator, update: Update, ownerName: string | null, locale: Locale): { title: string; line: string | null } {
   const owner = ownerName ?? t("theOwner");
   const name = update.names.person ?? t("someone");
   const room = update.names.room ?? t("aRoom");
@@ -24,9 +24,9 @@ export function updateText(t: UpdatesTranslator, update: Update, ownerName: stri
     case "caretaker.joined":
       return { title: t("caretakerJoined.title", { name }), line: t("caretakerJoined.line", { kos: update.kosName }) };
     case "moveRequest.decided":
-      return update.params.approved && update.params.moveOn
-        ? { title: t("moveApproved.title", { owner, room }), line: t("moveApproved.line", { day: day(update.params.moveOn) }) }
-        : { title: t("moveDeclined.title", { room }), line: t("moveDeclined.line", { owner: ownerName ?? t("theOwnerMid") }) };
+      if (update.params.outcome === "approved") return { title: t("moveApproved", { owner, room, day: day(update.params.moveOn) }), line: null };
+      if (update.params.outcome === "cancelled") return { title: t("moveCancelled", { room, day: day(update.params.moveOn) }), line: null };
+      return { title: t("moveDeclined", { owner, room }), line: null };
     case "room.freed":
       return { title: t("roomFreed.title", { room, day: day(update.params.freeFrom) }), line: t("roomFreed.line", { owner }) };
     case "moveOut.sent":

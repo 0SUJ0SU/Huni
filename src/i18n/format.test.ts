@@ -5,6 +5,7 @@ import {
   formatRupiahShort,
   formatDay,
   formatDayMonth,
+  formatDayLongMonth,
   formatDayWithYear,
   formatList,
   formatShortDate,
@@ -96,6 +97,8 @@ describe("dates and times in the kos's time zone", () => {
     expect(formatDayWithYear("2026-11-02", "en")).toBe("2 Nov 2026");
     expect(formatDayWithYear("2026-11-02", "id")).toBe("2 Nov 2026");
     expect(formatDayWithYear("2026-08-17", "id")).toBe("17 Agu 2026");
+    expect(formatDayLongMonth("2027-01-01", "en")).toBe("1 January");
+    expect(formatDayLongMonth("2027-01-01", "id")).toBe("1 Januari");
   });
 
   it("list: and, dan", () => {

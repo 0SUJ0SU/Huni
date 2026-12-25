@@ -7,12 +7,15 @@ import { confirmedUser, ownIp } from "./flows";
 test.use({ reducedMotion: "reduce" });
 test.beforeEach(({ page }) => ownIp(page));
 
-test("no kos yet greets by first name, shows the account, and has no code row while joining is off", async ({ page }) => {
+test("no kos yet greets by first name, shows the account, and leads to joining with a code", async ({ page }) => {
   const email = await confirmedUser(page, "start");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome, Sari" })).toBeVisible();
   await expect(page.getByRole("link", { name: /I own a kos/ })).toBeVisible();
-  await expect(page.getByText("I have a code from my kos")).toHaveCount(0);
   await expect(page.getByText(email, { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /I have a code from my kos/ }).click();
+  await expect(page).toHaveURL(/\/join$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Join your kos" })).toBeVisible();
+  await page.goBack();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);

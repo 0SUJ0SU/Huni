@@ -28,6 +28,13 @@ export function formatInviteCodeInput(typed: string): string {
   return compact.length > 3 ? `${compact.slice(0, 3)}-${compact.slice(3)}` : compact;
 }
 
+/** A code in what was pasted or scanned: an invite link (any host, since previews have their own) or the code itself. */
+export function inviteCodeIn(text: string): string | null {
+  const inLink = /\/join\/([^/?#\s]+)/i.exec(text)?.[1];
+  const code = normalizeInviteCode(inLink ?? text);
+  return isInviteCode(code) ? code : null;
+}
+
 export function isInviteCode(value: string): boolean {
   return INVITE_CODE_REGEX.test(value);
 }

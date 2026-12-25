@@ -262,7 +262,7 @@ export async function archiveRoom(actor: Actor, roomId: string, now: Date = new 
           kind: "moveRequest.decided" as const,
           memberId,
           kosId: current.kosId,
-          params: { requestId: r.id, toRoomId: roomId, approved: false, moveOn: null },
+          params: { requestId: r.id, toRoomId: roomId, outcome: "declined", moveOn: null },
         })),
       ),
     );

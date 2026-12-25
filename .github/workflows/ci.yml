@@ -14,7 +14,7 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
       CI_BRANCH: ci/${{ github.run_id }}
@@ -100,7 +100,8 @@ jobs:
         env:
           DATABASE_URL_ADMIN: ${{ steps.neon.outputs.db_url }}
           APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
-        run: pnpm test
+        # These tests mostly wait on Neon in Singapore, so more run at once than there are cores.
+        run: pnpm test --maxWorkers=8
 
       - name: Build
         env:

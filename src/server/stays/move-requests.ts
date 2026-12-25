@@ -9,7 +9,7 @@ import { assertCan, NotFound, Refused } from "../errors";
 import { isoDate, notBefore } from "../input";
 import { lockRoom } from "../invites/invites";
 import { kosToday, loadKos } from "../kos/load";
-import { notify } from "../notifications/notify";
+import { type MoveDecision, notify } from "../notifications/notify";
 import type { Actor } from "../permissions/can";
 import {
   bookMove,
@@ -26,12 +26,12 @@ import {
 
 const scopeOf = (actor: Actor) => ({ orgId: actor.orgId, userId: actor.userId });
 
-function decided(request: MoveRequestRow, kosId: string, approved: boolean) {
+function decided(request: MoveRequestRow, kosId: string, decision: MoveDecision) {
   return moversOf(request).map((memberId) => ({
     kind: "moveRequest.decided" as const,
     memberId,
     kosId,
-    params: { requestId: request.id, toRoomId: request.toRoomId, approved, moveOn: approved ? request.moveOn : null },
+    params: { requestId: request.id, toRoomId: request.toRoomId, ...decision },
   }));
 }
 
@@ -181,7 +181,7 @@ export async function approveMoveRequest(
       .update(moveRequest)
       .set({ status: "waiting" })
       .where(and(eq(moveRequest.toRoomId, request.toRoomId), eq(moveRequest.status, "pending")));
-    await notify(tx, actor.orgId, decided({ ...request, moveOn }, request.kosId, true));
+    await notify(tx, actor.orgId, decided(request, request.kosId, { outcome: "approved", moveOn }));
     return { taken: false as const, tenancyId: booked.tenancyId };
   });
   // Thrown after commit, so the request stays back on the waitlist.
@@ -200,7 +200,7 @@ export async function declineMoveRequest(actor: Actor, requestId: string, now: D
       .update(moveRequest)
       .set({ status: "declined", decidedBy: actor.memberId, decidedAt: now })
       .where(eq(moveRequest.id, request.id));
-    await notify(tx, actor.orgId, decided(request, request.kosId, false));
+    await notify(tx, actor.orgId, decided(request, request.kosId, { outcome: "declined", moveOn: null }));
   });
 }
 
@@ -221,6 +221,6 @@ export async function cancelMove(actor: Actor, requestId: string, now: Date = ne
       .update(moveRequest)
       .set({ status: "declined", decidedBy: actor.memberId, decidedAt: now })
       .where(eq(moveRequest.id, request.id));
-    await notify(tx, actor.orgId, decided(request, request.kosId, false));
+    await notify(tx, actor.orgId, decided(request, request.kosId, { outcome: "cancelled", moveOn: request.moveOn! }));
   });
 }

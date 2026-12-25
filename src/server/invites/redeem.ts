@@ -25,7 +25,7 @@ export type Redeemed = { orgId: string; memberId: string; role: InviteKind; home
 type Claimed = Extract<Awaited<ReturnType<typeof claimInvite>>, { status: "claimed" }>;
 
 /** `not_found` → `code-not-found`, and so on. */
-const codeRefusal = (status: string) => `code-${status.replace("_", "-")}`;
+export const codeRefusal = (status: string) => `code-${status.replace("_", "-")}`;
 
 /**
  * Joins the signed-in user to the org a code belongs to, with their phone.
@@ -66,11 +66,37 @@ export async function redeemInvite(headers: Headers, input: { code: string; phon
   return { orgId: joined.orgId, memberId: joined.memberId, role: joined.role, home: ROLE_HOME[joined.role] };
 }
 
+class RolledBack extends Error {}
+
+/**
+ * Why this person couldn't join with a code that looks valid, or null if they
+ * could. Runs the whole join and rolls it back, so the Join page and the join
+ * itself never disagree.
+ */
+export async function joinRefusal(code: string, userId: string, card: JoinNames, now = new Date()): Promise<Refused | null> {
+  await ensureAuthReady();
+  try {
+    await withoutOrg({ userId }, async (tx) => {
+      await join(tx, code, userId, null, now);
+      throw new RolledBack();
+    });
+    return null;
+  } catch (error) {
+    if (error instanceof RolledBack) return null;
+    const refused = refusalFor(error) ?? error;
+    if (refused instanceof Refused) return named(refused, card);
+    throw refused;
+  }
+}
+
+/** The names on the card that a refusal's message may need. */
+type JoinNames = Pick<Extract<InviteLookup, { status: "valid" }>, "kind" | "kosName" | "roomName" | "ownerName">;
+
 /**
  * A refusal with the names its message needs, from the card the person is
  * looking at. A race is caught where they aren't known.
  */
-function named(refused: Refused, card: Extract<InviteLookup, { status: "valid" }>): Refused {
+function named(refused: Refused, card: JoinNames): Refused {
   const params: RefusalParams =
     refused.code === "already-member" ? { kos: card.kosName, role: card.kind, ...refused.params } : { ...refused.params };
   if (refused.code === "room-full" && card.roomName) params.room ??= card.roomName;
@@ -96,7 +122,7 @@ function refusalFor(error: unknown): Refused | null {
   }
 }
 
-async function join(tx: OrgTx, code: string, userId: string, phone: string, now: Date) {
+async function join(tx: OrgTx, code: string, userId: string, phone: string | null, now: Date) {
   const claim = await claimInvite(tx, code, userId);
   if (claim.status !== "claimed") throw new Refused(codeRefusal(claim.status));
   // The only org this transaction may enter: the one the claim returned.

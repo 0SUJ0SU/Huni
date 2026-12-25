@@ -1,4 +1,4 @@
-import { Mail } from "lucide-react";
+import { Mail, QrCode } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
@@ -6,7 +6,8 @@ import { ListRow } from "@/components/list-row";
 import { ScreenHeader } from "@/components/screen-header";
 import { Section } from "@/components/section";
 import { currentSession } from "@/server/auth/current-session";
-import { ROLE_HOME } from "@/server/auth/paths";
+import { flags } from "@/lib/flags";
+import { JOIN_PATH, ROLE_HOME } from "@/server/auth/paths";
 import { ROLES, type Role } from "@/server/auth/roles";
 import type { Actor } from "@/server/permissions/can";
 import { listPlaces } from "@/server/onboarding/places";
@@ -21,7 +22,7 @@ import { firstName } from "@/lib/first-name";
 /**
  * Account (Me and OwnerSettings boards), for every role, from the avatar:
  * who you are, your name (editable) and email, the theme, "Switch place" with
- * more than one membership, and Sign out. Demo users see "See this demo as"
+ * more than one membership, "Join with a code" for another kos, and Sign out. Demo users see "See this demo as"
  * and "Start a fresh demo" instead of the email.
  * `roleSections` sit under who you are: the owner's Your kos and People.
  */
@@ -74,6 +75,13 @@ export async function AccountView({ actor, roleSections }: { actor: Actor; roleS
             <SwitchPlace places={choices} detail={t("shell.accountPage.switchPlaceDetail", { count: choices.length })} />
           </Card>
         </Section>
+      )}
+
+      {/* A demo user can't join, so there's no row to lead them to a refusal. */}
+      {flags.join && !actor.isDemo && (
+        <Card>
+          <ListRow href={JOIN_PATH} icon={QrCode} title={t("shell.accountPage.joinCode")} secondary={t("shell.accountPage.joinCodeDetail")} />
+        </Card>
       )}
 
       {actor.isDemo && (

@@ -23,11 +23,11 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Pixel 7"] } }],
   // Both run the production build; run `pnpm build` first.
   webServer: [
-    { command: `pnpm start --port ${port}`, url: baseURL, reuseExistingServer: !process.env.CI, timeout: 60_000 },
+    { command: `pnpm start --port ${port}`, url: baseURL, env: { FEATURE_JOIN: "1" }, reuseExistingServer: !process.env.CI, timeout: 60_000 },
     {
       command: `pnpm start --port ${capPort}`,
       url: `http://localhost:${capPort}`,
-      env: { DEMO_MAX_LIVE_DEMOS: "0", BETTER_AUTH_URL: `http://localhost:${capPort}` },
+      env: { DEMO_MAX_LIVE_DEMOS: "0", BETTER_AUTH_URL: `http://localhost:${capPort}`, FEATURE_JOIN: "1" },
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },

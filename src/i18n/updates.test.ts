@@ -11,7 +11,7 @@ const t = createTranslator({ locale: "en", messages: en, namespace: "updates" })
 const params: NotificationParams = {
   "tenant.joined": { memberId: "m", roomId: "r" },
   "caretaker.joined": { memberId: "m" },
-  "moveRequest.decided": { requestId: "q", toRoomId: "r", approved: true, moveOn: "2027-02-01" },
+  "moveRequest.decided": { requestId: "q", toRoomId: "r", outcome: "approved", moveOn: "2027-02-01" },
   "room.freed": { roomId: "r", freeFrom: "2027-02-01" },
   "moveOut.sent": { noticeId: "n", memberId: "m", lastDay: "2027-01-31" },
   "moveOut.withdrawn": { noticeId: "n", memberId: "m" },
@@ -39,7 +39,7 @@ describe("updateText", () => {
   it.each([
     ["tenant.joined", "Budi Santoso joined", "Room 2C"],
     ["caretaker.joined", "Budi Santoso joined as caretaker", "Kos Melati 12"],
-    ["moveRequest.decided", "Ibu Sari approved your move to 2C", "Moving on Mon, 1 Feb"],
+    ["moveRequest.decided", "Ibu Sari approved your move to 2C on Mon, 1 Feb", null],
     ["room.freed", "2C is free from Mon, 1 Feb", "Ibu Sari chooses who gets it"],
     ["moveOut.sent", "Budi Santoso is moving out", "2C, last day Sun, 31 Jan"],
     ["moveOut.withdrawn", "Budi Santoso is staying", "Withdrew the notice for 2C"],
@@ -52,16 +52,19 @@ describe("updateText", () => {
     expect(updateText(t, update(kind), "Ibu Sari", "en")).toEqual({ title, line });
   });
 
-  it("says a move is off when it was declined or cancelled", () => {
-    const declined = update("moveRequest.decided", { params: { requestId: "q", toRoomId: "r", approved: false, moveOn: null } } as Partial<Update>);
-    expect(updateText(t, declined, "Ibu Sari", "en")).toEqual({ title: "Your move to 2C is off", line: "Decided by Ibu Sari" });
-    expect(updateText(t, declined, null, "en").line).toBe("Decided by the owner");
+  it("words a declined move and a cancelled one differently", () => {
+    const decided = (over: object) => update("moveRequest.decided", { params: { requestId: "q", toRoomId: "r", ...over } } as Partial<Update>);
+    expect(updateText(t, decided({ outcome: "declined", moveOn: null }), "Ibu Sari", "en")).toEqual({ title: "Ibu Sari declined your move to 2C", line: null });
+    expect(updateText(t, decided({ outcome: "cancelled", moveOn: "2027-02-01" }), "Ibu Sari", "en")).toEqual({
+      title: "Your move to 2C on Mon, 1 Feb is cancelled",
+      line: null,
+    });
   });
 
   it("never shows a key or a placeholder, names missing or not", () => {
     for (const kind of NOTIFICATION_KINDS) {
       const { title, line } = updateText(t, update(kind, { names: { person: null, room: null, fromRoom: null } }), null, "en");
-      expect(`${title} ${line}`, kind).not.toMatch(/[{}]|updates\.|null/);
+      expect(`${title} ${line ?? ""}`, kind).not.toMatch(/[{}]|updates\./);
     }
   });
 });

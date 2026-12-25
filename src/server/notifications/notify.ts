@@ -3,6 +3,9 @@ import type { Rupiah } from "@/i18n/format";
 import type { OrgTx } from "../db/with-org";
 import { notification } from "../db/schema/huni";
 
+/** `cancelled` is an approved move the owner undid, with the date it would have been. */
+export type MoveDecision = { outcome: "approved" | "cancelled"; moveOn: IsoDate } | { outcome: "declined"; moveOn: null };
+
 /**
  * Every kind of Update and its params. Params are ids, dates and amounts only.
  * Names and text are read live when the row is shown, so nothing goes stale.
@@ -10,7 +13,7 @@ import { notification } from "../db/schema/huni";
 export type NotificationParams = {
   "tenant.joined": { memberId: string; roomId: string };
   "caretaker.joined": { memberId: string };
-  "moveRequest.decided": { requestId: string; toRoomId: string; approved: boolean; moveOn: IsoDate | null };
+  "moveRequest.decided": { requestId: string; toRoomId: string } & MoveDecision;
   "room.freed": { roomId: string; freeFrom: IsoDate };
   "moveOut.sent": { noticeId: string; memberId: string; lastDay: IsoDate };
   "moveOut.withdrawn": { noticeId: string; memberId: string };

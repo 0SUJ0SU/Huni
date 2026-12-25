@@ -277,12 +277,12 @@ export function buildDemoRows(fixture: DemoFixture, orgId: string, now: Date): D
       createdAt: sentAt,
       updatedAt: decidedAt ?? sentAt,
     } satisfies Insert<typeof moveRequest>;
-    if (decidedAt) {
+    if (decidedAt && req.status === "declined") {
       notices.push({
         kind: "moveRequest.decided",
         memberId: occ.memberId,
         kosId: from.kos.id,
-        params: { requestId: row.id, toRoomId: to.row.id, approved: req.status !== "declined", moveOn: null },
+        params: { requestId: row.id, toRoomId: to.row.id, outcome: "declined", moveOn: null },
         at: decidedAt,
       });
     }

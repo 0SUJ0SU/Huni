@@ -21,11 +21,15 @@ export type TextFieldProps = Omit<ComponentProps<"input">, "className" | "childr
   extra?: ReactNode;
   /** The unit after the value, inside the field. */
   suffix?: string;
+  /** A decorative mark at the end of the field (the tick on a code that works). */
+  trailing?: ReactNode;
+  /** For a field whose text isn't the usual 16px (the invite code). */
+  inputClassName?: string;
   id?: string;
   className?: string;
 };
 
-export function TextField({ label, hint, error, extra, suffix, id, className, type = "text", ...input }: TextFieldProps) {
+export function TextField({ label, hint, error, extra, suffix, trailing, inputClassName, id, className, type = "text", ...input }: TextFieldProps) {
   const t = useTranslations("common.a11y");
   const generated = useId();
   const inputId = id ?? generated;
@@ -54,6 +58,8 @@ export function TextField({ label, hint, error, extra, suffix, id, className, ty
             error !== undefined && "shadow-[inset_0_0_0_2px_var(--danger-text)]",
             isPassword && "pr-14",
             suffix !== undefined && "pr-20",
+            trailing !== undefined && "pr-12",
+            inputClassName,
           )}
           {...input}
         />
@@ -62,6 +68,7 @@ export function TextField({ label, hint, error, extra, suffix, id, className, ty
             {suffix}
           </span>
         )}
+        {trailing !== undefined && <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-ink">{trailing}</span>}
         {isPassword && (
           <button
             type="button"

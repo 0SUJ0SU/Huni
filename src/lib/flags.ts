@@ -4,7 +4,8 @@
  *
  * - FEATURE_INDONESIAN: the language row in Account and Indonesian as a locale
  *   (Phase 6). Off, everyone gets English.
- * - FEATURE_JOIN: "I have a code from my kos" on No kos yet (Phase 1).
+ * - FEATURE_JOIN: "I have a code from my kos" on No kos yet, and "Join with
+ *   a code" in Account.
  */
 export const flags = {
   get indonesian(): boolean {

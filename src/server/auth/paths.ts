@@ -13,8 +13,11 @@ export const NEW_PASSWORD_PATH = "/new-password";
 export const START_PATH = "/start";
 /** "Set up your kos": the owner's first kos. */
 export const SET_UP_KOS_PATH = "/start/kos";
-/** "I have a code from my kos" (Phase 1, behind FEATURE_JOIN). */
+/** "I have a code from my kos", and where invite links and QR codes open with a code after it. */
 export const JOIN_PATH = "/join";
+export const joinPath = (code: string) => `${JOIN_PATH}/${encodeURIComponent(code)}`;
+/** Goes on to the Join page with the code kept in `huni_join`. */
+export const JOIN_RESUME_PATH = "/join/resume";
 /** The org chooser: memberships, but no active org that is still valid. */
 export const CHOOSE_PLACE_PATH = "/choose-place";
 

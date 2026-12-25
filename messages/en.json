@@ -332,7 +332,9 @@
       "archivedKos": "Archived kos",
       "people": "People",
       "caretakers": "Caretakers",
-      "noCaretakers": "No caretakers yet"
+      "noCaretakers": "No caretakers yet",
+      "joinCode": "Join with a code",
+      "joinCodeDetail": "For another kos"
     },
     "notAllowed": {
       "title": "Only {owner} can change this",
@@ -417,10 +419,41 @@
     "not-an-image": "That file isn't a photo. Use a JPEG, PNG or WebP.",
     "photo-too-large": "That photo is too large. Pick a smaller one."
   },
+  "join": {
+    "title": "Join your kos",
+    "code": "Invite code",
+    "codeHint": "Ask your kos owner for one. Each code works once.",
+    "codeFrom": "From {owner, select, unknown {the owner} other {{owner}}}. Each code works once.",
+    "checking": "Checking the code",
+    "scan": "Scan the QR code instead",
+    "scanTitle": "Scan the QR code",
+    "scanHint": "Point the camera at the QR code on your invite.",
+    "scanOther": "That QR code isn't a Huni invite.",
+    "scanCancel": "Cancel",
+    "scanUnavailable": "Open your phone's camera app and point it at the QR code. The link brings you back here with the code filled in.",
+    "joining": "You're joining",
+    "joiningKos": "You're joining {kos}",
+    "room": "Room {room}",
+    "roomDetail": "{type}, from {day}",
+    "owner": "Owner",
+    "caretaker": "Caretaker",
+    "phone": "Phone",
+    "phoneHintTenant": "Kos staff use this to reach you.",
+    "phoneHintCaretaker": "{owner, select, unknown {The owner} other {{owner}}} and the tenants use this to reach you.",
+    "joinTenant": "Join {kos}",
+    "joinCaretaker": "Join as caretaker",
+    "signedOut": "Create an account or sign in to join. We keep your code while you do.",
+    "createAccount": "Create an account",
+    "signIn": "Sign in",
+    "leaveDemo": "Sign out of the demo",
+    "tryDemo": "Try the demo as Rani",
+    "goHome": "Go to Home"
+  },
   "joinRefusal": {
     "generic": "Couldn't join. Try again.",
     "invalid": {
       "default": "Check this and try again.",
+      "code": "Enter the whole code, like MLT-7B4K2Q.",
       "phone": "Enter a phone number like 0812 3456 7890."
     },
     "code-not-found": "No kos has this code. Check it against the one you were sent.",
@@ -438,7 +471,6 @@
   },
   "updates": {
     "theOwner": "The owner",
-    "theOwnerMid": "the owner",
     "someone": "Someone",
     "aRoom": "a room",
     "tenantJoined": {
@@ -449,14 +481,9 @@
       "title": "{name} joined as caretaker",
       "line": "{kos}"
     },
-    "moveApproved": {
-      "title": "{owner} approved your move to {room}",
-      "line": "Moving on {day}"
-    },
-    "moveDeclined": {
-      "title": "Your move to {room} is off",
-      "line": "Decided by {owner}"
-    },
+    "moveApproved": "{owner} approved your move to {room} on {day}",
+    "moveDeclined": "{owner} declined your move to {room}",
+    "moveCancelled": "Your move to {room} on {day} is cancelled",
     "roomFreed": {
       "title": "{room} is free from {day}",
       "line": "{owner} chooses who gets it"

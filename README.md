@@ -72,7 +72,7 @@ Copy `.env.example` to `.env.local` and fill it in. `.env.local` is never commit
 | `ENABLE_EXPERIMENTAL_COREPACK` | Not needed | `1` | `1` | Makes Vercel install the pnpm version pinned in `package.json` (`packageManager`) instead of picking one from the lockfile |
 | `NEON_API_KEY`, `NEON_PROJECT_ID` | Optional | Not needed | Not needed | Used by CI to create and delete `ci/*` branches |
 | `FEATURE_INDONESIAN` | Leave empty | Leave unset | Leave unset | `1` turns on Indonesian and the language row in Account (Phase 6). Off, everyone gets English |
-| `FEATURE_JOIN` | Leave empty | Leave unset | Leave unset | `1` turns on "I have a code from my kos" (Phase 1) |
+| `FEATURE_JOIN` | `1` | `1` | `1` | `1` shows "I have a code from my kos" on No kos yet and "Join with a code" in Account. Invite links open either way |
 
 Set for you on Vercel: `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and the `PG*` variables by the Neon integration, and `VERCEL`, `VERCEL_ENV` and `VERCEL_GIT_COMMIT_SHA` by Vercel. Keep "Automatically expose System Environment Variables" on, since Sentry's environment and release come from them.
 

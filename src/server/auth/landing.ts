@@ -1,10 +1,10 @@
 import "server-only";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { DEMO_LIFETIME_MS } from "../demo/clone";
 import { DEMO_COOKIE, readDemoCookie } from "../demo/cookie";
 import { demoOrgStatus } from "../demo/launch";
 import { CHOOSE_PLACE_PATH, DEMO_ENDED_PATH, SIGN_IN_PATH, START_PATH } from "./paths";
-import { lookupMember, type MemberLookup, memberHome } from "./session";
+import { type MemberLookup, memberHome } from "./session";
 
 /** Where a person in this state belongs: their role's home (or "Set up your kos" to finish setup), onboarding, the chooser, "Demo ended" or sign-in. */
 export function landingPath(result: MemberLookup): string {
@@ -20,10 +20,6 @@ export function landingPath(result: MemberLookup): string {
     case "member":
       return memberHome(result.actor);
   }
-}
-
-export async function landingForRequest(): Promise<string> {
-  return landingPath(await lookupMember(await headers()));
 }
 
 export type BrowserDemo = { status: "none" } | { status: "open"; startedAt: Date } | { status: "ended" };
