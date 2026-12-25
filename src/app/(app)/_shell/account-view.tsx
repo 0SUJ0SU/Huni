@@ -7,7 +7,7 @@ import { ScreenHeader } from "@/components/screen-header";
 import { Section } from "@/components/section";
 import { currentSession } from "@/server/auth/current-session";
 import { flags } from "@/lib/flags";
-import { JOIN_PATH, ROLE_HOME } from "@/server/auth/paths";
+import { JOIN_PATH, PRIVACY_PATH, ROLE_HOME } from "@/server/auth/paths";
 import { ROLES, type Role } from "@/server/auth/roles";
 import type { Actor } from "@/server/permissions/can";
 import { listPlaces } from "@/server/onboarding/places";
@@ -22,7 +22,7 @@ import { firstName } from "@/lib/first-name";
 /**
  * Account (Me and OwnerSettings boards), for every role, from the avatar:
  * who you are, your name (editable) and email, the theme, "Switch place" with
- * more than one membership, "Join with a code" for another kos, and Sign out. Demo users see "See this demo as"
+ * more than one membership, "Join with a code" for another kos, Privacy, and Sign out. Demo users see "See this demo as"
  * and "Start a fresh demo" instead of the email.
  * `roleSections` sit under who you are: the owner's Your kos and People.
  */
@@ -66,6 +66,7 @@ export async function AccountView({ actor, roleSections }: { actor: Actor; roleS
       <Section title={t("shell.accountPage.settings")}>
         <Card>
           <ThemeSetting initial={parseTheme((user as { theme?: unknown }).theme)} />
+          <ListRow href={PRIVACY_PATH} title={t("shell.accountPage.privacy")} />
         </Card>
       </Section>
 

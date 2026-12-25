@@ -16,6 +16,8 @@ export const SET_UP_KOS_PATH = "/start/kos";
 /** "I have a code from my kos", and where invite links and QR codes open with a code after it. */
 export const JOIN_PATH = "/join";
 export const joinPath = (code: string) => `${JOIN_PATH}/${encodeURIComponent(code)}`;
+/** Public. Google's consent screen links to it too. */
+export const PRIVACY_PATH = "/privacy";
 /** Goes on to the Join page with the code kept in `huni_join`. */
 export const JOIN_RESUME_PATH = "/join/resume";
 /** The org chooser: memberships, but no active org that is still valid. */

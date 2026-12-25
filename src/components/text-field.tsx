@@ -92,8 +92,8 @@ export function TextField({ label, hint, error, extra, suffix, trailing, inputCl
         </div>
       )}
       {error !== undefined && (
-        <p id={errorId} className="flex items-start gap-2 px-1 text-secondary font-medium text-danger-text">
-          <Icon icon={CircleAlert} className="mt-0.5 flex-none" size={16} />
+        <p id={errorId} className="flex items-start gap-2 px-1 pt-0.5 text-secondary font-medium text-danger-text">
+          <Icon icon={CircleAlert} className="mt-px flex-none" size={18} />
           <span>{error}</span>
         </p>
       )}
@@ -144,8 +144,8 @@ export function TextAreaField({ label, hint, error, id, className, rows = 3, ...
         </p>
       )}
       {error !== undefined && (
-        <p id={errorId} className="flex items-start gap-2 px-1 text-secondary font-medium text-danger-text">
-          <Icon icon={CircleAlert} className="mt-0.5 flex-none" size={16} />
+        <p id={errorId} className="flex items-start gap-2 px-1 pt-0.5 text-secondary font-medium text-danger-text">
+          <Icon icon={CircleAlert} className="mt-px flex-none" size={18} />
           <span>{error}</span>
         </p>
       )}

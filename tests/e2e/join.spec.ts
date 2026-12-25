@@ -12,6 +12,7 @@ test.afterAll(deleteTestOrgs);
 const codeField = (page: Page) => page.getByLabel("Invite code");
 const card = (page: Page) => page.locator("section", { has: page.getByRole("heading", { level: 2, name: "You're joining" }) });
 // The lookup and the join each reach Neon several times, which under the full suite's load can pass expect's default.
+const DEMO_CODE = "This is a demo code, so it can't be used to join.";
 const SLOW = { timeout: 20_000 };
 
 test("an invite link: sign up, confirm the email, and join without seeing No kos yet", async ({ page, context }) => {
@@ -177,7 +178,7 @@ test("a demo code can't be used to join, and a demo user signs out before using 
   const demo = (await context.cookies()).find((c) => c.name === "huni_demo")!;
 
   await page.goto(`/join/${await demoCode(demoOrgOf(decodeURIComponent(demo.value)))}`);
-  await expect(codeField(page)).toHaveAccessibleDescription("This is a demo code, so it can't be used to join.");
+  await expect(codeField(page)).toHaveAccessibleDescription(DEMO_CODE);
   await page.getByRole("button", { name: "Try the demo as Rani" }).click();
   await expect(page).toHaveURL(/\/tenant$/, SLOW);
 
@@ -188,6 +189,29 @@ test("a demo code can't be used to join, and a demo user signs out before using 
   await page.getByRole("button", { name: "Sign out of the demo" }).click();
   await expect(page.getByRole("button", { name: "Create an account" })).toBeVisible(SLOW);
   await expect(page).toHaveURL(new RegExp(`/join/${real}$`));
+});
+
+test("a demo code offers the demo to someone signed out, and only says so to someone with an account", async ({ page, browser, baseURL }) => {
+  test.slow();
+  const visitor = await browser.newContext({ baseURL });
+  const theirs = await visitor.newPage();
+  await ownIp(theirs);
+  await theirs.goto("/sign-in");
+  await theirs.getByRole("button", { name: /^As an owner/ }).click();
+  await expect(theirs).toHaveURL(/\/owner$/, SLOW);
+  const demo = (await visitor.cookies()).find((c) => c.name === "huni_demo")!;
+  await visitor.close();
+  const code = await demoCode(demoOrgOf(decodeURIComponent(demo.value)));
+  const tryDemo = page.getByRole("button", { name: "Try the demo as Rani" });
+
+  await page.goto(`/join/${code}`);
+  await expect(codeField(page)).toHaveAccessibleDescription(DEMO_CODE);
+  await expect(tryDemo).toBeVisible();
+
+  await confirmedUser(page, "join-demo-code");
+  await page.goto(`/join/${code}`);
+  await expect(codeField(page)).toHaveAccessibleDescription(DEMO_CODE);
+  await expect(tryDemo).toHaveCount(0);
 });
 
 test("scanning reads the invite's QR code where the browser can", async ({ page }) => {

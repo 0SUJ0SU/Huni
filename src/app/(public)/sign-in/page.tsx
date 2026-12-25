@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Button } from "@/components/button";
@@ -6,7 +7,7 @@ import { formatTime } from "@/i18n/format";
 import { currentSession } from "@/server/auth/current-session";
 import { browserDemo } from "@/server/auth/landing";
 import { cleanNextPath, withNext } from "@/server/auth/next-path";
-import { DEMO_ENDED_PATH, SIGN_IN_EMAIL_PATH, SIGN_UP_PATH } from "@/server/auth/paths";
+import { DEMO_ENDED_PATH, PRIVACY_PATH, SIGN_IN_EMAIL_PATH, SIGN_UP_PATH } from "@/server/auth/paths";
 import { DEMO_TIME_ZONE } from "@/server/demo/time-zone";
 import { DemoRows } from "../_ui/demo-rows";
 import { FreshDemo } from "../_ui/fresh-demo";
@@ -17,7 +18,8 @@ export const metadata: Metadata = { title: "Huni" };
 
 /**
  * Sign in (SignIn board), or "Continue your demo" when this browser has a demo
- * open (AuthDemoOpen board). Plays the intro on a cold start. `?next=` is the
+ * open (AuthDemoOpen board). Plays the intro on a cold start. Privacy
+ * is at the foot. `?next=` is the
  * role page that sent a signed-out visitor here, and it goes on to the sign-in
  * form.
  */
@@ -62,6 +64,9 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <Button href={SIGN_UP_PATH} variant="white" edge block>
             {t("auth.signIn.createAccount")}
           </Button>
+          <Link href={PRIVACY_PATH} className="flex h-target items-center self-center px-3 text-secondary font-medium text-ink-muted">
+            {t("auth.signIn.privacy")}
+          </Link>
         </div>
       </div>
     </>

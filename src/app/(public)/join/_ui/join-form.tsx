@@ -114,7 +114,8 @@ export function JoinForm({ initial, visitor, knownPhone }: { initial: JoinView |
         >
           <CodeField ref={codeField} value={code} onChange={change} works={card !== null} hint={hint} error={codeError} />
         </form>
-        {refused?.refusal.code === "code-demo" && <TryDemoAsTenant />}
+        {/* Opening the demo would sign a person out of their own account. */}
+        {refused?.refusal.code === "code-demo" && visitor !== "person" && <TryDemoAsTenant />}
         {refused?.homeOrgId && (
           <form action={choosePlace}>
             <input type="hidden" name="orgId" value={refused.homeOrgId} />

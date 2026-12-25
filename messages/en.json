@@ -74,6 +74,34 @@
       "hint": "Last used first. You can switch any time from your account."
     }
   },
+  "privacy": {
+    "title": "Privacy",
+    "updated": "Last updated {day}",
+    "keeps": {
+      "title": "What Huni keeps",
+      "text": "Your name, email, phone number and, if you add one, an emergency contact. For tenants: your room, move dates, rent, bills and payments. Photos taken at room checks. Requests, posts and notices in your kos."
+    },
+    "why": {
+      "title": "Why",
+      "text": "To run your kos: bills, payments, requests and messages between you, the owner and the caretaker. Nothing is sold or used for ads."
+    },
+    "who": {
+      "title": "Who sees it",
+      "text": "The owner of your kos sees what's needed to manage it. Caretakers see names, rooms and phone numbers, never money. Other tenants see only what's posted on the board."
+    },
+    "demo": {
+      "title": "The demo",
+      "text": "Demo data is made up. Each demo is your own copy and is deleted after 24 hours, with anything you added to it."
+    },
+    "leaving": {
+      "title": "After you leave",
+      "text": "Former tenants can read their receipts for 90 days, then lose access. The owner keeps the room's history."
+    },
+    "questions": {
+      "title": "Questions",
+      "text": "Email <email></email>."
+    }
+  },
   "email": {
     "greeting": "Hi {name},",
     "greetingNoName": "Hi,",
@@ -151,7 +179,8 @@
       "google": "Continue with Google",
       "newHere": "New to Huni?",
       "createAccount": "Create an account",
-      "confirmed": "Your email is confirmed. Sign in to carry on."
+      "confirmed": "Your email is confirmed. Sign in to carry on.",
+      "privacy": "Privacy"
     },
     "signUp": {
       "title": "Create an account",
@@ -334,7 +363,8 @@
       "caretakers": "Caretakers",
       "noCaretakers": "No caretakers yet",
       "joinCode": "Join with a code",
-      "joinCodeDetail": "For another kos"
+      "joinCodeDetail": "For another kos",
+      "privacy": "Privacy"
     },
     "notAllowed": {
       "title": "Only {owner} can change this",

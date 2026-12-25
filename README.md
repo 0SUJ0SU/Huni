@@ -94,11 +94,20 @@ Gmail limits how much one account can send per day (about 500 messages), which i
 ## 5. Google sign-in
 
 1. In Google Cloud Console, create a project (or reuse one) and open **APIs & Services**.
-2. **OAuth consent screen**: user type External, app name Huni, your support email. Scopes: `openid`, `email`, `profile`. Publish it when you're ready for people outside your test users.
+2. **OAuth consent screen** (Google now calls it **Google Auth Platform**): user type External, app name Huni, your support email. Scopes: `openid`, `email`, `profile`.
 3. **Credentials → Create credentials → OAuth client ID**, type **Web application**:
    - Authorized JavaScript origins: `http://localhost:3000` and the production URL
    - Authorized redirect URIs: `http://localhost:3000/api/auth/callback/google` and `https://<production-domain>/api/auth/callback/google`
 4. Copy the client ID and secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+To let in people who aren't on your test user list, once `/privacy` is live in production:
+
+1. Open **Google Auth Platform → Branding**. Set **Application home page** to `https://<production-domain>` and **Application privacy policy link** to `https://<production-domain>/privacy`.
+2. Under **Authorized domains**, add `<production-domain>`. Fill in the developer contact email and save. Leave the logo empty, since adding one asks for Google's review.
+3. Open **Google Auth Platform → Audience** and press **Publish app**, then confirm. The publishing status should say **In production**.
+4. Sign in on production with a Google account that was never a test user.
+
+The three scopes above aren't sensitive, so publishing needs no review. Google shows your domain on its consent screen instead of the name Huni until you ask it to verify the brand.
 
 Google doesn't accept wildcard redirect URIs, so Google sign-in only works on URLs you list. For previews, either add a stable preview domain or leave the Google variables unset there (email sign-in and the demo still work).
 
