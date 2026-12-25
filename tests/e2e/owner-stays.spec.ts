@@ -69,6 +69,25 @@ test("the waitlist page opens a request to approve, then a notice is confirmed, 
   await expect(section(page, "Moving out")).toContainText("Last day");
 });
 
+test("a declined move request leads back to the room, keeps Agus in 2A and leaves the waiting list", async ({ page }) => {
+  test.slow();
+  await ownerOnAnggrek(page);
+  await page.getByRole("link", { name: /^Waiting for a room/ }).click();
+  await title(page, "Waiting for a room");
+  await section(page, "Room 2C").getByRole("link", { name: /Agus Setiawan/ }).click();
+  await title(page, "Move request");
+  await page.getByRole("button", { name: "Decline" }).click();
+  await title(page, "Room 2C");
+  await expect(section(page, "Waiting for this room")).toHaveCount(0);
+  await expect(section(page, "Living here")).toHaveCount(0);
+
+  await page.goto("/owner/rooms/waiting");
+  await title(page, "Waiting for a room");
+  await expect(section(page, "Room 2C")).toHaveCount(0);
+  await openRoom(page, "2A");
+  await expect(section(page, "Living here")).toContainText("Agus Setiawan");
+});
+
 test("moving one of two sharing a room, rooms for one drop out when both move, and the move is cancelled before its day", async ({ page }) => {
   test.slow();
   await ownerOnAnggrek(page);
