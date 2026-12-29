@@ -13,7 +13,7 @@ import { roomPath } from "../rooms/paths";
 
 export type StayFormState = { refusal?: RefusalData };
 
-/** Approve with the move date, then the room they're moving to. Refused as `room-taken`, the request is back on the waitlist, so the page reloads with that. */
+/** Approve with the move date, then the room they're moving to. A refusal can put the request back on the waitlist, so the page reloads with that. */
 export async function approveMoveAction(requestId: string, toRoomId: string, _: StayFormState, form: FormData): Promise<StayFormState> {
   const actor = await requireRole("owner");
   try {

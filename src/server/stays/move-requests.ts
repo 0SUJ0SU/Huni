@@ -140,9 +140,11 @@ export async function withdrawMoveRequest(actor: Actor, requestId: string): Prom
 
 /**
  * The owner approves a waiting or pending request with a move date, today or
- * later. The move is booked at once (see bookMove()). If the room isn't free
- * from that date, the request goes back to `waiting` and the approval is
- * refused as `room-taken`. Other pending requests for the room go back to
+ * later. The move is booked at once (see bookMove()). If someone is booked
+ * into the room on that date or an open code holds it, the request goes back
+ * to `waiting` and the approval is refused as `room-taken` or
+ * `room-code-held`. A room under repair or marked Reserved is refused too, and
+ * the request stays as it was. Other pending requests for the room go back to
  * waiting, since it's now taken.
  */
 export async function approveMoveRequest(
@@ -167,10 +169,11 @@ export async function approveMoveRequest(
       toRoomId: request.toRoomId,
       memberIds: moversOf(request),
       moveOn,
+      today,
     });
-    if (!booked) {
+    if ("taken" in booked) {
       await tx.update(moveRequest).set({ status: "waiting" }).where(eq(moveRequest.id, request.id));
-      return { taken: true as const };
+      return booked;
     }
 
     await tx
@@ -182,11 +185,11 @@ export async function approveMoveRequest(
       .set({ status: "waiting" })
       .where(and(eq(moveRequest.toRoomId, request.toRoomId), eq(moveRequest.status, "pending")));
     await notify(tx, actor.orgId, decided(request, request.kosId, { outcome: "approved", moveOn }));
-    return { taken: false as const, tenancyId: booked.tenancyId };
+    return booked;
   });
   // Thrown after commit, so the request stays back on the waitlist.
-  if (outcome.taken) throw new Refused("room-taken");
-  return { tenancyId: outcome.tenancyId };
+  if ("taken" in outcome) throw outcome.taken;
+  return outcome;
 }
 
 /** The owner declines a waiting or pending request. */

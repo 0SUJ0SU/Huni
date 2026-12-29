@@ -11,7 +11,18 @@ import { invalid, isoDate } from "../input";
 import { kosToday, loadKos } from "../kos/load";
 import { notify } from "../notifications/notify";
 import type { Actor } from "../permissions/can";
-import { bookedMove, currentOccupancy, finishMoves, loadOccupancy, settleAndAnnounce, settleStay, withdrawOpenRequests } from "./booking";
+import {
+  bookedMove,
+  currentOccupancy,
+  finishMoves,
+  loadOccupancy,
+  type MoveRequestRow,
+  moversOf,
+  settleAndAnnounce,
+  settleStay,
+  unbookMove,
+  withdrawOpenRequests,
+} from "./booking";
 
 const scopeOf = (actor: Actor) => ({ orgId: actor.orgId, userId: actor.userId });
 
@@ -40,14 +51,44 @@ async function ownerNameOr(tx: OrgTx): Promise<{ owner: string }> {
 }
 
 /**
+ * Undoes the approved move a tenant asked for, so they can give notice on the
+ * room they're in. Whoever was moving with them stays there too, and hears.
+ * When their room has been booked by someone else since, only the owner can
+ * sort it out (`move-approved`).
+ */
+async function withdrawApprovedMove(tx: OrgTx, actor: Actor, move: MoveRequestRow): Promise<void> {
+  try {
+    await unbookMove(tx, move);
+  } catch (error) {
+    if (error instanceof Refused && error.code === "room-booked") throw new Refused("move-approved", await ownerNameOr(tx));
+    throw error;
+  }
+  await tx.update(moveRequest).set({ status: "withdrawn" }).where(eq(moveRequest.id, move.id));
+  await notify(
+    tx,
+    actor.orgId,
+    moversOf(move)
+      .filter((memberId) => memberId !== actor.memberId)
+      .map((memberId) => ({
+        kind: "moveRequest.decided" as const,
+        memberId,
+        kosId: move.kosId,
+        params: { requestId: move.id, toRoomId: move.toRoomId, outcome: "cancelled" as const, moveOn: move.moveOn! },
+      })),
+  );
+}
+
+/**
  * A current tenant gives notice. The last day is at least the kos's notice
- * period from today in the kos. Their waiting and pending move requests are
- * withdrawn in the same step. Refused while an approved move is booked for
- * them (the owner changes that first) or their stay already has an end.
+ * period from today in the kos. Their open move request is withdrawn in the
+ * same step. That undoes an approved one, so the caller says the tenant was
+ * told (`cancelsMove`), else it's refused as `move-just-approved`. Also
+ * refused while a move the owner made is booked for them, or their stay
+ * already has an end.
  */
 export async function sendMoveOutNotice(
   actor: Actor,
-  input: { lastDay: IsoDate; reason?: MoveOutReason | null },
+  input: { lastDay: IsoDate; reason?: MoveOutReason | null; cancelsMove?: boolean },
   now: Date = new Date(),
 ): Promise<{ noticeId: string }> {
   const kosId = actor.tenantKosId ?? undefined;
@@ -62,12 +103,17 @@ export async function sendMoveOutNotice(
     const today = kosToday(kosRow, now);
     const earliest = addDays(today, kosRow.noticePeriodDays);
     if (lastDay < earliest) throw new Refused("too-soon", { earliest });
-    const occ = await currentOccupancy(tx, actor.memberId, actor.tenancyId!, today);
+    // Requests are locked before the occupancy, as when the owner approves or cancels one.
     await finishMoves(tx, [actor.memberId], today);
-    if (await bookedMove(tx, [actor.memberId], today)) throw new Refused("move-approved", await ownerNameOr(tx));
+    const move = await bookedMove(tx, [actor.memberId], today, { lock: true });
+    if (move?.byOwner) throw new Refused("move-approved", await ownerNameOr(tx));
+    if (move && !input.cancelsMove) throw new Refused("move-just-approved", await ownerNameOr(tx));
+    if (move) await withdrawApprovedMove(tx, actor, move);
+    await withdrawOpenRequests(tx, [actor.memberId]);
+
+    const occ = await currentOccupancy(tx, actor.memberId, actor.tenancyId!, today);
     if (occ.endsOn !== null) throw new Refused("own-stay-ending", await ownerNameOr(tx));
 
-    await withdrawOpenRequests(tx, [actor.memberId]);
     let noticeId: string;
     try {
       const [row] = await tx.transaction((sp) =>

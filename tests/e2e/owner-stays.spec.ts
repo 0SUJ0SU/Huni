@@ -69,13 +69,27 @@ test("the waitlist page opens a request to approve, then a notice is confirmed, 
   await expect(section(page, "Moving out")).toContainText("Last day");
 });
 
-test("a declined move request leads back to the room, keeps Agus in 2A and leaves the waiting list", async ({ page }) => {
+test("a request for a room under repair can't be approved, and declining it leads back to the room, keeps Agus in 2A and leaves the waiting list", async ({ page }) => {
   test.slow();
   await ownerOnAnggrek(page);
   await page.getByRole("link", { name: /^Waiting for a room/ }).click();
   await title(page, "Waiting for a room");
   await section(page, "Room 2C").getByRole("link", { name: /Agus Setiawan/ }).click();
   await title(page, "Move request");
+
+  // Under repair since they asked: the request says so, and approving is refused with what to do first.
+  const request = page.url();
+  await page.getByRole("link", { name: "Back" }).click();
+  await title(page, "Room 2C");
+  await page.getByRole("link", { name: /^Edit room/ }).click();
+  await page.getByText("Under repair", { exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await title(page, "Room 2C");
+  await page.goto(request);
+  await expect(page.getByText("Standard, under repair")).toBeVisible();
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("Room 2C is under repair. Set it to Vacant in Edit room first.")).toBeVisible();
+
   await page.getByRole("button", { name: "Decline" }).click();
   await title(page, "Room 2C");
   await expect(section(page, "Waiting for this room")).toHaveCount(0);

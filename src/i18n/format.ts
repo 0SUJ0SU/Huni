@@ -102,6 +102,11 @@ export function formatDay(day: string, locale: Locale): string {
   return weekdayDayMonth(new Date(`${day}T00:00:00Z`), { locale, timeZone: "UTC" }, "short");
 }
 
+/** A calendar day as Thursday, 22 January (en) or Kamis, 22 Januari (id), inside a sentence. */
+export function formatDayLong(day: string, locale: Locale): string {
+  return weekdayDayMonth(new Date(`${day}T00:00:00Z`), { locale, timeZone: "UTC" }, "long");
+}
+
 /** A calendar day as 1 Jan (en) or 1 Jan (id), where the weekday would crowd a row: "Current tenants pay it from 1 Jan". */
 export function formatDayMonth(day: string, locale: Locale): string {
   return dateFormat(locale, "UTC", { day: "numeric", month: "short" }).format(new Date(`${day}T00:00:00Z`));

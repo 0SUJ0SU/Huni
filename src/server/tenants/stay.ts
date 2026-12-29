@@ -14,6 +14,9 @@ export type EmergencyContact = { name: string | null; relation: string | null; p
 /** Someone sharing the room, living there now or moving in. */
 export type Roommate = { memberId: string; name: string; startsOn: IsoDate; endsOn: IsoDate | null };
 
+/** `byOwner` is a move the owner made, which a notice can't undo. `otherName` is who moves with them. */
+export type TenantMove = BookedMove & { byOwner: boolean; otherName: string | null };
+
 /** A tenant's own stay: what Home, Account and Move out are drawn from. */
 export type TenantStay = {
   state: TenantState;
@@ -34,7 +37,9 @@ export type TenantStay = {
   /** Who does the room check. */
   caretakers: string[];
   notice: OpenNotice | null;
-  move: BookedMove | null;
+  move: TenantMove | null;
+  /** A move request the owner hasn't decided, theirs or their roommate's for both. */
+  request: { toRoomName: string; otherName: string | null } | null;
   /** The room check on the last day is finished. */
   checkedOut: boolean;
   /** The first last day a notice sent today could have. Current tenants only. */
@@ -58,7 +63,8 @@ type Raw = {
   roommates: Roommate[];
   caretakers: string[];
   notice: OpenNotice | null;
-  move: BookedMove | null;
+  move: TenantMove | null;
+  request: TenantStay["request"];
   checkedOut: boolean;
 };
 
@@ -101,12 +107,21 @@ export async function tenantStay(actor: Actor, now: Date = new Date()): Promise<
             from move_out_notice n where n.occupancy_id = o.id and n.status in ('sent', 'confirmed')
         ) as "notice",
         (
-          select json_build_object('requestId', mr.id, 'toRoomId', mr.to_room_id, 'toRoomName', tr.name, 'moveOn', mr.move_on)
+          select json_build_object('requestId', mr.id, 'toRoomId', mr.to_room_id, 'toRoomName', tr.name, 'moveOn', mr.move_on,
+                   'byOwner', mr.by_owner, 'otherName', op.display_name)
             from move_request mr join room tr on tr.id = mr.to_room_id
+            left join member_profile op on op.member_id = case when mr.member_id = o.member_id then mr.with_member_id else mr.member_id end
            where mr.status = 'approved' and mr.move_on > o.today and mr.from_room_id = o.room_id
              and o.member_id in (mr.member_id, mr.with_member_id)
            limit 1
         ) as "move",
+        (
+          select json_build_object('toRoomName', tr.name, 'otherName', op.display_name)
+            from move_request mr join room tr on tr.id = mr.to_room_id
+            left join member_profile op on op.member_id = case when mr.member_id = o.member_id then mr.with_member_id else mr.member_id end
+           where mr.status in ('waiting', 'pending') and o.member_id in (mr.member_id, mr.with_member_id)
+           limit 1
+        ) as "request",
         exists (
           select 1 from condition_check c where c.occupancy_id = o.id and c.kind = 'move_out' and c.done_at is not null
         ) as "checkedOut"
@@ -135,7 +150,7 @@ export function shapeTenantStay(raw: Raw, actor: Actor): TenantStay {
     emergency: name || phone ? { name, relation, phone } : null,
   };
   if (!can(actor, "room.read", kosId, { roomId: raw.roomId })) {
-    return { ...base, room: null, rent: null, roommates: [], caretakers: [], notice: null, move: null, checkedOut: false, earliestLastDay: null };
+    return { ...base, room: null, rent: null, roommates: [], caretakers: [], notice: null, move: null, request: null, checkedOut: false, earliestLastDay: null };
   }
   return {
     ...base,
@@ -145,6 +160,7 @@ export function shapeTenantStay(raw: Raw, actor: Actor): TenantStay {
     caretakers: raw.caretakers,
     notice: raw.notice,
     move: raw.move,
+    request: raw.request,
     checkedOut: raw.checkedOut,
     earliestLastDay: can(actor, "moveOut.create", kosId) ? addDays(today, raw.noticePeriodDays) : null,
   };

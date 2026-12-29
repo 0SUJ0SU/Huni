@@ -63,8 +63,9 @@ export async function moveTenant(
       toRoomId: input.toRoomId,
       memberIds: movers,
       moveOn,
+      today,
     });
-    if (!booked) throw new Refused("room-taken");
+    if ("taken" in booked) throw booked.taken;
 
     const [request] = await tx
       .insert(moveRequest)
@@ -80,6 +81,7 @@ export async function moveTenant(
         moveOn,
         decidedBy: actor.memberId,
         decidedAt: now,
+        byOwner: true,
       })
       .returning({ id: moveRequest.id });
     await notify(

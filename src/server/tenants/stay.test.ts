@@ -10,6 +10,7 @@ import { rupiah } from "@/i18n/format";
 import { finishCheck, startCheck } from "../checks/checks";
 import { NotAllowed } from "../errors";
 import { confirmMoveOutNotice, sendMoveOutNotice } from "../stays/move-out";
+import { approveMoveRequest, createMoveRequest } from "../stays/move-requests";
 import { endStay, moveTenant } from "../stays/stays";
 import { tenantContacts } from "./contacts";
 import { tenantStay } from "./stay";
@@ -77,7 +78,22 @@ describe("tenantStay on Neon", () => {
     const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, name: "2C" });
     const moveOn = addDays(today(), 7);
     await moveTenant(owner, org.occupancyId, { toRoomId: roomId, moveOn });
-    expect(await tenantStay(tenant)).toMatchObject({ endsOn: addDays(moveOn, -1), notice: null, move: { toRoomName: "2C", moveOn } });
+    expect(await tenantStay(tenant)).toMatchObject({ endsOn: addDays(moveOn, -1), notice: null, move: { toRoomName: "2C", moveOn, byOwner: true, otherName: null } });
+  });
+
+  it("gives both roommates their open request, then the move they asked for", async () => {
+    const org = await createTestOrg("stay-request");
+    const { owner } = await actorsOf(org);
+    const two = { orgId: org.orgId, kosId: org.kosId, maxOccupants: 2 };
+    const { roomId: from } = await insertRoom(db(), { ...two, name: "9A" });
+    const { roomId: to } = await insertRoom(db(), { ...two, name: "8C" });
+    const { people } = await tenantsIn(org, from, addDays(today(), -40), 2);
+    const [a, b] = people;
+    const { requestId } = await createMoveRequest(await a!.actor(), { toRoomId: to, withMemberId: b!.memberId });
+    const other = expect.stringMatching(/^tenant stay-/);
+    for (const p of people) expect(await tenantStay(await p.actor())).toMatchObject({ move: null, request: { toRoomName: "8C", otherName: other } });
+    await approveMoveRequest(owner, requestId, { moveOn: addDays(today(), 7) });
+    for (const p of people) expect(await tenantStay(await p.actor())).toMatchObject({ request: null, move: { toRoomName: "8C", byOwner: false, otherName: other } });
   });
 
   it("gives someone moving in their first rent and no last day to pick", async () => {

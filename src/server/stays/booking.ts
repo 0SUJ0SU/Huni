@@ -60,11 +60,12 @@ export async function withdrawOpenRequests(tx: OrgTx, memberIds: readonly string
 }
 
 /** An approved move these members are part of that hasn't happened yet. */
-export async function bookedMove(tx: OrgTx, memberIds: readonly string[], today: IsoDate): Promise<MoveRequestRow | null> {
-  const [row] = await tx
+export async function bookedMove(tx: OrgTx, memberIds: readonly string[], today: IsoDate, options: { lock?: boolean } = {}): Promise<MoveRequestRow | null> {
+  const query = tx
     .select()
     .from(moveRequest)
     .where(and(involving(memberIds), eq(moveRequest.status, "approved"), sql`${moveRequest.moveOn} > ${today}::date`));
+  const [row] = options.lock ? await query.for("update") : await query;
   return row ?? null;
 }
 
@@ -86,14 +87,14 @@ export async function nextPosition(tx: OrgTx, toRoomId: string): Promise<number>
 }
 
 /** A stay booked in the room on or after `on`, or an open tenant code, means it isn't free for a new stay from `on`. */
-export async function roomTakenFrom(tx: OrgTx, roomId: string, on: IsoDate): Promise<boolean> {
-  if ((await staysReachedFrom(tx, [roomId], on)).length > 0) return true;
+export async function roomTakenFrom(tx: OrgTx, roomId: string, on: IsoDate): Promise<false | "stay" | "code"> {
+  if ((await staysReachedFrom(tx, [roomId], on)).length > 0) return "stay";
   const [code] = await tx
     .select({ id: inviteCode.id })
     .from(inviteCode)
     .where(and(eq(inviteCode.roomId, roomId), eq(inviteCode.kind, "tenant"), openCode))
     .limit(1);
-  return code !== undefined;
+  return code ? "code" : false;
 }
 
 /**
@@ -151,20 +152,29 @@ export type MoveBooking = {
   toRoomId: string;
   memberIds: readonly string[];
   moveOn: IsoDate;
+  /** The kos's own date. */
+  today: IsoDate;
 };
 
 /**
  * Books a move: the movers' occupancies end the day before `moveOn`, and a new
  * stay starts in the other room on `moveOn` at its price for new tenants. The
  * old stay ends if no one's left in it, and its room's waitlist hears.
- * Returns false, writing nothing, when the room isn't free from `moveOn`.
+ * A room the owner set to Under repair or Reserved is refused. One that isn't
+ * free from `moveOn` comes back as `taken`, with nothing written, so an
+ * approval can put the request back on the waitlist first.
  */
-export async function bookMove(tx: OrgTx, booking: MoveBooking): Promise<{ tenancyId: string } | false> {
+export async function bookMove(tx: OrgTx, booking: MoveBooking): Promise<{ tenancyId: string } | { taken: Refused }> {
   const target = await lockRoom(tx, booking.toRoomId);
   if (target.kosId !== booking.kosId) throw new NotFound("room");
   if (target.archivedAt) throw new Refused("room-archived");
   if (target.id === booking.fromRoomId) throw new Refused("same-room");
   if (booking.memberIds.length > target.maxOccupants) throw new Refused("room-too-small", { room: target.name });
+
+  // Someone living there or booked hides the owner's setting, and it can't be changed then either.
+  if (target.status !== "vacant" && (await staysReachedFrom(tx, [target.id], booking.today)).length === 0) {
+    throw target.status === "maintenance" ? new Refused("room-under-repair", { room: target.name }) : new Refused("room-reserved", { room: target.name });
+  }
 
   const leaving = await tx
     .select({ id: occupancy.id, tenancyId: occupancy.tenancyId, startsOn: occupancy.startsOn })
@@ -180,7 +190,8 @@ export async function bookMove(tx: OrgTx, booking: MoveBooking): Promise<{ tenan
   if (leaving.length !== booking.memberIds.length) throw new Refused("stay-changed");
   if (leaving.some((o) => o.startsOn >= booking.moveOn)) throw new Refused("move-before-start");
 
-  if (await roomTakenFrom(tx, target.id, booking.moveOn)) return false;
+  const taken = await roomTakenFrom(tx, target.id, booking.moveOn);
+  if (taken) return { taken: taken === "code" ? new Refused("room-code-held", { room: target.name }) : new Refused("room-taken", { room: target.name }) };
 
   await tx
     .update(occupancy)

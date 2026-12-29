@@ -14,8 +14,8 @@ import { EMERGENCY_NAME_MAX, EMERGENCY_RELATION_MAX } from "@/server/profiles/li
 import type { EmergencyContact } from "@/server/tenants/stay";
 import { type EmergencyState, saveEmergency } from "../actions";
 
-/** "Add an emergency contact". It opens a sheet with the fields and Save, and opens again to change what was saved. */
-export function EmergencyRow({ contact, leading }: { contact: EmergencyContact | null; leading?: ReactNode }) {
+/** "Add an emergency contact", or who it is, with the relation on Account (MeShared). It opens a sheet with the fields and Save, and opens again to change what was saved. */
+export function EmergencyRow({ contact, leading, withRelation }: { contact: EmergencyContact | null; leading?: ReactNode; withRelation?: boolean }) {
   const t = useTranslations("tenant.emergency");
   const tRefusal = useTranslations("refusal");
   const locale = parseLocale(useLocale());
@@ -43,7 +43,7 @@ export function EmergencyRow({ contact, leading }: { contact: EmergencyContact |
         icon={leading ? undefined : User}
         leading={leading}
         title={contact ? t("title") : t("add")}
-        secondary={contact ? (contact.name ?? saved.phone) : undefined}
+        secondary={contact ? [contact.name ?? saved.phone, withRelation && contact.relation].filter(Boolean).join(", ") : undefined}
         chevron
         button={{
           onClick: () => {

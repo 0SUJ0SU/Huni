@@ -8,6 +8,7 @@ import { actorsOf } from "../../../tests/helpers/actors";
 import { createTestOrg, deleteTestOrgs, insertRoom } from "../../../tests/helpers/orgs";
 import { occupanciesOf, refusal, requestRow, stayRow, tenantsIn, updatesFor } from "../../../tests/helpers/stays";
 import { approveMoveRequest, createMoveRequest } from "./move-requests";
+import { moveTenant } from "./stays";
 import { cancelMoveOutNotice, confirmMoveOutNotice, sendMoveOutNotice, withdrawMoveOutNotice } from "./move-out";
 
 afterAll(deleteTestOrgs);
@@ -57,14 +58,68 @@ describe("sendMoveOutNotice()", () => {
     await expect(sendMoveOutNotice(owner, { lastDay: addDays(today(), 40) })).rejects.toBeInstanceOf(NotAllowed);
   });
 
-  it("refuses while an approved move is booked for the tenant", async () => {
+  it("undoes the tenant's own approved move, once they've been told it does", async () => {
     const { org, owner, tenant } = await setup("mo-moving");
     const free = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId });
     const { requestId } = await createMoveRequest(tenant, { toRoomId: free.roomId });
+    const { tenancyId } = await approveMoveRequest(owner, requestId, { moveOn: addDays(today(), 10) });
+    const lastDay = addDays(today(), 40);
+
+    const untold = await refusal(sendMoveOutNotice(tenant, { lastDay }));
+    expect(untold.code).toBe("move-just-approved");
+    expect((await requestRow(requestId)).status).toBe("approved");
+
+    const { noticeId } = await sendMoveOutNotice(tenant, { lastDay, cancelsMove: true });
+    expect((await requestRow(requestId)).status).toBe("withdrawn");
+    expect(await stayRow(tenancyId)).toBeNull();
+    expect(await occupanciesOf(org.tenantMemberId)).toMatchObject([{ roomId: org.roomId, endsOn: null }]);
+    expect((await stayRow(org.tenancyId))!.endsOn).toBeNull();
+    await confirmMoveOutNotice(owner, noticeId);
+    expect((await stayRow(org.tenancyId))!.endsOn).toBe(lastDay);
+  });
+
+  it("cancels a shared approved move for both, and the roommate stays on and hears", async () => {
+    const { org, owner } = await setup("mo-moving-two");
+    const db2 = { orgId: org.orgId, kosId: org.kosId, maxOccupants: 2 };
+    const from = await insertRoom(db(), db2);
+    const to = await insertRoom(db(), db2);
+    const { tenancyId, people } = await tenantsIn(org, from.roomId, addDays(today(), -30), 2);
+    const [a, b] = people;
+    const { requestId } = await createMoveRequest(await a!.actor(), { toRoomId: to.roomId, withMemberId: b!.memberId });
+    const moveOn = addDays(today(), 10);
+    await approveMoveRequest(owner, requestId, { moveOn });
+
+    // The one who didn't ask can give notice too.
+    const lastDay = addDays(today(), 40);
+    const { noticeId } = await sendMoveOutNotice(await b!.actor(), { lastDay, cancelsMove: true });
+    expect(await occupanciesOf(a!.memberId)).toMatchObject([{ roomId: from.roomId, endsOn: null }]);
+    expect((await updatesFor(a!.memberId, "moveRequest.decided")).map((u) => u.params)).toContainEqual({ requestId, toRoomId: to.roomId, outcome: "cancelled", moveOn });
+
+    await confirmMoveOutNotice(owner, noticeId);
+    expect(await occupanciesOf(b!.memberId)).toMatchObject([{ endsOn: lastDay }]);
+    expect(await occupanciesOf(a!.memberId)).toMatchObject([{ endsOn: null }]);
+    expect((await stayRow(tenancyId))!.endsOn).toBeNull();
+  });
+
+  it("leaves the approved move alone when the old room has been booked since", async () => {
+    const { org, owner, tenant } = await setup("mo-moving-booked");
+    const free = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId });
+    const { requestId } = await createMoveRequest(tenant, { toRoomId: free.roomId });
     await approveMoveRequest(owner, requestId, { moveOn: addDays(today(), 10) });
-    const refused = await refusal(sendMoveOutNotice(tenant, { lastDay: addDays(today(), 40) }));
+    await tenantsIn(org, org.roomId, addDays(today(), 12));
+    const refused = await refusal(sendMoveOutNotice(tenant, { lastDay: addDays(today(), 40), cancelsMove: true }));
+    expect(refused.code).toBe("move-approved");
+    expect((await requestRow(requestId)).status).toBe("approved");
+  });
+
+  it("is refused while a move the owner made is booked", async () => {
+    const { org, owner, tenant } = await setup("mo-owner-move");
+    const free = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId });
+    const { requestId } = await moveTenant(owner, org.occupancyId, { toRoomId: free.roomId, moveOn: addDays(today(), 10) });
+    const refused = await refusal(sendMoveOutNotice(tenant, { lastDay: addDays(today(), 40), cancelsMove: true }));
     expect(refused.code).toBe("move-approved");
     expect(String(refused.params.owner)).toContain("owner");
+    expect(await requestRow(requestId)).toMatchObject({ status: "approved", byOwner: true });
   });
 });
 

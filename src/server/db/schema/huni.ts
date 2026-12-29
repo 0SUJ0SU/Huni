@@ -530,6 +530,8 @@ export const moveRequest = pgTable(
     moveOn: date("move_on", { mode: "string" }),
     decidedBy: text("decided_by"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
+    /** The owner made this move. The tenant never asked for it, so their notice can't undo it. */
+    byOwner: boolean("by_owner").notNull().default(false),
     ...timestamps,
   },
   (t) => [

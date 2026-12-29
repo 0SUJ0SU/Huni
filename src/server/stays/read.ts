@@ -23,6 +23,23 @@ export const freeFromSql = (at: string, today: SQL) => sql`
     else greatest(${today}, coalesce((select max(te.ends_on) + 1 from tenancy te where te.room_id = r.id), ${today}))::text
   end`;
 
+/**
+ * What holds a room today. "vacant" is free now, "upcoming" is someone booked
+ * to move in, "code" an open tenant code. "reserved" and "maintenance" are the
+ * owner's own setting, which someone living there or booked hides.
+ */
+export type RoomNow = "vacant" | "occupied" | "upcoming" | "code" | "reserved" | "maintenance";
+
+const roomNowSql = (at: string, today: SQL) => sql`
+  case
+    when exists (select 1 from tenancy te where te.room_id = r.id and te.starts_on <= ${today} and (te.ends_on is null or te.ends_on >= ${today})) then 'occupied'
+    when exists (select 1 from tenancy te where te.room_id = r.id and te.starts_on > ${today}) then 'upcoming'
+    when r.status <> 'vacant' then r.status::text
+    when exists (select 1 from invite_code i where i.room_id = r.id and i.kind = 'tenant' and i.used_at is null
+                   and i.revoked_at is null and i.expires_at > ${at}::timestamptz) then 'code'
+    else 'vacant'
+  end`;
+
 export type MoveRequestDetail = {
   id: string;
   status: (typeof moveRequestStatus.enumValues)[number];
@@ -43,6 +60,7 @@ export type MoveRequestDetail = {
   price: Rupiah;
   /** The first day the room is free for them, today or later. Null while it has no free date. */
   freeFrom: IsoDate | null;
+  toRoomNow: RoomNow;
   askedAt: string;
   moveOn: IsoDate | null;
 };
@@ -64,7 +82,7 @@ export async function moveRequestDetail(actor: Actor, requestId: string, now: Da
           where o.member_id = m.member_id and o.room_id = m.from_room_id and (o.ends_on is null or o.ends_on >= m.today)
           order by o.starts_on desc limit 1) as "since",
         r.id as "toRoomId", r.name as "toRoomName", t.name as "toTypeName", coalesce(r.rent_override, t.price)::int as "price",
-        ${freeFromSql(at, sql`m.today`)} as "freeFrom",
+        ${freeFromSql(at, sql`m.today`)} as "freeFrom", ${roomNowSql(at, sql`m.today`)} as "toRoomNow",
         m.created_at as "askedAt", m.move_on::text as "moveOn"
       from m
       join member_profile p on p.member_id = m.member_id
@@ -182,8 +200,8 @@ export type MoveTarget = {
 
 /**
  * The rooms of a kos a tenant could be moved to from `fromRoomId`: active,
- * set to vacant by the owner (not reserved or under repair), with the first day
- * each is free. The page shows those free on the chosen date.
+ * not marked Reserved or Under repair (as bookMove() reads it), with the first
+ * day each is free. The page shows those free on the chosen date.
  */
 export async function moveTargets(actor: Actor, kosId: string, fromRoomId: string, now: Date = new Date()): Promise<MoveTarget[]> {
   assertCan(actor, "stay.move", kosId);
@@ -196,7 +214,8 @@ export async function moveTargets(actor: Actor, kosId: string, fromRoomId: strin
       from room r
       join kos k on k.id = r.kos_id
       join room_type t on t.id = r.room_type_id
-      where r.kos_id = ${kosId} and r.id <> ${fromRoomId} and r.archived_at is null and r.status = 'vacant'`);
+      where r.kos_id = ${kosId} and r.id <> ${fromRoomId} and r.archived_at is null
+        and (r.status = 'vacant' or exists (select 1 from tenancy te where te.room_id = r.id and (te.ends_on is null or te.ends_on >= ${today})))`);
     return rows;
   });
   return rows.sort((a, b) => byName.compare(a.name, b.name));

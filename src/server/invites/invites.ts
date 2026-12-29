@@ -105,6 +105,7 @@ export async function lockRoom(tx: OrgTx, roomId: string) {
       name: room.name,
       kosId: room.kosId,
       archivedAt: room.archivedAt,
+      status: room.status,
       rentOverride: room.rentOverride,
       maxOccupants: roomType.maxOccupants,
       price: roomType.price,

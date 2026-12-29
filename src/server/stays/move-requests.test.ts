@@ -2,11 +2,15 @@ import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { addDays, todayIn } from "@/lib/dates";
 import { getAdminDb } from "@/server/db/admin-client";
-import { inviteCode, moveOutNotice, tenancyRent } from "@/server/db/schema/huni";
+import { inviteCode, moveOutNotice, occupancy, room, tenancyRent } from "@/server/db/schema/huni";
 import { NotAllowed } from "@/server/errors";
+import { createTenantInvite, revokeInvite } from "@/server/invites/invites";
+import { updateRoom } from "@/server/rooms/rooms";
 import { actorsOf } from "../../../tests/helpers/actors";
 import { createTestOrg, deleteTestOrgs, insertRoom, testInviteCode } from "../../../tests/helpers/orgs";
 import { occupanciesOf, refusal, requestRow, stayRow, tenantsIn, updatesFor } from "../../../tests/helpers/stays";
+import { moveRequestDetail, moveTargets } from "./read";
+import { endStay, moveTenant } from "./stays";
 import { approveMoveRequest, cancelMove, createMoveRequest, declineMoveRequest, withdrawMoveRequest } from "./move-requests";
 
 afterAll(deleteTestOrgs);
@@ -160,6 +164,48 @@ describe("approveMoveRequest()", () => {
     expect((await refusal(approveMoveRequest(owner, requestId, { moveOn: addDays(today(), 5) }))).code).toBe("room-taken");
     expect((await requestRow(requestId)).status).toBe("waiting");
     expect((await occupanciesOf(org.tenantMemberId))[0]!.endsOn).toBeNull();
+  });
+
+  it("refuses a room under repair, marked Reserved or held by an open code, as Move a tenant does, and keeps the request open", async () => {
+    const { org, owner, tenant, freeRoomId } = await setup("mr-held");
+    const { requestId } = await createMoveRequest(tenant, { toRoomId: freeRoomId });
+    const moveOn = addDays(today(), 5);
+    const both = async () => {
+      const approved = await refusal(approveMoveRequest(owner, requestId, { moveOn }));
+      const moved = await refusal(moveTenant(owner, org.occupancyId, { toRoomId: freeRoomId, moveOn }));
+      expect(moved).toEqual(approved);
+      return approved.code;
+    };
+    const now = async () => (await moveRequestDetail(owner, requestId)).toRoomNow;
+    const set = (status: "vacant" | "reserved" | "maintenance") => updateRoom(owner, freeRoomId, { status });
+
+    await set("maintenance");
+    expect([await now(), await both()]).toEqual(["maintenance", "room-under-repair"]);
+    await set("reserved");
+    expect([await now(), await both()]).toEqual(["reserved", "room-reserved"]);
+    expect((await requestRow(requestId)).status).toBe("pending");
+
+    await set("vacant");
+    const { inviteId } = await createTenantInvite(owner, freeRoomId, { moveInOn: moveOn });
+    expect([await now(), await both()]).toEqual(["code", "room-code-held"]);
+    expect((await requestRow(requestId)).status).toBe("waiting");
+
+    await revokeInvite(owner, inviteId);
+    expect(await now()).toBe("vacant");
+    await approveMoveRequest(owner, requestId, { moveOn });
+    expect(await now()).toBe("upcoming");
+  });
+
+  it("ignores a Reserved left from before someone moved in, since it doesn't show and can't be changed", async () => {
+    const { org, owner, tenant, takenRoomId } = await setup("mr-stale-reserved");
+    await getAdminDb().update(room).set({ status: "reserved" }).where(eq(room.id, takenRoomId));
+    const { requestId } = await createMoveRequest(tenant, { toRoomId: takenRoomId });
+    expect((await moveRequestDetail(owner, requestId)).toRoomNow).toBe("occupied");
+    const [living] = await getAdminDb().select().from(occupancy).where(eq(occupancy.roomId, takenRoomId));
+    await endStay(owner, living!.id, { lastDay: addDays(today(), 3) });
+    expect((await moveTargets(owner, org.kosId, org.roomId)).map((r) => r.id)).toContain(takenRoomId);
+    await approveMoveRequest(owner, requestId, { moveOn: addDays(today(), 4) });
+    expect((await requestRow(requestId)).status).toBe("approved");
   });
 
   it("refuses a date in the past, a closed request, and anyone but the owner", async () => {

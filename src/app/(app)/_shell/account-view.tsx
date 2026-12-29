@@ -23,9 +23,23 @@ import { placeChoices } from "./place-choices";
  * who you are, your name (editable) and email, the theme, "Switch place" with
  * more than one membership, "Join with a code" for another kos, Privacy, and Sign out. Demo users see "See this demo as"
  * and "Start a fresh demo" instead of the email.
- * `roleSections` sit under who you are: the owner's Your kos and People.
+ * `roleSections` sit under who you are: the owner's Your kos and People. A
+ * tenant's `identity` replaces the first card and Profile, and they have rows
+ * of their own in Settings and a card after it (MeShared, MeNoticeConfirmed).
  */
-export async function AccountView({ actor, roleSections }: { actor: Actor; roleSections?: ReactNode }) {
+export async function AccountView({
+  actor,
+  identity,
+  roleSections,
+  settingsRows,
+  afterSettings,
+}: {
+  actor: Actor;
+  identity?: ReactNode;
+  roleSections?: ReactNode;
+  settingsRows?: ReactNode;
+  afterSettings?: ReactNode;
+}) {
   const [t, session, choices] = await Promise.all([getTranslations(), currentSession(), placeChoices(actor)]);
   if (!session) return null;
   const { user } = session;
@@ -36,31 +50,38 @@ export async function AccountView({ actor, roleSections }: { actor: Actor; roleS
   return (
     <>
       <ScreenHeader variant="sub" title={t("shell.accountPage.title")} backHref={ROLE_HOME[role]} backLabel={t("common.button.back")} />
-      <Card className="flex items-center gap-4 px-5 py-4">
-        <span aria-hidden="true" className="flex size-target flex-none items-center justify-center rounded-full bg-avatar font-display text-section font-bold text-lime">
-          {initial}
-        </span>
-        <span className="flex min-w-0 flex-col">
-          <span className="line-clamp-2 font-medium break-words text-ink">{user.name}</span>
-          <span className="text-secondary text-ink-muted">{roleLabel(role)}</span>
-        </span>
-      </Card>
+      {identity ?? (
+        <Card className="flex items-center gap-4 px-5 py-4">
+          <span aria-hidden="true" className="flex size-target flex-none items-center justify-center rounded-full bg-avatar font-display text-section font-bold text-lime">
+            {initial}
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="line-clamp-2 font-medium break-words text-ink">{user.name}</span>
+            <span className="text-secondary text-ink-muted">{roleLabel(role)}</span>
+          </span>
+        </Card>
+      )}
 
       {roleSections}
 
-      <Section title={t("shell.accountPage.profile")}>
-        <Card>
-          <NameRow name={user.name} />
-          {!actor.isDemo && <ListRow icon={Mail} title={t("shell.accountPage.email")} secondary={user.email} />}
-        </Card>
-      </Section>
+      {!identity && (
+        <Section title={t("shell.accountPage.profile")}>
+          <Card>
+            <NameRow name={user.name} />
+            {!actor.isDemo && <ListRow icon={Mail} title={t("shell.accountPage.email")} secondary={user.email} />}
+          </Card>
+        </Section>
+      )}
 
       <Section title={t("shell.accountPage.settings")}>
         <Card>
           <ThemeSetting initial={parseTheme((user as { theme?: unknown }).theme)} />
+          {settingsRows}
           <ListRow href={PRIVACY_PATH} title={t("shell.accountPage.privacy")} />
         </Card>
       </Section>
+
+      {afterSettings}
 
       {choices.length > 1 && (
         <Section title={t("shell.accountPage.place")}>

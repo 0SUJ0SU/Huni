@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getAdminDb } from "../../src/server/db/admin-client";
 import { memberProfile, moveOutNotice, occupancy, tenancy, tenancyRent } from "../../src/server/db/schema/huni";
 import { confirmedUser } from "./flows";
@@ -34,6 +34,16 @@ export async function setStay({ tenancyId, occupancyId }: TenantSetup, dates: { 
 /** The tenant's notice. The screens for sending and confirming one have their own specs. */
 export async function sendNotice({ org, occupancyId, memberId }: TenantSetup, lastDay: string): Promise<void> {
   await getAdminDb().insert(moveOutNotice).values({ orgId: org.orgId, occupancyId, memberId, lastDay });
+}
+
+/** Confirms a notice in a shared room, where the stay goes on for whoever's left. */
+export async function confirmSharedNotice({ org, occupancyId }: TenantSetup, lastDay: string): Promise<void> {
+  const db = getAdminDb();
+  await db.update(occupancy).set({ endsOn: lastDay }).where(eq(occupancy.id, occupancyId));
+  await db
+    .update(moveOutNotice)
+    .set({ status: "confirmed", confirmedAt: new Date(), confirmedBy: org.ownerMemberId })
+    .where(and(eq(moveOutNotice.occupancyId, occupancyId), eq(moveOutNotice.status, "sent")));
 }
 
 export async function confirmNotice(setup: TenantSetup, dates: { startsOn: string; endsOn: string }): Promise<void> {

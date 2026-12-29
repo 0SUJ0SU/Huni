@@ -26,8 +26,8 @@ function useDateRefusal(refusal: RefusalData | undefined, field: string): { date
 
 /**
  * Approve with a move date, or Decline (OwnerMoveRequest). The date starts at
- * the first day the room is free. When the room was taken meanwhile, the
- * request is back on the waitlist, and the message says so.
+ * the first day the room is free. When someone's booked in or an open code
+ * holds the room, the request is back on the waitlist, and the message says so.
  */
 export function DecideMove({
   requestId,
@@ -50,7 +50,7 @@ export function DecideMove({
   const [moveOn, setMoveOn] = useState(defaultMoveOn);
   const busy = approving || declining;
   const refused = useDateRefusal(busy ? undefined : (approveState.refusal ?? declineState.refusal), "moveOn");
-  const takenBack = !busy && approveState.refusal?.code === "room-taken";
+  const takenBack = !busy && ["room-taken", "room-code-held"].includes(approveState.refusal?.code ?? "");
   return (
     <form noValidate action={approve} className="flex flex-col gap-6">
       <TextField

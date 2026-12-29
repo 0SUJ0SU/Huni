@@ -11,13 +11,23 @@ import { addDays, maxDate, todayIn } from "@/lib/dates";
 import { firstName } from "@/lib/first-name";
 import { requireRole } from "@/server/auth/require-role";
 import { NotAllowed, NotFound } from "@/server/errors";
-import { type MoveRequestDetail, moveRequestDetail } from "@/server/stays/read";
+import { type MoveRequestDetail, moveRequestDetail, type RoomNow } from "@/server/stays/read";
 import { roomPath } from "../../rooms/paths";
 import { CancelMove, DecideMove } from "../../stays/decide-move";
 
+/** The room's status in words. Someone living there has a date to show too. */
+const ROOM_NOW: Record<RoomNow, "freeNow" | "upcoming" | "codeHeld" | "reserved" | "repair" | undefined> = {
+  vacant: "freeNow",
+  upcoming: "upcoming",
+  code: "codeHeld",
+  reserved: "reserved",
+  maintenance: "repair",
+  occupied: undefined,
+};
+
 /**
  * Move request (OwnerMoveRequest): who asks, from which room and since when,
- * the room they want with its type, when it's free and its rent for new
+ * the room they want with its type, its status now and its rent for new
  * tenants, and when they asked. While it's open: a move date, Approve and
  * Decline. Once approved and before the date: Cancel move. Otherwise what
  * became of it.
@@ -61,10 +71,10 @@ export default async function MoveRequestPage({ params }: { params: Promise<{ re
           secondary={
             !open
               ? request.toTypeName
-              : freeFrom === null
-                ? t("notFree", { type: request.toTypeName })
-                : freeFrom <= today
-                  ? t("freeNow", { type: request.toTypeName })
+              : ROOM_NOW[request.toRoomNow] !== undefined
+                ? t(ROOM_NOW[request.toRoomNow]!, { type: request.toTypeName })
+                : freeFrom === null
+                  ? t("notFree", { type: request.toTypeName })
                   : t("freeFrom", { type: request.toTypeName, day: formatDay(freeFrom, locale) })
           }
           amount={formatRupiah(request.price)}
