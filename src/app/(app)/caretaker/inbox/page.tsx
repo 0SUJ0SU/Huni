@@ -14,5 +14,5 @@ export default async function CaretakerInboxPage({ searchParams }: { searchParam
     const [checks, locale] = await Promise.all([checksDue(actor, actor.caretakerKosIds), getLocale().then(parseLocale)]);
     if (checks.length > 0) list = <CareTodoList checks={checks} showKos={actor.caretakerKosIds.length > 1} locale={locale} />;
   }
-  return <InboxView role="caretaker" tab={tab} todo={list} />;
+  return <InboxView actor={actor} tab={tab} todo={list} />;
 }

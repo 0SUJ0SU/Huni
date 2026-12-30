@@ -66,7 +66,7 @@ export async function moveTenantAction(roomId: string, occupancyId: string, _: S
   redirect(roomPath(roomId));
 }
 
-/** Check out whoever was picked on the last day given, then back to the room. */
+/** Check out whoever was picked on the last day given, or change the last day they have, then back to the room. */
 export async function checkOutAction(roomId: string, _: StayFormState, form: FormData): Promise<StayFormState> {
   const actor = await requireRole("owner");
   try {

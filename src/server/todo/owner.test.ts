@@ -7,6 +7,7 @@ import { checksDue } from "../checks/due";
 import { getAdminDb } from "../db/admin-client";
 import { caretakerAssignment, conditionCheck, moveOutNotice, moveRequest, occupancy, room } from "../db/schema/huni";
 import { NotAllowed } from "../errors";
+import { inboxCount } from "./inbox-count";
 import { firstDaySteps, ownerTodo } from "./owner";
 
 afterAll(deleteTestOrgs);
@@ -70,6 +71,29 @@ describe("ownerTodo on Neon", () => {
 
     await expect(ownerTodo(caretaker, [org.kosId])).rejects.toBeInstanceOf(NotAllowed);
     expect(await ownerTodo({ ...owner, kos: {} }, [org.kosId])).toEqual({ moveRequests: [], notices: [], checks: [] });
+  });
+});
+
+describe("ownerTodo without a caretaker", () => {
+  it("adds today's checks in a kos with no caretaker, and the Inbox counts them", async () => {
+    const org = await createTestOrg("todo-no-caretaker");
+    const { owner, caretaker, tenant } = await actorsOf(org);
+    await db().update(occupancy).set({ endsOn: today() }).where(eq(occupancy.id, org.occupancyId));
+    const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, name: "1B", roomTypeId: org.roomTypeId });
+    const late = await insertMember(org.orgId, "tenant", "late");
+    await insertStay(db(), { orgId: org.orgId, roomId, memberIds: [late.memberId], startsOn: addDays(today(), -2) });
+    const checks = async () => (await ownerTodo(owner, [org.kosId])).checks.map((c) => [c.kind, c.overdue]);
+
+    expect(await checks()).toEqual([["move_in", true]]);
+    expect(await inboxCount(owner)).toEqual({ todo: 1, unread: 0 });
+    // The caretaker has both, and a tenant has no To do yet.
+    expect(await inboxCount(caretaker)).toEqual({ todo: 2, unread: 0 });
+    expect(await inboxCount(tenant)).toEqual({ todo: 0, unread: 0 });
+
+    await db().delete(caretakerAssignment).where(eq(caretakerAssignment.kosId, org.kosId));
+    expect(await checks()).toEqual([["move_in", true], ["move_out", false]]);
+    expect(await inboxCount(owner)).toEqual({ todo: 2, unread: 0 });
+    expect(await inboxCount({ ...caretaker, caretakerKosIds: [] })).toEqual({ todo: 0, unread: 0 });
   });
 });
 

@@ -9,7 +9,7 @@ import { kosToday, loadKos } from "../kos/load";
 import { notify } from "../notifications/notify";
 import type { Actor } from "../permissions/can";
 import { rentOn } from "../rooms/price";
-import { bookedMove, bookMove, finishMoves, involving, loadOccupancy, nextPosition, settleAndAnnounce, withdrawOpenRequests } from "./booking";
+import { bookedMove, bookMove, finishMoves, involving, loadOccupancy, nextPosition, refuseBookedLastDay, settleAndAnnounce, withdrawOpenRequests } from "./booking";
 
 const scopeOf = (actor: Actor) => ({ orgId: actor.orgId, userId: actor.userId });
 
@@ -101,6 +101,8 @@ export async function moveTenant(
 /**
  * Checks a tenant out: their occupancy ends on `lastDay`, any date from its
  * first day on, so the owner can record a move-out that already happened.
+ * Someone with a last day already gets a new one, sooner or later, unless the
+ * room has a stay booked by then (`last-day-booked`).
  * The stay ends with its last occupant, and the room's waitlist hears. A notice
  * the tenant sent is closed as confirmed with this date. Their waiting and
  * pending move requests are withdrawn.
@@ -116,6 +118,8 @@ export async function endStay(actor: Actor, occupancyId: string, input: { lastDa
     if (lastDay < occ.startsOn) throw new Refused("before-start", { startsOn: occ.startsOn });
     await finishMoves(tx, [occ.memberId], today);
     if (await bookedMove(tx, [occ.memberId], today)) throw new Refused("move-booked");
+    if (lastDay === occ.endsOn) return;
+    await refuseBookedLastDay(tx, occ, lastDay);
 
     await tx.update(occupancy).set({ endsOn: lastDay }).where(eq(occupancy.id, occ.id));
     await tx

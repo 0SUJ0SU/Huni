@@ -236,6 +236,7 @@
     "greeting": "Hi, {name}",
     "greetingNoName": "Hi",
     "inbox": "Inbox",
+    "inboxCount": "{todo, plural, =0 {{unread, plural, =0 {Inbox} other {Inbox, # new}}} other {{unread, plural, =0 {Inbox, {todo, number} to do} other {Inbox, {todo, number} to do and # new}}}}",
     "account": "Account",
     "switcher": {
       "label": "Kos",
@@ -314,6 +315,12 @@
       "segments": "Inbox",
       "todo": "To do",
       "updates": "Updates",
+      "todoCount": "{count, plural, =0 {To do} other {To do, #}}",
+      "updatesCount": "{count, plural, =0 {Updates} other {Updates, # unread}}",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlier": "Earlier",
+      "updatesHint": "Updates older than {days} days aren't shown.",
       "todoEmpty": {
         "title": "You're all caught up",
         "tenant": "Bills, packages and votes that need you will show up here.",
@@ -322,7 +329,9 @@
       },
       "updatesEmpty": {
         "title": "No updates yet",
-        "text": "Posts, receipts and changes to your kos show up here."
+        "tenant": "Answers to your requests, rent changes and changes to your stay show up here.",
+        "owner": "When someone joins, sends a move-out notice or takes one back, it shows up here.",
+        "caretaker": "Your check-ins and check-outs are in To do."
       }
     },
     "accountPage": {
@@ -441,6 +450,7 @@
     "stay-upcoming": "They haven't moved in yet. Cancel the move-in instead.",
     "stay-ended": "This stay has already ended.",
     "before-start": "Pick {startsOn} or later, when they moved in.",
+    "last-day-booked": "Someone else is booked into room {room} from {startsOn}. Pick an earlier last day, or change their booking first.",
     "stay-started": "They've already moved in. Check them out instead.",
     "notice-closed": "This notice was withdrawn or cancelled.",
     "notice-not-confirmed": "Only a confirmed notice can be cancelled.",
@@ -515,6 +525,7 @@
     "theOwner": "The owner",
     "someone": "Someone",
     "aRoom": "a room",
+    "inKos": "{kos}. {line}",
     "tenantJoined": {
       "title": "{name} joined",
       "line": "Room {room}"
@@ -553,6 +564,7 @@
     },
     "stayEnded": {
       "title": "{owner} checked you out of {room}",
+      "titleSet": "{owner} set your last day in {room}",
       "line": "Last day {day}"
     },
     "priceChanged": {
@@ -842,6 +854,8 @@
       "moveTo": "Move {name} to another room",
       "checkOut": "Check out",
       "checkOutName": "Check out {name}",
+      "changeLastDay": "Change last day",
+      "changeLastDayOf": "{name}, {day}",
       "cancelMoveIn": "Cancel {name}'s move-in",
       "cancelMove": "Cancel {name}'s move",
       "cancelMoveInTitle": "Cancel {name}'s move-in?",
@@ -1023,7 +1037,10 @@
       "mateStays": "{name} stays in {room}. The stay ends when the last person leaves. Do the room check on the last day.",
       "freed": "The {count, plural, one {# person} other {# people}} waiting for {room} hear it's free from {day}. Do the room check on the last day.",
       "roomCheck": "Do the room check on the last day.",
-      "submit": "Check out {name}"
+      "submit": "Check out {name}",
+      "changeTitle": "Change last day",
+      "changeWho": "Room {room}, last day {day}",
+      "changeHint": "Pick today or an earlier date if {name} has already left."
     },
     "caretakers": {
       "title": "Caretakers",

@@ -16,5 +16,5 @@ export default async function OwnerInboxPage({ searchParams }: { searchParams: P
     const todo = await ownerTodo(actor, kos.map((k) => k.id));
     if (todoCount(todo) > 0) list = <OwnerTodoList todo={todo} showKos={kos.length > 1} locale={locale} />;
   }
-  return <InboxView role="owner" tab={tab} todo={list} />;
+  return <InboxView actor={actor} tab={tab} todo={list} />;
 }

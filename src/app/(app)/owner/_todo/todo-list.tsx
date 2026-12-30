@@ -6,6 +6,7 @@ import { ListRow } from "@/components/list-row";
 import type { Locale } from "@/i18n/config";
 import { formatDay } from "@/i18n/format";
 import { firstName } from "@/lib/first-name";
+import type { CheckDue } from "@/server/checks/due";
 import type { OwnerTodo } from "@/server/todo/owner";
 import { checkPath } from "../../_checks/paths";
 import { moveRequestPath, noticePath } from "../stays/paths";
@@ -14,14 +15,23 @@ export const todoCount = (todo: OwnerTodo) => todo.notices.length + todo.moveReq
 
 /**
  * The owner's To do rows (OwnerHome): notices to confirm with Confirm, move
- * requests to decide, then overdue check-ins and check-outs, each opening its
- * screen. With more than one kos in view, each line starts with the kos, as
+ * requests to decide, then check-ins and check-outs, each opening its screen.
+ * Today's are worded as the caretaker's are. With more than one kos in view, each line starts with the kos, as
  * the board's "Melati 12. Not assigned" does.
  */
 export async function OwnerTodoList({ todo, showKos, locale }: { todo: OwnerTodo; showKos: boolean; locale: Locale }) {
-  const t = await getTranslations("owner.todo");
+  const [t, tCheck] = await Promise.all([getTranslations("owner.todo"), getTranslations("caretaker.checks")]);
   const line = (kos: string, text: string) => (showKos ? t("inKos", { kos, line: text }) : text);
   const day = (date: string) => formatDay(date, locale);
+  const check = (c: CheckDue): { title: string; text: string } => {
+    const name = firstName(c.name);
+    if (c.kind === "move_in") {
+      if (!c.overdue) return { title: tCheck("checkIn", { name, room: c.roomName }), text: tCheck("movingInToday") };
+      return { title: t("checkInTitle", { room: c.roomName }), text: t("checkInLine", { name, day: day(c.date) }) };
+    }
+    if (!c.overdue) return { title: tCheck("checkOut", { name, room: c.roomName }), text: tCheck("lastDayToday") };
+    return { title: t("checkOutTitle", { room: c.roomName }), text: t("checkOutLine", { name, day: day(c.date) }) };
+  };
   return (
     <Card>
       {todo.notices.map((n) => (
@@ -57,11 +67,8 @@ export async function OwnerTodoList({ todo, showKos, locale }: { todo: OwnerTodo
         <ListRow
           key={`${c.kind}-${c.occupancyId}`}
           icon={ClipboardCheck}
-          title={c.kind === "move_in" ? t("checkInTitle", { room: c.roomName }) : t("checkOutTitle", { room: c.roomName })}
-          secondary={line(
-            c.kosName,
-            c.kind === "move_in" ? t("checkInLine", { name: firstName(c.name), day: day(c.date) }) : t("checkOutLine", { name: firstName(c.name), day: day(c.date) }),
-          )}
+          title={check(c).title}
+          secondary={line(c.kosName, check(c).text)}
           href={checkPath("/owner", c.occupancyId, c.kind)}
         />
       ))}

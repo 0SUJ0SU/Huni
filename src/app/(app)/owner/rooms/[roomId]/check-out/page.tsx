@@ -11,8 +11,8 @@ import { roomPath } from "../../paths";
 
 /**
  * Check out (OwnerCheckOut), from room detail's Manage: everyone living here
- * with no move booked can be checked out. With nobody left to check out, back
- * to the room.
+ * with no last day and no move booked. With nobody left to check out, back to
+ * the room.
  */
 export default async function CheckOutPage({ params }: { params: Promise<{ roomId: string }> }) {
   const actor = await requireRole("owner");

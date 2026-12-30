@@ -18,6 +18,7 @@ import {
   loadOccupancy,
   type MoveRequestRow,
   moversOf,
+  refuseBookedLastDay,
   settleAndAnnounce,
   settleStay,
   unbookMove,
@@ -173,6 +174,8 @@ export async function confirmMoveOutNotice(
     if (notice.status !== "sent" && notice.status !== "confirmed") throw new Refused("notice-closed");
     const lastDay = input.lastDay === undefined ? notice.lastDay : isoDate(input.lastDay, "lastDay");
     if (lastDay < occ.startsOn) throw new Refused("before-start", { startsOn: occ.startsOn });
+    if (notice.status === "confirmed" && lastDay === occ.endsOn) return;
+    await refuseBookedLastDay(tx, occ, lastDay);
 
     await tx.update(occupancy).set({ endsOn: lastDay }).where(eq(occupancy.id, occ.id));
     await tx

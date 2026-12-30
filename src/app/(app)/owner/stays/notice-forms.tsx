@@ -49,7 +49,7 @@ export function ConfirmNotice({
   const [lastDay, setLastDay] = useState(saved);
   const refusal = pending ? undefined : state.refusal;
   const message = refusal ? refusalMessage(tRefusal, refusal, locale) : undefined;
-  const aboutDate = refusal?.code === "before-start" || (refusal?.code === "invalid" && refusal.params.field === "lastDay");
+  const aboutDate = refusal?.code === "before-start" || refusal?.code === "last-day-booked" || (refusal?.code === "invalid" && refusal.params.field === "lastDay");
 
   const staying = mates.find((m) => m.endsOn === null);
   const freed = isIsoDate(lastDay) ? freedOn(lastDay, mates) : null;

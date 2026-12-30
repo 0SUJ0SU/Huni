@@ -9,6 +9,7 @@ import { actorsOf } from "../../../tests/helpers/actors";
 import { createTestOrg, deleteTestOrgs, insertMember, insertRoom } from "../../../tests/helpers/orgs";
 import { occupanciesOf, refusal, requestRow, stayRow, tenantsIn, updatesFor } from "../../../tests/helpers/stays";
 import { approveMoveRequest, cancelMove, createMoveRequest } from "./move-requests";
+import { confirmMoveOutNotice, sendMoveOutNotice } from "./move-out";
 import { cancelStay, endStay, moveTenant } from "./stays";
 
 afterAll(deleteTestOrgs);
@@ -78,6 +79,37 @@ describe("moveTenant()", () => {
     expect((await refusal(moveTenant(owner, org.occupancyId, { toRoomId: other.roomId, moveOn: addDays(today(), 3) }))).code).toBe(
       "stay-ending",
     );
+  });
+});
+
+describe("a last day changed with endStay()", () => {
+  it("moves later or earlier, tells the tenant once a change, and can end the stay today or before", async () => {
+    const org = await createTestOrg("last-day");
+    const { owner } = await actorsOf(org);
+    const set = (lastDay: string) => endStay(owner, org.occupancyId, { lastDay });
+    for (const lastDay of [addDays(today(), 10), addDays(today(), 20), addDays(today(), 5), today()]) {
+      await set(lastDay);
+      expect(await stayRow(org.tenancyId)).toMatchObject({ endsOn: lastDay });
+    }
+    await set(today());
+    expect(await updatesFor(org.tenantMemberId, "stay.ended")).toHaveLength(4);
+    await set(addDays(today(), -2));
+    expect(await stayRow(org.tenancyId)).toMatchObject({ endsOn: addDays(today(), -2) });
+  });
+
+  it("is refused later when someone is booked by then, with the day they come, and up to that day is fine", async () => {
+    const org = await createTestOrg("last-day-booked");
+    const { owner, tenant } = await actorsOf(org);
+    const { noticeId } = await sendMoveOutNotice(tenant, { lastDay: addDays(today(), 30) });
+    await endStay(owner, org.occupancyId, { lastDay: addDays(today(), 5) });
+    await tenantsIn(org, org.roomId, addDays(today(), 12));
+
+    const late = { code: "last-day-booked", params: { room: "7B", startsOn: addDays(today(), 12) } };
+    expect(await refusal(endStay(owner, org.occupancyId, { lastDay: addDays(today(), 12) }))).toEqual(late);
+    expect(await refusal(confirmMoveOutNotice(owner, noticeId, { lastDay: addDays(today(), 40) }))).toEqual(late);
+    expect(await stayRow(org.tenancyId)).toMatchObject({ endsOn: addDays(today(), 5) });
+    await endStay(owner, org.occupancyId, { lastDay: addDays(today(), 11) });
+    expect(await stayRow(org.tenancyId)).toMatchObject({ endsOn: addDays(today(), 11) });
   });
 });
 

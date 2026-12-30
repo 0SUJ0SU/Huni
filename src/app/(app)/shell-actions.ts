@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { callAuth } from "@/server/auth/call-auth";
 import { NAME_MAX, text } from "@/server/auth/form-input";
+import { ROLE_HOME } from "@/server/auth/paths";
 import { requireMember } from "@/server/auth/session";
 import { KOS_COOKIE, kosCookieValue, kosOptions, resolveKosChoice } from "@/server/kos/selection";
+import { markUpdatesRead } from "@/server/notifications/read";
 import { parseTheme, THEME_COOKIE, type ThemePreference } from "@/theme/theme";
 
 const YEAR = 60 * 60 * 24 * 365;
@@ -17,6 +19,18 @@ export async function selectKos(form: FormData): Promise<void> {
   const wanted = text(form.get("kos"));
   const choice = resolveKosChoice(actor, await kosOptions(actor), wanted);
   if (choice.selected) (await cookies()).set(KOS_COOKIE, kosCookieValue(actor, choice.selected), cookieBase);
+}
+
+/**
+ * Opening Updates marks the ones shown as read. Called from the page once it's
+ * on screen, since rendering can also be a link's prefetch. Every page reloads
+ * after, so the count on Home is right on the phone's back gesture too.
+ */
+export async function readUpdates(ids: string[]): Promise<void> {
+  const actor = await requireMember();
+  if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) return;
+  await markUpdatesRead(actor, ids);
+  revalidatePath(ROLE_HOME[actor.role], "layout");
 }
 
 export type NameState = { error?: "nameRequired" | "nameLong" | "saveFailed"; saved?: number };

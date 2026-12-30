@@ -46,10 +46,23 @@ describe("updateText", () => {
     ["moveOut.confirmed", "Ibu Sari confirmed your last day", "Sun, 31 Jan"],
     ["moveOut.cancelled", "Ibu Sari cancelled your move-out notice", "You're staying in 2C"],
     ["stay.moved", "Ibu Sari booked your move to 2C", "From 2A on Mon, 1 Feb"],
-    ["stay.ended", "Ibu Sari checked you out of 2C", "Last day Sun, 31 Jan"],
+    ["stay.ended", "Ibu Sari set your last day in 2C", "Last day Sun, 31 Jan"],
     ["price.changed", "New rent for 2C", "Rp1.850.000 a month from Mon, 1 Feb"],
   ] as const)("words %s", (kind, title, line) => {
     expect(updateText(t, update(kind), "Ibu Sari", "en")).toEqual({ title, line });
+  });
+
+  it("says checked out once the last day has come, by the kos's own date", () => {
+    // 23:30 on 30 January in Jakarta, then 00:30 on the 31st. Both are the 30th in UTC.
+    const title = (at: string) => updateText(t, update("stay.ended", { at }), "Ibu Sari", "en").title;
+    expect(title("2027-01-30T16:30:00Z")).toBe("Ibu Sari set your last day in 2C");
+    expect(title("2027-01-30T17:30:00Z")).toBe("Ibu Sari checked you out of 2C");
+  });
+
+  it("starts the line with the kos for an owner with more than one", () => {
+    const line = (kind: NotificationKind) => updateText(t, update(kind), "Ibu Sari", "en", { showKos: true }).line;
+    expect(line("tenant.joined")).toBe("Kos Melati 12. Room 2C");
+    expect(line("caretaker.joined")).toBe("Kos Melati 12");
   });
 
   it("words a declined move and a cancelled one differently", () => {

@@ -11,11 +11,12 @@ import type { Actor } from "@/server/permissions/can";
 import type { TenantStay } from "@/server/tenants/stay";
 import { signOut } from "../../../session-actions";
 import { SwitchPlace } from "../../_shell/account-parts";
+import { InboxButton } from "../../_shell/home-header";
 import { placeChoices } from "../../_shell/place-choices";
 
 /**
  * Home for 90 days after moving out (MovedOut). Receipts and the deposit come
- * in Phase 2. With no Account here, someone with another place switches from
+ * in Phase 2. The Inbox stays, for Updates about the end of the stay. With no Account here, someone with another place switches from
  * this page.
  */
 export async function MovedOut({ actor, stay, locale }: { actor: Actor; stay: TenantStay; locale: Locale }) {
@@ -28,6 +29,7 @@ export async function MovedOut({ actor, stay, locale }: { actor: Actor; stay: Te
         variant="home"
         date={t("formerTenant", { kos: stay.kosName })}
         title={name ? tShell("greeting", { name }) : tShell("greetingNoName")}
+        actions={<InboxButton role="tenant" />}
       />
       {stay.endsOn && stay.accessUntil && (
         <Card className="flex flex-col gap-2 p-5">

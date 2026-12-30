@@ -22,8 +22,8 @@ import { ArchiveRoom, RestoreRoom } from "../archive-room";
 import { invitePath, newTenantInvitePath } from "../../invites/paths";
 import { CancelMoveIn } from "../../stays/cancel-move-in";
 import { CancelNotice } from "../../stays/notice-forms";
-import { checkOutPath, moveRequestPath, moveTenantPath, noticePath } from "../../stays/paths";
-import { checkOutable, movable } from "../../stays/who";
+import { checkOutPath, lastDayPath, moveRequestPath, moveTenantPath, noticePath } from "../../stays/paths";
+import { checkOutable, movable, withLastDay } from "../../stays/who";
 import { tenantPath } from "../../tenants/paths";
 import { editRoomPath, ROOMS_PATH } from "../paths";
 
@@ -34,7 +34,7 @@ import { editRoomPath, ROOMS_PATH } from "../paths";
  * moving in, last days and booked moves, its open codes and Invite a tenant
  * while there's space, the waitlist in order, the photos of finished checks,
  * then Manage: Edit room, a move
- * for each person who can move, Check out, cancelling a move-in to come, and
+ * for each person who can move, Check out, Change last day, cancelling a move-in to come, and
  * Archive. A confirmed notice can be cancelled here. Notices, booked moves and
  * the waitlist open their own screens. An archived room shows Restore alone.
  */
@@ -221,6 +221,15 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
           {leavers.length > 0 && (
             <ListRow icon={DoorOpen} title={leavers.length === 1 ? t("checkOutName", { name: firstName(leavers[0]!.name) }) : t("checkOut")} href={checkOutPath(room.id)} />
           )}
+          {withLastDay(room.occupants).map((o) => (
+            <ListRow
+              key={o.occupancyId}
+              icon={CalendarClock}
+              title={t("changeLastDay")}
+              secondary={t("changeLastDayOf", { name: firstName(o.name), day: formatDay(o.endsOn, locale) })}
+              href={lastDayPath(room.id, o.occupancyId)}
+            />
+          ))}
           {arriving.map((o) =>
             o.arrival ? (
               <ListRow

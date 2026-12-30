@@ -32,6 +32,7 @@ export type ListRowProps = {
   button?: Omit<ComponentProps<"button">, "className" | "children">;
   /** Shows the chevron on a button row that opens another screen. */
   chevron?: boolean;
+  /** Given at all, true or false, the trailing slot is kept, so values line up with rows that open nothing. */
   unread?: boolean;
   /** The secondary line is an error: danger-text, 500, announced politely. */
   error?: boolean;
@@ -64,12 +65,12 @@ export function ListRow({ title, secondary, value, amount, icon, leading, href, 
       {value !== undefined && <span className="flex-none text-right text-secondary whitespace-nowrap text-ink-muted">{value}</span>}
       {amount !== undefined && <span className="flex-none text-right text-body whitespace-nowrap text-ink">{amount}</span>}
       {action}
-      {(showChevron || unread) && (
+      {(showChevron || unread !== undefined) && (
         <span className="flex w-trailing flex-none justify-center">
           {unread ? (
             <span role="img" aria-label={t("unread")} className="size-2 rounded-full bg-ink" />
           ) : (
-            <Icon icon={ChevronRight} size={16} className="text-ink-faint" />
+            showChevron && <Icon icon={ChevronRight} size={16} className="text-ink-faint" />
           )}
         </span>
       )}

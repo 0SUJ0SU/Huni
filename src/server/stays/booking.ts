@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { addDays, type IsoDate } from "@/lib/dates";
 import { isViolation } from "../db/errors";
 import { inviteCode, moveRequest, occupancy, room, tenancy, tenancyRent } from "../db/schema/huni";
@@ -115,6 +115,21 @@ export async function settleStay(tx: OrgTx, tenancyId: string): Promise<IsoDate 
     throw error;
   }
   return endsOn;
+}
+
+/**
+ * Refuses a last day that runs into the next stay booked in the room, saying
+ * when that one starts. settleStay() would refuse it too, without the day.
+ */
+export async function refuseBookedLastDay(tx: OrgTx, occ: OccupancyRow, lastDay: IsoDate): Promise<void> {
+  const [next] = await tx
+    .select({ startsOn: tenancy.startsOn, room: room.name })
+    .from(tenancy)
+    .innerJoin(room, eq(room.id, tenancy.roomId))
+    .where(and(eq(tenancy.roomId, occ.roomId), ne(tenancy.id, occ.tenancyId), gt(tenancy.startsOn, occ.startsOn), lte(tenancy.startsOn, lastDay)))
+    .orderBy(tenancy.startsOn)
+    .limit(1);
+  if (next) throw new Refused("last-day-booked", { room: next.room, startsOn: next.startsOn });
 }
 
 /** Tells everyone waiting for a room that it's free from a date. They stay on the waitlist and the owner chooses. */

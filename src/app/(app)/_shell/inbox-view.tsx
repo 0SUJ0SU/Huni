@@ -3,19 +3,23 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ScreenHeader } from "@/components/screen-header";
-import { SegmentedNav } from "@/components/segmented-control";
 import { ROLE_HOME } from "@/server/auth/paths";
-import type { Role } from "@/server/auth/roles";
+import { updatesOf } from "@/server/notifications/read";
+import type { Actor } from "@/server/permissions/can";
+import { inboxCount } from "@/server/todo/inbox-count";
+import { InboxSegments } from "./inbox-segments";
+import { UpdatesList } from "./updates-list";
 
 /**
- * Inbox (Inbox board), for every role: back to home, To do and Updates as
- * segments, and each one's empty state. `todo` is the role's To do when it
- * has anything in it: the owner's so far. Updates arrive in Session 3.
+ * Inbox (Inbox and InboxUpdates boards), for every role: back to home, To do
+ * and Updates as segments with their counts, and each one's list or empty
+ * state. `todo` is the role's To do when it has anything in it.
  */
-export async function InboxView({ role, tab, todo }: { role: Role; tab: string | undefined; todo?: ReactNode }) {
-  const t = await getTranslations();
+export async function InboxView({ actor, tab, todo }: { actor: Actor; tab: string | undefined; todo?: ReactNode }) {
+  const { role } = actor;
+  const showUpdates = tab === "updates";
+  const [t, count, updates] = await Promise.all([getTranslations(), inboxCount(actor), showUpdates ? updatesOf(actor) : []]);
   const home = ROLE_HOME[role];
-  const updates = tab === "updates";
   return (
     <>
       <ScreenHeader
@@ -23,18 +27,14 @@ export async function InboxView({ role, tab, todo }: { role: Role; tab: string |
         title={t("shell.inboxPage.title")}
         backHref={home}
         backLabel={t("common.button.back")}
-        below={
-          <SegmentedNav
-            label={t("shell.inboxPage.segments")}
-            items={[
-              { href: `${home}/inbox`, label: t("shell.inboxPage.todo"), current: !updates },
-              { href: `${home}/inbox?tab=updates`, label: t("shell.inboxPage.updates"), current: updates },
-            ]}
-          />
-        }
+        below={<InboxSegments path={`${home}/inbox`} updates={showUpdates} todo={count.todo} unread={count.unread} />}
       />
-      {updates ? (
-        <EmptyState icon={Newspaper} title={t("shell.inboxPage.updatesEmpty.title")} text={t("shell.inboxPage.updatesEmpty.text")} />
+      {showUpdates ? (
+        updates.length > 0 ? (
+          <UpdatesList actor={actor} updates={updates} />
+        ) : (
+          <EmptyState icon={Newspaper} title={t("shell.inboxPage.updatesEmpty.title")} text={t(`shell.inboxPage.updatesEmpty.${role}`)} />
+        )
       ) : todo ? (
         todo
       ) : (
