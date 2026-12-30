@@ -27,7 +27,7 @@ const update = (kind: NotificationKind, over: Partial<Update> = {}) =>
     id: "u",
     kind,
     params: params[kind],
-    names: { person: "Budi Santoso", room: "2C", fromRoom: "2A" },
+    names: { person: "Budi Santoso", room: "2C", fromRoom: "2A", moveRoom: "7B", roommate: "Ayu Kartika" },
     kosName: "Kos Melati 12",
     timeZone: "Asia/Jakarta",
     at: "2026-12-25T02:00:00Z",
@@ -61,9 +61,17 @@ describe("updateText", () => {
     });
   });
 
+  it("says which move a notice cancelled, and who else was moving", () => {
+    const sent = (withMemberId: string | null) =>
+      update("moveOut.sent", { params: { ...params["moveOut.sent"], moveRoomId: "v", moveOn: "2027-01-02", withMemberId } } as Partial<Update>);
+    const line = (u: Update) => updateText(t, u, "Ibu Sari", "en").line;
+    expect(line(sent(null))).toBe("2C, last day Sun, 31 Jan. Move to 7B on Sat, 2 Jan cancelled");
+    expect(line(sent("w"))).toBe("2C, last day Sun, 31 Jan. Move to 7B on Sat, 2 Jan cancelled, for Ayu too");
+  });
+
   it("never shows a key or a placeholder, names missing or not", () => {
     for (const kind of NOTIFICATION_KINDS) {
-      const { title, line } = updateText(t, update(kind, { names: { person: null, room: null, fromRoom: null } }), null, "en");
+      const { title, line } = updateText(t, update(kind, { names: { person: null, room: null, fromRoom: null, moveRoom: null, roommate: null } }), null, "en");
       expect(`${title} ${line ?? ""}`, kind).not.toMatch(/[{}]|updates\./);
     }
   });

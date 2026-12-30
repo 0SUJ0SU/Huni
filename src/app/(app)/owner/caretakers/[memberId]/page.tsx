@@ -1,7 +1,7 @@
 import { CalendarDays, Phone } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { buttonClass } from "@/components/button-class";
+import { CallLink } from "@/components/call-link";
 import { Card } from "@/components/card";
 import { ListRow } from "@/components/list-row";
 import { ScreenHeader } from "@/components/screen-header";
@@ -41,15 +41,7 @@ export default async function CaretakerDetailPage({ params }: { params: Promise<
             icon={Phone}
             title={formatPhone(caretaker.phone)}
             secondary={t("phone")}
-            action={
-              <a
-                href={`tel:${caretaker.phone}`}
-                aria-label={t("callName", { name: caretaker.name })}
-                className={buttonClass({ variant: "white", edge: true, className: "h-9 min-w-0 flex-none px-4" })}
-              >
-                {t("call")}
-              </a>
-            }
+            action={<CallLink phone={caretaker.phone} label={t("callName", { name: caretaker.name })} text={t("call")} />}
           />
         ) : (
           <ListRow icon={Phone} title={t("noPhone")} />

@@ -368,7 +368,12 @@
     },
     "notAllowed": {
       "title": "Only {owner} can change this",
-      "titleNoName": "Only the owner can change this"
+      "titleNoName": "Only the owner can change this",
+      "page": "Not allowed",
+      "kosTitle": "{owner} hasn't given you this kos",
+      "kosTitleNoName": "The owner hasn't given you this kos",
+      "kosText": "If you should look after it, ask {owner} to add you.",
+      "kosTextNoName": "If you should look after it, ask the owner to add you."
     }
   },
   "refusal": {
@@ -527,7 +532,9 @@
     },
     "moveOutSent": {
       "title": "{name} is moving out",
-      "line": "{room}, last day {day}"
+      "line": "{room}, last day {day}",
+      "lineMove": "{room}, last day {day}. Move to {to} on {moveDay} cancelled",
+      "lineMoveBoth": "{room}, last day {day}. Move to {to} on {moveDay} cancelled, for {name} too"
     },
     "moveOutWithdrawn": {
       "title": "{name} is staying",
@@ -1062,6 +1069,66 @@
       "checkOutLine": "{name}'s last day was {day}",
       "inKos": "{kos}. {line}",
       "nothingTitle": "Nothing needs you"
+    }
+  },
+  "caretaker": {
+    "today": {
+      "joined": "You're the caretaker at {kos}",
+      "joinedText": "{owner} added you today. Check-ins and check-outs for this kos show up here.",
+      "joinedTextNoName": "The owner added you today. Check-ins and check-outs for this kos show up here.",
+      "todo": "To do",
+      "rooms": "Rooms",
+      "roomCount": "{count, plural, =0 {No rooms yet} one {# room} other {# rooms}}",
+      "contacts": "Tenant contacts",
+      "peopleCount": "{count, plural, =0 {No tenants yet} one {# person} other {# people}}"
+    },
+    "checks": {
+      "checkIn": "Check in {name}, {room}",
+      "checkOut": "Check out {name}, {room}",
+      "movingInToday": "Moving in today",
+      "movedIn": "Overdue, moved in {day}",
+      "lastDayToday": "Last day today",
+      "lastDayWas": "Overdue, last day was {day}",
+      "inKos": "{kos}. {line}"
+    },
+    "rooms": {
+      "comingUp": "Coming up",
+      "checkIn": "Check-in, {room}",
+      "checkOut": "Check-out, {room}",
+      "movingFrom": "{name}, moving from {room}",
+      "leaving": "{names}, leaving {date}",
+      "movingIn": "{names}, moving in {date}",
+      "freeNow": "Free now"
+    },
+    "room": {
+      "title": "Room {name}",
+      "floorIn": "{floor}, {kos}",
+      "archived": "Archived",
+      "due": "Room check due",
+      "checkIn": "Check-in for {name}",
+      "checkOut": "Check-out for {name}",
+      "livingHere": "Living here",
+      "movingInOn": "Moving in {day}",
+      "movingOut": "Moving out",
+      "lastDay": "{name}'s last day",
+      "movingTo": "{name} is moving to {room}",
+      "call": "Call",
+      "callName": "Call {name}",
+      "noPhone": "No phone number yet"
+    },
+    "contacts": {
+      "title": "Tenant contacts",
+      "search": "Search by name or room",
+      "noMatch": "No one matches {query}.",
+      "line": "{room}, {phone}",
+      "lineMovingIn": "{room}, {phone}, from {day}",
+      "noPhone": "no phone number yet",
+      "call": "Call",
+      "callName": "Call {name}",
+      "empty": {
+        "title": "No one lives here yet",
+        "text": "Tenants show up here once they join."
+      }
     }
   },
   "facility": {

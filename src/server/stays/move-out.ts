@@ -9,7 +9,7 @@ import { type OrgTx, withOrg } from "../db/with-org";
 import { assertCan, NotFound, Refused } from "../errors";
 import { invalid, isoDate } from "../input";
 import { kosToday, loadKos } from "../kos/load";
-import { notify } from "../notifications/notify";
+import { type CancelledByNotice, notify } from "../notifications/notify";
 import type { Actor } from "../permissions/can";
 import {
   bookedMove,
@@ -54,9 +54,9 @@ async function ownerNameOr(tx: OrgTx): Promise<{ owner: string }> {
  * Undoes the approved move a tenant asked for, so they can give notice on the
  * room they're in. Whoever was moving with them stays there too, and hears.
  * When their room has been booked by someone else since, only the owner can
- * sort it out (`move-approved`).
+ * sort it out (`move-approved`). Returns what the owner's Update says about it.
  */
-async function withdrawApprovedMove(tx: OrgTx, actor: Actor, move: MoveRequestRow): Promise<void> {
+async function withdrawApprovedMove(tx: OrgTx, actor: Actor, move: MoveRequestRow): Promise<CancelledByNotice> {
   try {
     await unbookMove(tx, move);
   } catch (error) {
@@ -64,18 +64,18 @@ async function withdrawApprovedMove(tx: OrgTx, actor: Actor, move: MoveRequestRo
     throw error;
   }
   await tx.update(moveRequest).set({ status: "withdrawn" }).where(eq(moveRequest.id, move.id));
+  const others = moversOf(move).filter((memberId) => memberId !== actor.memberId);
   await notify(
     tx,
     actor.orgId,
-    moversOf(move)
-      .filter((memberId) => memberId !== actor.memberId)
-      .map((memberId) => ({
-        kind: "moveRequest.decided" as const,
-        memberId,
-        kosId: move.kosId,
-        params: { requestId: move.id, toRoomId: move.toRoomId, outcome: "cancelled" as const, moveOn: move.moveOn! },
-      })),
+    others.map((memberId) => ({
+      kind: "moveRequest.decided" as const,
+      memberId,
+      kosId: move.kosId,
+      params: { requestId: move.id, toRoomId: move.toRoomId, outcome: "cancelled" as const, moveOn: move.moveOn! },
+    })),
   );
+  return { moveRoomId: move.toRoomId, moveOn: move.moveOn!, withMemberId: others[0] ?? null };
 }
 
 /**
@@ -108,7 +108,7 @@ export async function sendMoveOutNotice(
     const move = await bookedMove(tx, [actor.memberId], today, { lock: true });
     if (move?.byOwner) throw new Refused("move-approved", await ownerNameOr(tx));
     if (move && !input.cancelsMove) throw new Refused("move-just-approved", await ownerNameOr(tx));
-    if (move) await withdrawApprovedMove(tx, actor, move);
+    const cancelled = move ? await withdrawApprovedMove(tx, actor, move) : {};
     await withdrawOpenRequests(tx, [actor.memberId]);
 
     const occ = await currentOccupancy(tx, actor.memberId, actor.tenancyId!, today);
@@ -128,7 +128,7 @@ export async function sendMoveOutNotice(
       throw error;
     }
     await notify(tx, actor.orgId, [
-      { kind: "moveOut.sent", memberId: ownerMemberId, kosId: occ.kosId, params: { noticeId, memberId: actor.memberId, lastDay } },
+      { kind: "moveOut.sent", memberId: ownerMemberId, kosId: occ.kosId, params: { noticeId, memberId: actor.memberId, lastDay, ...cancelled } },
     ]);
     return { noticeId };
   });

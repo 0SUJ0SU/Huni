@@ -1,6 +1,7 @@
 import type { createTranslator } from "next-intl";
 import type en from "../../messages/en.json";
 import type { Update } from "@/server/notifications/read";
+import { firstName } from "@/lib/first-name";
 import type { Locale } from "./config";
 import { formatDay, formatRupiah } from "./format";
 
@@ -29,8 +30,14 @@ export function updateText(t: UpdatesTranslator, update: Update, ownerName: stri
       return { title: t("moveDeclined", { owner, room }), line: null };
     case "room.freed":
       return { title: t("roomFreed.title", { room, day: day(update.params.freeFrom) }), line: t("roomFreed.line", { owner }) };
-    case "moveOut.sent":
-      return { title: t("moveOutSent.title", { name }), line: t("moveOutSent.line", { room, day: day(update.params.lastDay) }) };
+    case "moveOut.sent": {
+      const title = t("moveOutSent.title", { name });
+      const { params } = update;
+      if (params.moveRoomId === undefined) return { title, line: t("moveOutSent.line", { room, day: day(params.lastDay) }) };
+      const move = { room, day: day(params.lastDay), to: update.names.moveRoom ?? t("aRoom"), moveDay: day(params.moveOn) };
+      if (!params.withMemberId) return { title, line: t("moveOutSent.lineMove", move) };
+      return { title, line: t("moveOutSent.lineMoveBoth", { ...move, name: firstName(update.names.roommate) || t("someone") }) };
+    }
     case "moveOut.withdrawn":
       return { title: t("moveOutWithdrawn.title", { name }), line: t("moveOutWithdrawn.line", { room }) };
     case "moveOut.confirmed":

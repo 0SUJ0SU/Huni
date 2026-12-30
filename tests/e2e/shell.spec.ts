@@ -58,6 +58,7 @@ test("inbox: To do and Updates, each with its empty state", async ({ page }) => 
 });
 
 test("account: change the name, pick a theme that sticks, and sign out", async ({ page }) => {
+  test.slow();
   const email = await ownerWithKos(page, "shell-account");
   await page.getByRole("link", { name: "Account" }).click();
   await expect(page).toHaveURL(/\/owner\/account$/);

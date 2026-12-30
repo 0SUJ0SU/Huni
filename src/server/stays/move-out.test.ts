@@ -7,6 +7,7 @@ import { NotAllowed } from "@/server/errors";
 import { actorsOf } from "../../../tests/helpers/actors";
 import { createTestOrg, deleteTestOrgs, insertRoom } from "../../../tests/helpers/orgs";
 import { occupanciesOf, refusal, requestRow, stayRow, tenantsIn, updatesFor } from "../../../tests/helpers/stays";
+import { updatesOf } from "../notifications/read";
 import { approveMoveRequest, createMoveRequest } from "./move-requests";
 import { moveTenant } from "./stays";
 import { cancelMoveOutNotice, confirmMoveOutNotice, sendMoveOutNotice, withdrawMoveOutNotice } from "./move-out";
@@ -71,6 +72,8 @@ describe("sendMoveOutNotice()", () => {
 
     const { noticeId } = await sendMoveOutNotice(tenant, { lastDay, cancelsMove: true });
     expect((await requestRow(requestId)).status).toBe("withdrawn");
+    const [update] = await updatesFor(org.ownerMemberId, "moveOut.sent");
+    expect(update!.params).toEqual({ noticeId, memberId: org.tenantMemberId, lastDay, moveRoomId: free.roomId, moveOn: addDays(today(), 10), withMemberId: null });
     expect(await stayRow(tenancyId)).toBeNull();
     expect(await occupanciesOf(org.tenantMemberId)).toMatchObject([{ roomId: org.roomId, endsOn: null }]);
     expect((await stayRow(org.tenancyId))!.endsOn).toBeNull();
@@ -94,6 +97,10 @@ describe("sendMoveOutNotice()", () => {
     const { noticeId } = await sendMoveOutNotice(await b!.actor(), { lastDay, cancelsMove: true });
     expect(await occupanciesOf(a!.memberId)).toMatchObject([{ roomId: from.roomId, endsOn: null }]);
     expect((await updatesFor(a!.memberId, "moveRequest.decided")).map((u) => u.params)).toContainEqual({ requestId, toRoomId: to.roomId, outcome: "cancelled", moveOn });
+    const [sent] = await updatesOf(owner);
+    expect(sent).toMatchObject({ kind: "moveOut.sent", params: { moveRoomId: to.roomId, moveOn, withMemberId: a!.memberId } });
+    expect(sent!.names.moveRoom).toBeTruthy();
+    expect(sent!.names.roommate).toBeTruthy();
 
     await confirmMoveOutNotice(owner, noticeId);
     expect(await occupanciesOf(b!.memberId)).toMatchObject([{ endsOn: lastDay }]);

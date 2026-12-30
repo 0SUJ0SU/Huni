@@ -152,6 +152,8 @@ export function buildDemoRows(fixture: DemoFixture, orgId: string, now: Date): D
     orgId,
     memberId: caretakers[i]!.memberId,
     kosId: kosRows[c.kos]!.id,
+    // Without this, Today would welcome them as added today.
+    createdAt: at(day(c.since, kosRows[c.kos]!.fixture), kosRows[c.kos]!.fixture, 15),
   }));
 
   const tenancies: Insert<typeof tenancy>[] = [];
@@ -219,14 +221,14 @@ export function buildDemoRows(fixture: DemoFixture, orgId: string, now: Date): D
     });
   }
   fixture.caretakers.forEach((c, i) => {
-    if (!c.joined) return;
+    if (!c.withCode) return;
     const k = kosRows[c.kos]!;
     notices.push({
       kind: "caretaker.joined",
       memberId: owner.memberId,
       kosId: k.id,
       params: { memberId: caretakers[i]!.memberId },
-      at: at(day(c.joined, k.fixture), k.fixture, 15),
+      at: at(day(c.since, k.fixture), k.fixture, 15),
     });
   });
 

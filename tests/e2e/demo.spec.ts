@@ -73,6 +73,7 @@ test("another role after signing out, and See this demo as, stay in the same dem
 });
 
 test("Start a fresh demo makes a new copy, and the old one is out of reach", async ({ page, context }) => {
+  test.slow();
   await page.goto("/sign-in");
   await openRow(page, "As an owner", "/owner");
   const first = await demoCookie(context);

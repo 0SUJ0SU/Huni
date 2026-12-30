@@ -22,6 +22,7 @@ import {
 } from "@/server/db/schema/huni";
 import { checkPhotoPathFor, readCheckPhoto } from "@/server/checks/photos";
 import { startCheck } from "@/server/checks/checks";
+import { careToday } from "@/server/checks/due";
 import { lookupInvite } from "@/server/invites/functions";
 import { roomsOf } from "@/server/shell/rooms";
 import { tenantStay } from "@/server/tenants/stay";
@@ -167,6 +168,10 @@ describe("clone", () => {
 
     // Wulan moves in today and has no check-in yet, so Pak Joko can start one.
     const [wulan] = await db.select({ id: occupancy.id }).from(occupancy).where(eq(occupancy.memberId, await memberNamed("Wulan Sari")));
+    const day = await careToday(caretaker, anggrek!.id);
+    expect(day.addedToday).toBe(false);
+    // Ayu's check-in from the 1st can be overdue too, depending on today's date.
+    expect(day.todo.map((c) => [c.kind, c.roomName, c.overdue])).toContainEqual(["move_in", "1B", false]);
     await expect(startCheck(caretaker, wulan!.id, "move_in")).resolves.toMatchObject({ doneAt: null });
 
     // Confirming Budi's notice frees 2D, and both people waiting for it hear.

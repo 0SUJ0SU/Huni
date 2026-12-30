@@ -67,8 +67,10 @@ export type FixtureCaretaker = {
   phone: string;
   /** Index into `kos`. */
   kos: number;
-  /** When Bu Ani joined with a code, for the owner's Update. Pak Joko predates Updates. */
-  joined?: FixtureDay;
+  /** When they were given the kos. */
+  since: FixtureDay;
+  /** They joined with a code that day, and the owner has an Update for it. Pak Joko predates Updates. */
+  withCode?: boolean;
 };
 
 export type DefaultCheckArea = (typeof DEFAULT_CHECK_AREAS)[number];
@@ -122,8 +124,8 @@ export const demoFixture: DemoFixture = {
   org: { name: "Kos Ibu Sari" },
   owner: { name: "Ibu Sari", phone: "+6281227750118" },
   caretakers: [
-    { name: "Pak Joko", phone: "+6285643021187", kos: 0 },
-    { name: "Bu Ani", phone: "+6281392264405", kos: 1, joined: { monthsAgo: 2 } },
+    { name: "Pak Joko", phone: "+6285643021187", kos: 0, since: { monthsAgo: 20 } },
+    { name: "Bu Ani", phone: "+6281392264405", kos: 1, since: { monthsAgo: 2 }, withCode: true },
   ],
   featuredTenant: "Rani Pratiwi",
   roomTypes: [

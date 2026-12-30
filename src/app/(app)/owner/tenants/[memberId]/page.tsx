@@ -1,7 +1,7 @@
 import { CalendarClock, DoorClosed, HeartHandshake, Phone } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { buttonClass } from "@/components/button-class";
+import { CallLink } from "@/components/call-link";
 import { Card } from "@/components/card";
 import { ListRow } from "@/components/list-row";
 import { ScreenHeader } from "@/components/screen-header";
@@ -53,11 +53,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ m
             icon={Phone}
             title={formatPhone(tenant.phone)}
             secondary={t("phone")}
-            action={
-              <a href={`tel:${tenant.phone}`} aria-label={t("callName", { name: tenant.name })} className={buttonClass({ variant: "white", edge: true, className: "h-9 min-w-0 flex-none px-4" })}>
-                {t("call")}
-              </a>
-            }
+            action={<CallLink phone={tenant.phone} label={t("callName", { name: tenant.name })} text={t("call")} />}
           />
         ) : (
           <ListRow icon={Phone} title={t("noPhone")} />

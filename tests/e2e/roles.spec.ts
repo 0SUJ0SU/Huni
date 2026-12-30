@@ -51,19 +51,22 @@ test("tenant: your room on Home, each tab's empty state, and other roles' pages 
   await sendsHome(page, ["/owner", "/owner/rooms", "/caretaker", "/caretaker/account"], "/tenant");
 });
 
-test("caretaker: the assigned kos only, rooms by floor with names and no status, and other roles' pages send them home", async ({ page }) => {
+test("caretaker: the assigned kos only, today's check-in, rooms by floor with their status, and other roles' pages send them home", async ({ page }) => {
   await demoAs(page, "As a caretaker", "/caretaker");
-  await expect(page.getByRole("heading", { level: 2, name: "All done for today" })).toBeVisible();
+  await expect(section(page, "To do").getByRole("link", { name: /^Check in Wulan, 1B/ })).toContainText("Moving in today");
+  // Pak Joko has looked after it for months.
+  await expect(page.getByText("added you today")).toHaveCount(0);
   // Pak Joko has one kos: no switcher.
   await expect(switcher(page)).toHaveCount(0);
 
   await tabs(page).getByRole("link", { name: "Rooms" }).click();
   await expect(page).toHaveURL(/\/caretaker\/rooms$/);
-  await expect(section(page, "Floor 1")).toContainText("3A");
-  await expect(section(page, "Floor 2")).toContainText("7B");
-  // Names only: no statuses for caretakers.
-  await expect(page.getByText("Occupied")).toHaveCount(0);
-  await expect(page.getByText("Under repair")).toHaveCount(0);
+  await expect(section(page, "Floor 1").getByRole("link", { name: /^3A\b/ })).toContainText("Under repair");
+  await expect(section(page, "Floor 1").getByRole("link", { name: /^2D\b/ })).toContainText("Budi Santoso");
+  await expect(section(page, "Floor 2").getByRole("link", { name: /^7B\b/ })).toContainText(/Rani Pratiwi and Ayu Kartika\s*Occupied/);
+  // The waitlist and prices are the owner's.
+  await expect(page.getByText(/waiting/)).toHaveCount(0);
+  await expect(page.getByText("Rp")).toHaveCount(0);
 
   await tabs(page).getByRole("link", { name: "Requests" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "No open requests" })).toBeVisible();

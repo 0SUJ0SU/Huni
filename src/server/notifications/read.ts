@@ -17,6 +17,9 @@ export type UpdateNames = {
   room: string | null;
   /** The room a move leaves. */
   fromRoom: string | null;
+  /** The room of a move that a notice cancelled, and who was moving there too. */
+  moveRoom: string | null;
+  roommate: string | null;
 };
 
 export type Update<K extends NotificationKind = NotificationKind> = K extends NotificationKind
@@ -42,7 +45,8 @@ export async function updatesOf(actor: Actor, now: Date = new Date()): Promise<U
   return withOrg({ orgId: actor.orgId, userId: actor.userId }, async (tx) => {
     const { rows } = await tx.execute<Update>(sql`
       select n.id, n.kind, n.params, k.name as "kosName", k.timezone as "timeZone", n.created_at as "at", n.read_at is null as "unread",
-        json_build_object('person', p.display_name, 'room', r.name, 'fromRoom', fr.name) as "names"
+        json_build_object('person', p.display_name, 'room', r.name, 'fromRoom', fr.name,
+          'moveRoom', mr.name, 'roommate', wp.display_name) as "names"
         from notification n
         join kos k on k.id = n.kos_id
         left join move_out_notice mo on mo.id = n.params->>'noticeId'
@@ -50,6 +54,8 @@ export async function updatesOf(actor: Actor, now: Date = new Date()): Promise<U
         left join member_profile p on p.member_id = n.params->>'memberId'
         left join room r on r.id = coalesce(n.params->>'toRoomId', n.params->>'roomId', o.room_id)
         left join room fr on fr.id = n.params->>'fromRoomId'
+        left join room mr on mr.id = n.params->>'moveRoomId'
+        left join member_profile wp on wp.member_id = n.params->>'withMemberId'
        where n.member_id = ${actor.memberId}
          and n.kind = any(${sql.param([...NOTIFICATION_KINDS])}::text[])
          and n.created_at > ${now.toISOString()}::timestamptz - make_interval(days => ${UPDATES_DAYS})
