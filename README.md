@@ -22,10 +22,10 @@ The Free plan allows 10 branches per project, counting `main`. They're used like
 |---|---|---|
 | `main` | Production, the live demo | Permanent |
 | `dev` | Local development and local tests | Permanent |
-| `ci/<run-id>` | One CI run | Deleted at the end of the run |
+| `ci/<run-id>-<job>` | One CI test job, three per run | Deleted at the end of the job |
 | `preview/<git-branch>` | One Vercel preview | Deleted with the git branch |
 
-CI stops with a clear error when the project reaches 9 branches. If that happens, delete stale `preview/*` or `ci/*` branches in the Neon console.
+CI stops with a clear error when there isn't room for a run's three branches, so with more than 7 in the project. If that happens, delete stale `preview/*` or `ci/*` branches in the Neon console.
 
 ## 2. The `app_user` role
 
@@ -143,7 +143,7 @@ Events carry no user, no email addresses and no names. Org ids are hashed.
 
 ## 8. GitHub Actions
 
-CI (`.github/workflows/ci.yml`) runs typecheck, lint, the migration check, all tests against a fresh `ci/<run-id>` Neon branch, the build and Playwright. Add these repository secrets:
+CI (`.github/workflows/ci.yml`) runs typecheck, lint and the migration check first. Then three jobs run at once, each on its own fresh Neon branch: the unit and database tests, Playwright for the owner and tenant screens, and the rest of Playwright. Add these repository secrets:
 
 - `NEON_API_KEY`: a Neon API key (Account settings → API keys)
 - `NEON_PROJECT_ID`: the project's ID (project settings)

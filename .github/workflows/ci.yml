@@ -1,8 +1,7 @@
 name: CI
 
-on:
-  push:
-  pull_request:
+# Push only. A PR shows its last push's run, and a second run would need three more Neon branches.
+on: push
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -12,18 +11,15 @@ permissions:
   contents: read
 
 jobs:
-  ci:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     env:
-      NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
-      CI_BRANCH: ci/${{ github.run_id }}
-      # Tests call Better Auth's API without a request, so links need a base URL.
       BETTER_AUTH_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v7
 
-      # A fresh secret per run: it only signs sessions on the throwaway ci/<run-id> branch.
+      # Generating the auth schema loads Better Auth's config, which expects a secret.
       - name: Generate Better Auth secret
         run: |
           secret=$(openssl rand -base64 32)
@@ -58,28 +54,75 @@ jobs:
             exit 1
           fi
 
-      # The Free plan allows 10 branches per project. Fail with a clear message
-      # before branch creation would fail with a vague one.
+      # The Free plan allows 10 branches per project and the test jobs make one each.
+      # Fail with a clear message before branch creation would fail with a vague one.
       - name: Check Neon branch count
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+          TEST_JOBS: 3
         run: |
           branches=$(curl -sfS -H "Authorization: Bearer $NEON_API_KEY" -H "Accept: application/json" \
             "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches")
           count=$(echo "$branches" | jq '.branches | length')
           echo "Neon branches: $count"
           echo "$branches" | jq -r '.branches[].name' | sed 's/^/  /'
-          if [ "$count" -ge 9 ]; then
-            echo "::error title=Neon branch limit::The Neon project has $count of 10 branches. Delete stale preview/* or ci/* branches in the Neon console, then re-run this job."
+          if [ $((count + TEST_JOBS)) -gt 10 ]; then
+            echo "::error title=Neon branch limit::The Neon project has $count of 10 branches and this run needs $TEST_JOBS more. Delete stale preview/* or ci/* branches in the Neon console, then re-run this job."
             exit 1
           fi
+
+  # Each job has its own Neon branch, so they never share rows, demo limits or rate limits.
+  test:
+    needs: check
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # Keep TEST_JOBS in the branch count check at the number of jobs here.
+      matrix:
+        include:
+          - id: unit
+            name: Unit and database tests
+          # The two Playwright jobs use one pattern and its opposite, so a test is always
+          # in exactly one of them, new files included. The split keeps their times close.
+          - id: e2e-1
+            name: Playwright, owner and tenant screens
+            filter: --grep
+          - id: e2e-2
+            name: Playwright, everything else
+            filter: --grep-invert
+    env:
+      CI_BRANCH: ci/${{ github.run_id }}-${{ matrix.id }}
+      # Tests call Better Auth's API without a request, so links need a base URL.
+      BETTER_AUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v7
+
+      # A fresh secret per job: it only signs sessions on the job's throwaway branch.
+      - name: Generate Better Auth secret
+        run: |
+          secret=$(openssl rand -base64 32)
+          echo "::add-mask::$secret"
+          echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
 
       - name: Compute CI branch expiry
         id: expiry
         # Backstop: Neon deletes the branch by itself if the delete step never runs.
         run: echo "at=$(date -u -d '+2 hours' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
-      - name: Create Neon branch ci/<run-id> from dev
+      - name: Create the job's Neon branch from dev
         id: neon
         uses: neondatabase/create-branch-action@v6
         with:
@@ -97,6 +140,7 @@ jobs:
         run: pnpm db:migrate
 
       - name: Unit and database tests
+        if: matrix.id == 'unit'
         env:
           DATABASE_URL_ADMIN: ${{ steps.neon.outputs.db_url }}
           APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
@@ -104,34 +148,38 @@ jobs:
         run: pnpm test --maxWorkers=8
 
       - name: Build
+        if: matrix.filter
         env:
           DATABASE_URL_ADMIN: ${{ steps.neon.outputs.db_url }}
           APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
         run: pnpm build
 
       - name: Install Playwright browser
+        if: matrix.filter
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Playwright
+        if: matrix.filter
         env:
           DATABASE_URL_ADMIN: ${{ steps.neon.outputs.db_url }}
           APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
-        run: pnpm test:e2e
+        run: pnpm test:e2e ${{ matrix.filter }} '(owner|tenant)-[a-z]+\.spec\.ts'
 
       # CI reports to the log only; the traces of failed tests are in test-results/.
       - name: Upload Playwright traces
-        if: failure()
+        if: failure() && matrix.filter
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.id }}
           path: test-results/
           retention-days: 7
 
-      # Runs after failures and cancellations too.
+      # Runs after failures and cancellations too. It deletes by name, since a job
+      # cancelled while the branch was being made has no id for it.
       - name: Delete Neon branch
-        if: always() && steps.neon.outputs.branch_id != ''
+        if: always() && contains(fromJSON('["success", "failure", "cancelled"]'), steps.neon.outcome)
         uses: neondatabase/delete-branch-action@v3
         with:
           project_id: ${{ secrets.NEON_PROJECT_ID }}
           api_key: ${{ secrets.NEON_API_KEY }}
-          branch: ${{ steps.neon.outputs.branch_id }}
+          branch: ${{ env.CI_BRANCH }}
