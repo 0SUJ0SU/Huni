@@ -24,6 +24,8 @@ async function pickKos(page: Page, name: string): Promise<void> {
 
 async function openRoomsTab(page: Page, kos: string): Promise<void> {
   await page.goto("/owner/rooms");
+  // The switcher arrives with the title. Counted any sooner, there would seem to be one kos.
+  await title(page, "Rooms");
   await pickKos(page, kos);
 }
 

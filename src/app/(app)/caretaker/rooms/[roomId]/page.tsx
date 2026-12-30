@@ -14,14 +14,15 @@ import { requireRole } from "@/server/auth/require-role";
 import { type CheckDue, checksDue } from "@/server/checks/due";
 import { NotAllowed, NotFound } from "@/server/errors";
 import { type LivingHere, type RoomDetail, roomDetail } from "@/server/rooms/detail";
-import { NotAllowedCard } from "../../../_shell/states";
-import { CHECK_ICON, checkDueLine } from "../../_todo/todo-list";
+import { ConditionPhotos, RoomChecksDue } from "../../../_checks/room-sections";
+import { CareNotAllowed } from "../../not-allowed";
 import { CARE_ROOMS_PATH } from "../../paths";
 
 /**
  * A room for caretakers (no board, after OwnerRoomDetail): the type and floor,
- * a check-in or check-out that's due, who lives there or is moving in with
- * their phone and Call, and any last day. A room in a kos they aren't given
+ * a check-in or check-out that's due with its button, who lives there or is
+ * moving in with their phone and Call, any last day, and the photos of
+ * finished checks. A room in a kos they aren't given
  * says so and names the owner.
  */
 export default async function CareRoomPage({ params }: { params: Promise<{ roomId: string }> }) {
@@ -34,8 +35,6 @@ export default async function CareRoomPage({ params }: { params: Promise<{ roomI
     getTranslations("common.button"),
     getLocale().then(parseLocale),
   ]);
-  const header = (title: string) => <ScreenHeader variant="sub" title={title} backHref={CARE_ROOMS_PATH} backLabel={tCommon("back")} />;
-
   let room: RoomDetail;
   let due: CheckDue[];
   try {
@@ -43,20 +42,10 @@ export default async function CareRoomPage({ params }: { params: Promise<{ roomI
   } catch (error) {
     if (error instanceof NotFound) notFound();
     if (!(error instanceof NotAllowed)) throw error;
-    const owner = actor.ownerName;
-    return (
-      <>
-        {header(tShell("notAllowed.page"))}
-        <NotAllowedCard
-          title={owner ? tShell("notAllowed.kosTitle", { owner }) : tShell("notAllowed.kosTitleNoName")}
-          reason={owner ? tShell("notAllowed.kosText", { owner }) : tShell("notAllowed.kosTextNoName")}
-        />
-      </>
-    );
+    return <CareNotAllowed actor={actor} />;
   }
 
   const about = [room.type.sizeLabel, ...room.type.facilities.map((key) => tFacility(key)), ...room.type.customFacilities].filter(Boolean).join(", ");
-  const dueLines = await Promise.all(due.map((c) => checkDueLine(c, locale)));
   const living = room.occupants.filter((o) => o.state === "current");
   const arrivals = room.occupants.filter((o) => o.state === "upcoming");
   // Only a settled last day. A notice the owner hasn't confirmed can still change.
@@ -74,7 +63,7 @@ export default async function CareRoomPage({ params }: { params: Promise<{ roomI
 
   return (
     <>
-      {header(t("title", { name: room.name }))}
+      <ScreenHeader variant="sub" title={t("title", { name: room.name })} backHref={CARE_ROOMS_PATH} backLabel={tCommon("back")} />
       <Card>
         <ListRow title={room.type.name} secondary={about || undefined} />
         <ListRow
@@ -83,20 +72,7 @@ export default async function CareRoomPage({ params }: { params: Promise<{ roomI
         />
       </Card>
 
-      {due.length > 0 && (
-        <Section title={t("due")}>
-          <Card>
-            {due.map((c, i) => (
-              <ListRow
-                key={`${c.kind}-${c.occupancyId}`}
-                icon={CHECK_ICON[c.kind]}
-                title={t(c.kind === "move_in" ? "checkIn" : "checkOut", { name: firstName(c.name) })}
-                secondary={dueLines[i]}
-              />
-            ))}
-          </Card>
-        </Section>
-      )}
+      <RoomChecksDue due={due} base="/caretaker" />
 
       {living.length > 0 && (
         <Section title={t("livingHere")}>
@@ -128,6 +104,8 @@ export default async function CareRoomPage({ params }: { params: Promise<{ roomI
           </Card>
         </Section>
       )}
+
+      <ConditionPhotos checks={room.checks} timeZone={room.timeZone} base="/caretaker" />
     </>
   );
 }

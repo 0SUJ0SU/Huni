@@ -11,6 +11,8 @@ import { roomDetail } from "../rooms/detail";
 import { roomsTab } from "../shell/rooms";
 import { tenantContacts } from "../tenants/contacts";
 import { tenantDetail } from "../tenants/read";
+import { finishCheck, startCheck } from "./checks";
+import { checkDetail, checkFor } from "./read";
 import { careToday, checksAhead, checksDue } from "./due";
 
 afterAll(deleteTestOrgs);
@@ -34,7 +36,12 @@ describe("what the caretaker's readers return", () => {
     await tenantsIn(org, arriving, today());
     await tenantsIn(org, later, addDays(today(), 5));
 
+    const { checkId } = await startCheck(caretaker, org.occupancyId, "move_in");
+    await finishCheck(caretaker, checkId, { keysCount: 2 });
+
     const given = {
+      toDo: await checkFor(caretaker, org.occupancyId, "move_in"),
+      finished: await checkDetail(caretaker, checkId),
       today: await careToday(caretaker, org.kosId),
       due: await checksDue(caretaker, [org.kosId]),
       ahead: await checksAhead(caretaker, org.kosId),

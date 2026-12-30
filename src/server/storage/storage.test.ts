@@ -10,13 +10,11 @@ const sdk = vi.hoisted(() => ({
 vi.mock("@vercel/blob", async (original) => ({ ...(await original<object>()), ...sdk }));
 
 import { blobDriver } from "./blob";
-import { checkPhotoPath, orgPrefix, sniffImage, storage, storageEnvironment } from "./index";
+import { checkPhotoPath, orgPrefix, storage, storageEnvironment } from "./index";
 import { memoryDriver } from "./memory";
 import { clearPreviewFiles } from "./preview";
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]);
-const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
 
 async function text(stream: ReadableStream<Uint8Array>): Promise<string> {
   return new Response(stream).text();
@@ -52,26 +50,16 @@ describe("paths and images", () => {
     vi.stubEnv("VERCEL_ENV", "preview");
     expect(orgPrefix("org1")).toBe("preview/org/org1/");
     vi.stubEnv("VERCEL_ENV", "production");
-    expect(checkPhotoPath("org1", "c", "i", "image/jpeg").startsWith("production/org/org1/checks/c/")).toBe(true);
+    expect(checkPhotoPath("org1", "c", "i").startsWith("production/org/org1/checks/c/")).toBe(true);
   });
 
-  it("puts photos under the environment and org, a new name each time, with the image's extension", () => {
-    const a = checkPhotoPath("org1", "check1", "item1", "image/jpeg");
-    const b = checkPhotoPath("org1", "check1", "item1", "image/png");
+  it("puts photos under the environment and org, a new name each time, as a JPEG", () => {
+    const a = checkPhotoPath("org1", "check1", "item1");
     expect(a).toMatch(/^development\/org\/org1\/checks\/check1\/item1-[0-9a-f]{16}\.jpg$/);
-    expect(b.endsWith(".png")).toBe(true);
     expect(a.startsWith(orgPrefix("org1"))).toBe(true);
-    expect(checkPhotoPath("org1", "check1", "item1", "image/jpeg")).not.toBe(a);
+    expect(checkPhotoPath("org1", "check1", "item1")).not.toBe(a);
   });
 
-  it("knows JPEG, PNG and WebP by their bytes and nothing else", () => {
-    expect(sniffImage(JPEG)).toBe("image/jpeg");
-    expect(sniffImage(PNG)).toBe("image/png");
-    expect(sniffImage(WEBP)).toBe("image/webp");
-    expect(sniffImage(new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'/>"))).toBeNull();
-    expect(sniffImage(new TextEncoder().encode("%PDF-1.7"))).toBeNull();
-    expect(sniffImage(new Uint8Array())).toBeNull();
-  });
 });
 
 describe("memory driver", () => {

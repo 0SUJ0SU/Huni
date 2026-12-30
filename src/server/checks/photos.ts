@@ -6,7 +6,7 @@ import { type OrgTx, withOrg } from "../db/with-org";
 import { assertCan, NotFound, Refused } from "../errors";
 import type { Actor } from "../permissions/can";
 import { loadOccupancy } from "../stays/booking";
-import { checkPhotoPath, MAX_PHOTO_BYTES, SEED_PREFIX, sniffImage, storage, type StoredFile } from "../storage";
+import { checkPhotoPath, cleanJpeg, MAX_PHOTO_BYTES, SEED_PREFIX, storage, type StoredFile } from "../storage";
 import { itemOfOpenCheck } from "./checks";
 
 const scopeOf = (actor: Actor) => ({ orgId: actor.orgId, userId: actor.userId });
@@ -24,19 +24,19 @@ async function deleteQuietly(paths: readonly string[]): Promise<void> {
 
 /**
  * Saves an area's photo while its check is open, replacing any earlier one.
- * The file is checked by its bytes (JPEG, PNG or WebP) and size, stored under
- * the org's prefix, then linked to the area. If linking fails, the new file
- * is deleted again.
+ * The browser always sends a JPEG, so that's all this takes. Location and other
+ * data about the photo come out, then it's stored under the org's prefix and
+ * linked to the area. If linking fails, the new file is deleted again.
  */
 export async function uploadCheckPhoto(actor: Actor, itemId: string, bytes: Uint8Array): Promise<void> {
   if (bytes.byteLength > MAX_PHOTO_BYTES) throw new Refused("photo-too-large", { maxBytes: MAX_PHOTO_BYTES });
-  const type = sniffImage(bytes);
-  if (!type) throw new Refused("not-an-image");
+  const photo = cleanJpeg(bytes);
+  if (!photo) throw new Refused("not-an-image");
 
   const item = await withOrg(scopeOf(actor), (tx) => itemOfOpenCheck(tx, actor, itemId));
-  const path = checkPhotoPath(actor.orgId, item.checkId, item.id, type);
+  const path = checkPhotoPath(actor.orgId, item.checkId, item.id);
   try {
-    await storage().put(path, bytes, type);
+    await storage().put(path, photo, "image/jpeg");
   } catch (error) {
     Sentry.captureException(error, { tags: { area: "storage" } });
     throw error;

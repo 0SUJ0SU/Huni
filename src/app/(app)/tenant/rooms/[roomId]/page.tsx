@@ -13,6 +13,7 @@ import { todayIn } from "@/lib/dates";
 import { firstName } from "@/lib/first-name";
 import { NotAllowed, NotFound } from "@/server/errors";
 import { tenantRoomDetail, type TenantRoomDetail } from "@/server/rooms/browse";
+import { ConditionPhotos } from "../../../_checks/room-sections";
 import { AskToMove } from "../../_rooms/ask-to-move";
 import { KOS_PATH, roomPath, roomTypePath } from "../../_rooms/paths";
 import { PriceCard } from "../../_rooms/price-card";
@@ -21,7 +22,8 @@ import { roomWords } from "../../_rooms/words";
 import { requireTabTenant } from "../../tab-actor";
 
 /**
- * One room for a tenant. Their own shows a move that's booked or asked for.
+ * One room for a tenant. Their own shows a move that's booked or asked for,
+ * and the photos of their stay's finished checks.
  * Another shows its price, what's in it and what moving means, with Ask to
  * move or Join the waitlist (RoomDetail). Once they've asked for it, it shows
  * their request (MoveRequestSent).
@@ -126,6 +128,7 @@ export default async function TenantRoom({ params }: { params: Promise<{ roomId:
           {facilities && <ListRow title={t("facilities")} secondary={facilities} />}
         </Card>
       </Section>
+      <ConditionPhotos checks={room.checks} timeZone={room.timeZone} base="/tenant" />
       {canAsk && (
         <>
           <Section title={t("ifYouMove", { room: from.name })}>

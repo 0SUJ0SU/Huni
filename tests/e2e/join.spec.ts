@@ -62,6 +62,7 @@ test("an invite link: sign up, confirm the email, and join without seeing No kos
   await expect(codeField(tab)).toHaveAccessibleDescription("You're already part of Kos Melati 12 as a tenant.");
   await tab.getByRole("button", { name: "Go to Home" }).click();
   await expect(tab).toHaveURL(/\/tenant$/, SLOW);
+  await expect(tab.getByRole("heading", { level: 1, name: "Hi, Sari" })).toBeVisible();
 });
 
 test("signing in to join: someone with a place already comes back to Join once, then has two places", async ({ page }) => {
@@ -163,6 +164,8 @@ test("a caretaker joins by code", async ({ page }) => {
   await phone.fill("0812 7788 9900");
   await phone.press("Enter");
   await expect(page).toHaveURL(/\/caretaker$/, SLOW);
+  // The address changes before Today has loaded, and afterAll deletes the kos it's reading.
+  await expect(page.getByText("You're the caretaker at Kos Melati 12")).toBeVisible();
 });
 
 test("a demo code can't be used to join, and a demo user signs out before using a real one", async ({ page, context }) => {

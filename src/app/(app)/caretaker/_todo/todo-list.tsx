@@ -6,7 +6,7 @@ import type { Locale } from "@/i18n/config";
 import { formatDay } from "@/i18n/format";
 import { firstName } from "@/lib/first-name";
 import type { CheckDue } from "@/server/checks/due";
-import { careRoomPath } from "../paths";
+import { checkPath } from "../../_checks/paths";
 
 /** A check's icon, the same on Today, Rooms and the room page. */
 export const CHECK_ICON = { move_in: KeyRound, move_out: DoorOpen } as const;
@@ -21,7 +21,7 @@ export async function checkDueLine(check: CheckDue, locale: Locale): Promise<str
 
 /**
  * The caretaker's To do rows (CareTodayJoined): check-ins and check-outs due
- * today or overdue, oldest first, each opening its room. `showKos` starts each
+ * today or overdue, oldest first, each opening the check. `showKos` starts each
  * line with the kos, for the Inbox, which covers all of them.
  */
 export async function CareTodoList({ checks, showKos = false, locale }: { checks: CheckDue[]; showKos?: boolean; locale: Locale }) {
@@ -35,7 +35,7 @@ export async function CareTodoList({ checks, showKos = false, locale }: { checks
           icon={CHECK_ICON[c.kind]}
           title={t(c.kind === "move_in" ? "checkIn" : "checkOut", { name: firstName(c.name), room: c.roomName })}
           secondary={showKos ? t("inKos", { kos: c.kosName, line: lines[i]! }) : lines[i]}
-          href={careRoomPath(c.roomId)}
+          href={checkPath("/caretaker", c.occupancyId, c.kind)}
         />
       ))}
     </Card>

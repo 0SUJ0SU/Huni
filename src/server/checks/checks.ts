@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { conditionCheck, type conditionCheckKind, conditionItem, DEFAULT_CHECK_AREAS } from "../db/schema/huni";
 import { type OrgTx, withOrg } from "../db/with-org";
 import { assertCan, NotFound, Refused } from "../errors";
@@ -59,7 +59,7 @@ export async function startCheck(actor: Actor, occupancyId: string, kind: CheckK
       const [checkIn] = await tx
         .select({ keysCount: conditionCheck.keysCount })
         .from(conditionCheck)
-        .where(and(eq(conditionCheck.occupancyId, occ.id), eq(conditionCheck.kind, "move_in")));
+        .where(and(eq(conditionCheck.occupancyId, occ.id), eq(conditionCheck.kind, "move_in"), isNotNull(conditionCheck.doneAt)));
       keysTotal = checkIn?.keysCount ?? null;
     }
     const [created] = await tx
@@ -106,14 +106,28 @@ export async function updateCheckItem(actor: Actor, itemId: string, input: { not
   });
 }
 
+function keys(count: number): number {
+  if (!Number.isInteger(count) || count < 0 || count > KEYS_MAX) throw invalid("keysCount");
+  return count;
+}
+
+/** The keys counted so far, kept while the check is open so closing the page doesn't lose them. */
+export async function setCheckKeys(actor: Actor, checkId: string, keysCount: number): Promise<void> {
+  const counted = keys(keysCount);
+  await withOrg(scopeOf(actor), async (tx) => {
+    await openCheck(tx, actor, checkId);
+    await tx.update(conditionCheck).set({ keysCount: counted }).where(eq(conditionCheck.id, checkId));
+  });
+}
+
 /** "Finish check-in" or "Finish check-out", with the keys handed over or returned. Finished checks are read-only. */
 export async function finishCheck(actor: Actor, checkId: string, input: { keysCount: number }, now: Date = new Date()): Promise<void> {
-  if (!Number.isInteger(input.keysCount) || input.keysCount < 0 || input.keysCount > KEYS_MAX) throw invalid("keysCount");
+  const keysCount = keys(input.keysCount);
   await withOrg(scopeOf(actor), async (tx) => {
     await openCheck(tx, actor, checkId);
     await tx
       .update(conditionCheck)
-      .set({ keysCount: input.keysCount, doneBy: actor.memberId, doneAt: now })
+      .set({ keysCount, doneBy: actor.memberId, doneAt: now })
       .where(eq(conditionCheck.id, checkId));
   });
 }

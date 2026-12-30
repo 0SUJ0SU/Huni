@@ -7,6 +7,7 @@ import { NotAllowed, NotFound } from "@/server/errors";
 import { MAX_PHOTO_BYTES, storage } from "@/server/storage";
 import { actorOf, actorsOf } from "../../../tests/helpers/actors";
 import { createTestOrg, deleteTestOrgs, insertRoom, type TestOrg } from "../../../tests/helpers/orgs";
+import { jpeg } from "../../../tests/helpers/photo";
 import { refusal, tenantsIn } from "../../../tests/helpers/stays";
 import { unassignCaretaker } from "../caretakers/caretakers";
 import { finishCheck, startCheck } from "./checks";
@@ -22,7 +23,6 @@ afterAll(async () => {
 
 const db = () => getAdminDb();
 const today = () => todayIn("Asia/Jakarta");
-const jpeg = (fill: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, fill, fill, fill]);
 
 async function bedOf(checkId: string) {
   const items = await db().select().from(conditionItem).where(eq(conditionItem.checkId, checkId));

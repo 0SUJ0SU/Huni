@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_CHECK_AREAS } from "../db/schema/huni";
 import { memoryDriver } from "../storage/memory";
-import { sniffImage } from "../storage";
+import { cleanJpeg } from "../storage";
 import { SEED_PHOTO_DIR, SEED_PHOTOS, uploadSeedPhotos } from "./seed-photos";
 
 describe("seed photos", () => {
@@ -32,7 +32,7 @@ describe("seed photos", () => {
     const file = await memoryDriver.get("seed/checks/bathroom.jpg");
     const bytes = new Uint8Array(await new Response(file!.body).arrayBuffer());
     expect(file!.contentType).toBe("image/jpeg");
-    expect(sniffImage(bytes)).toBe("image/jpeg");
+    expect(cleanJpeg(bytes)).not.toBeNull();
     expect(bytes.length).toBeLessThan(4 * 1024 * 1024);
   });
 });

@@ -13,9 +13,11 @@ import { formatDay, formatDayMonth, formatDayWithYear, formatRupiah } from "@/i1
 import { todayIn } from "@/lib/dates";
 import { firstName } from "@/lib/first-name";
 import { requireRole } from "@/server/auth/require-role";
+import { type CheckDue, checksDue } from "@/server/checks/due";
 import { NotAllowed, NotFound } from "@/server/errors";
 import { type RoomDetail, roomDetail } from "@/server/rooms/detail";
 import { listRoomTypes } from "@/server/rooms/room-types";
+import { ConditionPhotos, RoomChecksDue } from "../../../_checks/room-sections";
 import { ArchiveRoom, RestoreRoom } from "../archive-room";
 import { invitePath, newTenantInvitePath } from "../../invites/paths";
 import { CancelMoveIn } from "../../stays/cancel-move-in";
@@ -27,9 +29,11 @@ import { editRoomPath, ROOMS_PATH } from "../paths";
 
 /**
  * Room detail for owners (OwnerRoomDetail, OwnerRoomWaitlist): the type with
- * its size and facilities and the rent, floor and kos, who lives there or is
+ * its size and facilities and the rent, floor and kos, a check-in or
+ * check-out that's due with its button, who lives there or is
  * moving in, last days and booked moves, its open codes and Invite a tenant
- * while there's space, the waitlist in order, then Manage: Edit room, a move
+ * while there's space, the waitlist in order, the photos of finished checks,
+ * then Manage: Edit room, a move
  * for each person who can move, Check out, cancelling a move-in to come, and
  * Archive. A confirmed notice can be cancelled here. Notices, booked moves and
  * the waitlist open their own screens. An archived room shows Restore alone.
@@ -38,8 +42,9 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
   const actor = await requireRole("owner");
   const { roomId } = await params;
   let room: RoomDetail;
+  let due: CheckDue[];
   try {
-    room = await roomDetail(actor, roomId);
+    [room, due] = await Promise.all([roomDetail(actor, roomId), checksDue(actor, Object.keys(actor.kos), new Date(), { roomId })]);
   } catch (error) {
     if (error instanceof NotFound || error instanceof NotAllowed) notFound();
     throw error;
@@ -96,6 +101,8 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
           secondary={room.status === "occupied" ? undefined : tShell(`status.${room.status}`)}
         />
       </Card>
+
+      <RoomChecksDue due={due} base="/owner" />
 
       {room.occupants.length > 0 && (
         <Section title={t("livingHere")}>
@@ -202,6 +209,8 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
           )}
         </div>
       )}
+
+      <ConditionPhotos checks={room.checks} timeZone={room.timeZone} base="/owner" />
 
       <Section title={t("manage")}>
         <Card>

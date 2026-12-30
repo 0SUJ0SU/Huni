@@ -8,7 +8,7 @@ import { actorOf, actorsOf } from "../../../tests/helpers/actors";
 import { createTestOrg, deleteTestOrgs, insertMember } from "../../../tests/helpers/orgs";
 import { refusal } from "../../../tests/helpers/stays";
 import { endStay } from "../stays/stays";
-import { addCheckArea, finishCheck, removeCheckArea, startCheck, updateCheckItem } from "./checks";
+import { addCheckArea, finishCheck, removeCheckArea, setCheckKeys, startCheck, updateCheckItem } from "./checks";
 
 afterAll(deleteTestOrgs);
 
@@ -71,6 +71,38 @@ describe("condition checks", () => {
     const { checkId } = await startCheck(caretaker, org.occupancyId, "move_in");
     expect((await refusal(finishCheck(caretaker, checkId, { keysCount: 21 }))).code).toBe("invalid");
     expect((await refusal(finishCheck(caretaker, checkId, { keysCount: 1.5 }))).code).toBe("invalid");
+  });
+
+  it("gives one check when two people start and finish it at the same time", async () => {
+    const org = await createTestOrg("ck-race");
+    const { owner, caretaker } = await actorsOf(org);
+    const started = await Promise.all([startCheck(owner, org.occupancyId, "move_in"), startCheck(caretaker, org.occupancyId, "move_in")]);
+    const checkId = started[0].checkId;
+    expect(started[1].checkId).toBe(checkId);
+    expect(await itemsOf(checkId)).toHaveLength(4);
+
+    const finished = await Promise.allSettled([finishCheck(owner, checkId, { keysCount: 1 }), finishCheck(caretaker, checkId, { keysCount: 2 })]);
+    expect(finished.map((f) => f.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(finished.find((f) => f.status === "rejected")).toMatchObject({ reason: { code: "check-done" } });
+    const rows = await db().select().from(conditionCheck).where(eq(conditionCheck.occupancyId, org.occupancyId));
+    expect(rows).toHaveLength(1);
+    // What's saved is all one person's.
+    const ownerWon = finished[0].status === "fulfilled";
+    expect(rows[0]).toMatchObject({ keysCount: ownerWon ? 1 : 2, doneBy: ownerWon ? org.ownerMemberId : org.caretakerMemberId });
+  });
+
+  it("keeps the keys counted so far, and takes only a finished check-in's keys as the total", async () => {
+    const org = await createTestOrg("ck-keys-kept");
+    const { owner } = await actorsOf(org);
+    const { checkId } = await startCheck(owner, org.occupancyId, "move_in");
+    await setCheckKeys(owner, checkId, 3);
+    expect(await checkRow(checkId)).toMatchObject({ keysCount: 3, doneAt: null });
+    expect((await refusal(setCheckKeys(owner, checkId, 21))).code).toBe("invalid");
+    await endStay(owner, org.occupancyId, { lastDay: today() });
+    const out = await startCheck(owner, org.occupancyId, "move_out");
+    expect((await checkRow(out.checkId)).keysTotal).toBeNull();
+    await finishCheck(owner, checkId, { keysCount: 3 });
+    expect((await refusal(setCheckKeys(owner, checkId, 1))).code).toBe("check-done");
   });
 
   it("is for the owner and caretakers of the kos, not tenants or an unassigned caretaker", async () => {

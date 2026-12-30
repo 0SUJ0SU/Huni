@@ -33,6 +33,7 @@
     "@sentry/nextjs": "11.23.0",
     "@vercel/blob": "2.9.0",
     "better-auth": "1.7.29",
+    "browser-image-compression": "2.0.2",
     "drizzle-orm": "0.45.4",
     "lucide-react": "1.75.0",
     "motion": "14.14.0",

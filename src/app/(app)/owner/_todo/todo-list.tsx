@@ -7,7 +7,7 @@ import type { Locale } from "@/i18n/config";
 import { formatDay } from "@/i18n/format";
 import { firstName } from "@/lib/first-name";
 import type { OwnerTodo } from "@/server/todo/owner";
-import { roomPath } from "../rooms/paths";
+import { checkPath } from "../../_checks/paths";
 import { moveRequestPath, noticePath } from "../stays/paths";
 
 export const todoCount = (todo: OwnerTodo) => todo.notices.length + todo.moveRequests.length + todo.checks.length;
@@ -62,7 +62,7 @@ export async function OwnerTodoList({ todo, showKos, locale }: { todo: OwnerTodo
             c.kosName,
             c.kind === "move_in" ? t("checkInLine", { name: firstName(c.name), day: day(c.date) }) : t("checkOutLine", { name: firstName(c.name), day: day(c.date) }),
           )}
-          href={roomPath(c.roomId)}
+          href={checkPath("/owner", c.occupancyId, c.kind)}
         />
       ))}
     </Card>

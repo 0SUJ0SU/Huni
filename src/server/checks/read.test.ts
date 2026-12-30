@@ -3,15 +3,19 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { addDays, todayIn } from "@/lib/dates";
 import { actorsOf } from "../../../tests/helpers/actors";
 import { createTestOrg, deleteTestOrgs, insertMember, insertRoom, insertStay } from "../../../tests/helpers/orgs";
+import { jpeg } from "../../../tests/helpers/photo";
 import { tenantsIn } from "../../../tests/helpers/stays";
 import { getAdminDb } from "../db/admin-client";
-import { caretakerAssignment } from "../db/schema/huni";
+import { removeCaretaker, unassignCaretaker } from "../caretakers/caretakers";
+import { caretakerAssignment, occupancy } from "../db/schema/huni";
 import { NotAllowed, NotFound } from "../errors";
-import { endStay, moveTenant } from "../stays/stays";
+import { archiveKos } from "../kos/kos";
+import { kosOptions } from "../kos/selection";
+import { cancelStay, endStay, moveTenant } from "../stays/stays";
 import { addCheckArea, finishCheck, startCheck, updateCheckItem } from "./checks";
 import { careToday, checksAhead, checksDue } from "./due";
 import { uploadCheckPhoto } from "./photos";
-import { checkDetail } from "./read";
+import { checkDetail, checkFor } from "./read";
 
 beforeAll(() => {
   vi.stubEnv("STORAGE_DRIVER", "memory");
@@ -23,7 +27,6 @@ afterAll(async () => {
 
 const db = () => getAdminDb();
 const today = () => todayIn("Asia/Jakarta");
-const jpeg = (fill: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, fill, fill, fill]);
 
 describe("checkDetail on Neon", () => {
   it("follows a check-in to the end, then sits beside the check-out", async () => {
@@ -79,6 +82,40 @@ describe("checkDetail on Neon", () => {
   });
 });
 
+describe("checkFor on Neon", () => {
+  it("opens a check without saving one, then follows it once it's started", async () => {
+    const org = await createTestOrg("check-for");
+    const { owner, caretaker, tenant } = await actorsOf(org);
+    const before = await checkFor(caretaker, org.occupancyId, "move_in");
+    expect(before).toMatchObject({ id: null, kind: "move_in", roomName: "7B", date: "2026-01-01", doneAt: null, doneBy: null, editable: true, keysCount: null });
+    expect(before.areas.map((a) => a.id)).toEqual(["bed", "wardrobe", "bathroom", "ac_lights"]);
+    expect(await checkFor(owner, org.occupancyId, "move_in")).toMatchObject({ id: null });
+
+    const { checkId } = await startCheck(caretaker, org.occupancyId, "move_in");
+    const after = await checkFor(owner, org.occupancyId, "move_in");
+    expect(after.id).toBe(checkId);
+    expect(after).toEqual(await checkDetail(owner, checkId));
+
+    await expect(checkFor(tenant, org.occupancyId, "move_in")).rejects.toBeInstanceOf(NotFound);
+    await expect(checkFor({ ...caretaker, caretakerKosIds: [] }, org.occupancyId, "move_in")).rejects.toBeInstanceOf(NotAllowed);
+    const { owner: stranger } = await actorsOf(await createTestOrg("check-for-other"));
+    await expect(checkFor(stranger, org.occupancyId, "move_in")).rejects.toBeInstanceOf(NotFound);
+  });
+
+  it("does a check-out with no check-in to compare with, and only once there's a last day", async () => {
+    const org = await createTestOrg("check-for-out");
+    const { owner } = await actorsOf(org);
+    await expect(checkFor(owner, org.occupancyId, "move_out")).rejects.toBeInstanceOf(NotFound);
+    // Started and never finished, so there's nothing to compare with.
+    await startCheck(owner, org.occupancyId, "move_in");
+    await endStay(owner, org.occupancyId, { lastDay: today() });
+    expect(await checkFor(owner, org.occupancyId, "move_out")).toMatchObject({ id: null, date: today(), moveIn: null, keysTotal: null });
+    const { checkId } = await startCheck(owner, org.occupancyId, "move_out");
+    await finishCheck(owner, checkId, { keysCount: 1 });
+    expect(await checkDetail(owner, checkId)).toMatchObject({ doneAt: expect.any(String), moveIn: null, keysTotal: null, keysCount: 1 });
+  });
+});
+
 describe("the caretaker's day on Neon", () => {
   it("has today's checks, the counts, and what's coming up", async () => {
     const org = await createTestOrg("care-day");
@@ -109,5 +146,30 @@ describe("the caretaker's day on Neon", () => {
 
     await expect(careToday(tenant, org.kosId)).rejects.toBeInstanceOf(NotAllowed);
     await expect(checksAhead({ ...caretaker, caretakerKosIds: [] }, org.kosId)).rejects.toBeInstanceOf(NotAllowed);
+  });
+
+  // Today looks the caretaker up first and reads the day second. Each of these lands in between.
+  it("still opens Today when the owner removes something while it loads", async () => {
+    const org = await createTestOrg("care-day-race");
+    const { owner, caretaker } = await actorsOf(org);
+    const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, name: "1B" });
+    const arriving = await insertMember(org.orgId, "tenant", "arriving");
+    const { occupancyIds } = await insertStay(db(), { orgId: org.orgId, roomId, memberIds: [arriving.memberId], startsOn: addDays(today(), 3) });
+    expect(await careToday(caretaker, org.kosId)).toMatchObject({ rooms: 2, people: 2, addedToday: true });
+
+    await cancelStay(owner, occupancyIds[0]!);
+    expect(await careToday(caretaker, org.kosId)).toMatchObject({ rooms: 2, people: 1, addedToday: true });
+    await unassignCaretaker(owner, org.caretakerMemberId, org.kosId);
+    expect(await careToday(caretaker, org.kosId)).toMatchObject({ rooms: 2, addedToday: false });
+    await removeCaretaker(owner, org.caretakerMemberId);
+    expect(await careToday(caretaker, org.kosId)).toMatchObject({ rooms: 2, addedToday: false });
+
+    const empty = await createTestOrg("care-day-archive");
+    const people = await actorsOf(empty);
+    await db().delete(occupancy).where(eq(occupancy.orgId, empty.orgId));
+    await archiveKos(people.owner, empty.kosId);
+    expect(await careToday(people.caretaker, empty.kosId)).toMatchObject({ todo: [], people: 0, addedToday: false });
+    // Archived before the kos is picked: no kos, so Today says so.
+    expect(await kosOptions(people.caretaker)).toEqual([]);
   });
 });

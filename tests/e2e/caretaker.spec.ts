@@ -94,8 +94,7 @@ test("today, rooms, a room and contacts for the kos they joined, and never a pri
   await expect(section(page, "Room check due")).toContainText("Check-in for FajarMoving in today");
   await expect(section(page, "Living here")).toContainText("Fajar Hidayat0812 2990 6843");
   await expect(page.getByRole("link", { name: "Call Fajar Hidayat" })).toHaveAttribute("href", "tel:+6281229906843");
-  // The check screens aren't built yet, so nothing here offers to start one.
-  await expect(main(page).getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Check in Fajar Hidayat" })).toHaveText("Check in");
   await fits(page);
 
   await page.goto("/caretaker/contacts");

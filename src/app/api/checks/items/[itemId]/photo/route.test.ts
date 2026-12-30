@@ -4,7 +4,9 @@ import { getAdminDb } from "@/server/db/admin-client";
 import { conditionItem } from "@/server/db/schema/huni";
 import type { Actor } from "@/server/permissions/can";
 import { actorsOf } from "../../../../../../../tests/helpers/actors";
-import { createTestOrg, deleteTestOrgs } from "../../../../../../../tests/helpers/orgs";
+import { createTestOrg, deleteTestOrgs, insertRoom } from "../../../../../../../tests/helpers/orgs";
+import { GPS_TEXT, jpeg, jpegWithLocation } from "../../../../../../../tests/helpers/photo";
+import { tenantsIn } from "../../../../../../../tests/helpers/stays";
 
 const signedIn = vi.hoisted(() => ({ actor: null as Actor | null }));
 vi.mock("@/server/auth/session", async (original) => ({
@@ -23,7 +25,7 @@ afterAll(async () => {
   await deleteTestOrgs();
 });
 
-const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 7, 7]);
+const JPEG = jpeg(7);
 const params = (itemId: string) => ({ params: Promise.resolve({ itemId }) });
 
 function upload(itemId: string, bytes: Uint8Array<ArrayBuffer>, name = "bed.jpg") {
@@ -70,5 +72,41 @@ describe("/api/checks/items/[itemId]/photo", () => {
     signedIn.actor = tenant;
     expect((await upload(item!.id, JPEG)).status).toBe(403);
     expect((await read("no-such-item")).status).toBe(404);
+  });
+
+  it("refuses another org's session, uploading or opening, and another tenant of the kos", async () => {
+    const org = await createTestOrg("route-photo-mine");
+    const { caretaker } = await actorsOf(org);
+    signedIn.actor = caretaker;
+    const { checkId } = await startCheck(caretaker, org.occupancyId, "move_in");
+    const [item] = await getAdminDb().select().from(conditionItem).where(eq(conditionItem.checkId, checkId)).limit(1);
+    expect((await upload(item!.id, JPEG)).status).toBe(200);
+
+    const theirs = await actorsOf(await createTestOrg("route-photo-theirs"));
+    for (const actor of [theirs.owner, theirs.caretaker, theirs.tenant]) {
+      signedIn.actor = actor;
+      const response = await read(item!.id);
+      expect(response.status).toBe(404);
+      expect(await response.text()).toBe("");
+      expect((await upload(item!.id, jpeg(8))).status).toBe(404);
+    }
+    const { roomId } = await insertRoom(getAdminDb(), { orgId: org.orgId, kosId: org.kosId });
+    signedIn.actor = await (await tenantsIn(org, roomId, "2026-01-01")).people[0]!.actor();
+    expect((await read(item!.id)).status).toBe(403);
+    // The photo is still the one the caretaker took.
+    signedIn.actor = caretaker;
+    expect(new Uint8Array(await (await read(item!.id)).arrayBuffer())).toEqual(JPEG);
+  });
+
+  it("stores a photo without where it was taken", async () => {
+    const org = await createTestOrg("route-photo-gps");
+    const { owner } = await actorsOf(org);
+    signedIn.actor = owner;
+    const { checkId } = await startCheck(owner, org.occupancyId, "move_in");
+    const [item] = await getAdminDb().select().from(conditionItem).where(eq(conditionItem.checkId, checkId)).limit(1);
+    expect((await upload(item!.id, jpegWithLocation(5))).status).toBe(200);
+    const stored = Buffer.from(await (await read(item!.id)).arrayBuffer());
+    expect(stored.includes(GPS_TEXT)).toBe(false);
+    expect([...stored]).toEqual([...jpeg(5)]);
   });
 });

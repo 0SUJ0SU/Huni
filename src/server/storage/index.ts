@@ -35,23 +35,10 @@ export { SEED_PREFIX } from "./driver";
  * A new path for an area's photo. The random part makes each upload a new
  * file, so a replaced photo never comes back from a cache.
  */
-export function checkPhotoPath(orgId: string, checkId: string, itemId: string, type: ImageType): string {
-  return `${orgPrefix(orgId)}checks/${checkId}/${itemId}-${randomBytes(8).toString("hex")}.${EXTENSIONS[type]}`;
+export function checkPhotoPath(orgId: string, checkId: string, itemId: string): string {
+  return `${orgPrefix(orgId)}checks/${checkId}/${itemId}-${randomBytes(8).toString("hex")}.jpg`;
 }
 
-const EXTENSIONS: Record<ImageType, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+export { MAX_PHOTO_BYTES } from "@/lib/photo-limit";
 
-/** Browsers compress photos to about 200 KB. This stays under Vercel's 4.5 MB request body limit. */
-export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
-
-export type ImageType = "image/jpeg" | "image/png" | "image/webp";
-
-/** The image type from the file's first bytes. Null for anything else, whatever it claims to be. */
-export function sniffImage(bytes: Uint8Array): ImageType | null {
-  const starts = (...sig: number[]) => sig.every((b, i) => bytes[i] === b);
-  if (starts(0xff, 0xd8, 0xff)) return "image/jpeg";
-  if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
-  // RIFF....WEBP
-  if (starts(0x52, 0x49, 0x46, 0x46) && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return "image/webp";
-  return null;
-}
+export { cleanJpeg } from "./clean-jpeg";
