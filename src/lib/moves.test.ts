@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freedOn, roomsFreeOn } from "./moves";
+import { freedOn, refusedCodes, roomsFreeOn } from "./moves";
 
 describe("freedOn", () => {
   it("frees the room the day after a lone occupant's last day", () => {
@@ -30,5 +30,36 @@ describe("roomsFreeOn", () => {
 
   it("leaves out rooms for one when two move", () => {
     expect(roomsFreeOn(rooms, "2027-01-03", 2).map((r) => r.name)).toEqual(["3D"]);
+  });
+});
+
+describe("refusedCodes", () => {
+  const budi = { occupancyId: "budi", tenancyId: "t1", startsOn: "2026-06-01", endsOn: "2027-01-10" };
+  const code = { id: "a", moveInOn: "2027-01-11" };
+  const refused = (room: Parameters<typeof refusedCodes>[1], lastDay: string | null, codes = [code]) => refusedCodes(codes, room, "budi", lastDay).map((c) => c.id);
+
+  it("names a code whose move-in date the leaver would still be there on", () => {
+    const room = { occupants: [budi], maxOccupants: 1 };
+    expect(refused(room, "2027-01-10")).toEqual([]);
+    expect(refused(room, "2027-01-11")).toEqual(["a"]);
+    expect(refused(room, null)).toEqual(["a"]);
+  });
+
+  it("leaves out a code that still has a space in a room for two", () => {
+    expect(refused({ occupants: [budi], maxOccupants: 2 }, "2027-01-20")).toEqual([]);
+    const ayu = { occupancyId: "ayu", tenancyId: "t1", startsOn: "2026-06-01", endsOn: null };
+    expect(refused({ occupants: [budi, ayu], maxOccupants: 2 }, "2027-01-10")).toEqual([]);
+    expect(refused({ occupants: [budi, ayu], maxOccupants: 2 }, "2027-01-20")).toEqual(["a"]);
+  });
+
+  it("names only the second of two codes when one space is left", () => {
+    const codes = [{ id: "b", moveInOn: "2027-01-15" }, code];
+    expect(refused({ occupants: [budi], maxOccupants: 2 }, "2027-01-20", codes)).toEqual(["b"]);
+    expect(refused({ occupants: [budi], maxOccupants: 2 }, "2027-01-12", codes)).toEqual([]);
+  });
+
+  it("says nothing about a room that's full without the leaver", () => {
+    const next = { occupancyId: "next", tenancyId: "t2", startsOn: "2027-01-11", endsOn: null };
+    expect(refused({ occupants: [budi, next], maxOccupants: 1 }, "2027-01-10")).toEqual([]);
   });
 });

@@ -1,6 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
+import { eq } from "drizzle-orm";
+import { addDays, todayIn } from "../../src/lib/dates";
+import { getAdminDb } from "../../src/server/db/admin-client";
+import { kos, occupancy } from "../../src/server/db/schema/huni";
+import { deleteTestOrgs } from "../helpers/orgs";
 import { ownerWithKos, ownIp } from "./flows";
-import { addTenantPlace } from "./seed";
+import { joinOrg, tenantCode } from "./join-org";
+import { setStay } from "./tenant-stay";
 
 /**
  * The tenant and caretaker shells, the owner's two-kos switcher and Rooms,
@@ -10,6 +16,7 @@ import { addTenantPlace } from "./seed";
  */
 test.use({ reducedMotion: "reduce" });
 test.beforeEach(({ page }) => ownIp(page));
+test.afterAll(deleteTestOrgs);
 
 const tabs = (page: Page) => page.getByRole("navigation", { name: "Main" });
 const switcher = (page: Page) => page.getByRole("group", { name: "Kos" });
@@ -119,38 +126,51 @@ test("owner with two kos: All kos by default, a chosen kos sticks across tabs, a
 test("two places: Switch place in Account and the chooser both open the other place, by its role", async ({ page }) => {
   // Four switches, each a few trips to Neon from CI.
   test.slow();
-  const email = await ownerWithKos(page, "roles-places");
-  const removePlace = await addTenantPlace(email, "Kos Kenanga");
-  try {
-    await page.getByRole("link", { name: "Account" }).click();
-    await page.getByRole("button", { name: /^Switch place/ }).click();
-    const sheet = page.getByRole("dialog", { name: "Switch place" });
-    await expect(sheet.getByRole("button", { name: /Kos Melati 12/ })).toHaveAttribute("aria-current", "true");
-    await sheet.getByRole("button", { name: /Kos Kenanga/ }).click();
-    await expect(page).toHaveURL(/\/tenant$/);
-    // A tenant who moved out yesterday: no "Your room".
-    await expect(page.getByRole("heading", { level: 2, name: "Your room" })).toHaveCount(0);
+  const org = await joinOrg("roles-places");
+  await getAdminDb().update(kos).set({ name: "Kos Kenanga" }).where(eq(kos.id, org.kosId));
+  const code = await tenantCode(org, todayIn("Asia/Jakarta"));
+  await ownerWithKos(page, "roles-places");
+  // The second place comes from an invite, and joining opens it.
+  await page.goto("/owner/account");
+  await page.getByRole("link", { name: /^Join with a code/ }).click();
+  await page.getByLabel("Invite code").pressSequentially(code);
+  await page.getByLabel("Phone").fill("0812 3456 7890");
+  await page.getByRole("button", { name: "Join Kos Kenanga" }).click();
+  await expect(page).toHaveURL(/\/tenant$/, { timeout: 20_000 });
+  await expect(section(page, "Your room")).toContainText("Room 7BKos Kenanga");
+  // Moved out yesterday, so the place is live and has no room.
+  const [stay] = await getAdminDb().select().from(occupancy).where(eq(occupancy.roomId, org.freeRoomId));
+  await setStay({ org, email: "", tenancyId: stay!.tenancyId, occupancyId: stay!.id, memberId: stay!.memberId }, { startsOn: "2026-01-01", endsOn: addDays(todayIn("Asia/Jakarta"), -1) });
+  await page.goto("/choose-place");
+  await page.getByRole("button", { name: /Kos Melati 12/ }).click();
+  await expect(page).toHaveURL(/\/owner$/);
 
-    // The moved-out Home has no Account, so it switches from here, and the tab bar comes back.
-    await page.getByRole("button", { name: /^Switch place/ }).click();
-    await sheet.getByRole("button", { name: /Kos Melati 12/ }).click();
-    await expect(page).toHaveURL(/\/owner$/);
-    await expect(tabs(page).getByRole("link")).toHaveCount(4);
-    await page.goto("/owner/account");
-    await page.getByRole("button", { name: /^Switch place/ }).click();
-    await sheet.getByRole("button", { name: /Kos Kenanga/ }).click();
-    await expect(page).toHaveURL(/\/tenant$/);
+  await page.getByRole("link", { name: "Account" }).click();
+  await page.getByRole("button", { name: /^Switch place/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Switch place" });
+  await expect(sheet.getByRole("button", { name: /Kos Melati 12/ })).toHaveAttribute("aria-current", "true");
+  await sheet.getByRole("button", { name: /Kos Kenanga/ }).click();
+  await expect(page).toHaveURL(/\/tenant$/);
+  // A tenant who moved out yesterday: no "Your room".
+  await expect(page.getByRole("heading", { level: 2, name: "Your room" })).toHaveCount(0);
 
-    await page.goto("/choose-place");
-    const rows = page.getByRole("button", { name: /Kos (Kenanga|Melati 12)/ });
-    // Last used first.
-    await expect(rows).toHaveCount(2);
-    await expect(rows.first()).toContainText("Kos Kenanga");
-    await expect(rows.first()).toContainText("Tenant");
-    await expect(rows.nth(1)).toContainText("Owner");
-    await rows.nth(1).click();
-    await expect(page).toHaveURL(/\/owner$/);
-  } finally {
-    await removePlace();
-  }
+  // The moved-out Home has no Account, so it switches from here, and the tab bar comes back.
+  await page.getByRole("button", { name: /^Switch place/ }).click();
+  await sheet.getByRole("button", { name: /Kos Melati 12/ }).click();
+  await expect(page).toHaveURL(/\/owner$/);
+  await expect(tabs(page).getByRole("link")).toHaveCount(4);
+  await page.goto("/owner/account");
+  await page.getByRole("button", { name: /^Switch place/ }).click();
+  await sheet.getByRole("button", { name: /Kos Kenanga/ }).click();
+  await expect(page).toHaveURL(/\/tenant$/);
+
+  await page.goto("/choose-place");
+  const rows = page.getByRole("button", { name: /Kos (Kenanga|Melati 12)/ });
+  // Last used first.
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Kos Kenanga");
+  await expect(rows.first()).toContainText("Tenant");
+  await expect(rows.nth(1)).toContainText("Owner");
+  await rows.nth(1).click();
+  await expect(page).toHaveURL(/\/owner$/);
 });

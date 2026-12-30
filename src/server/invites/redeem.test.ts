@@ -12,7 +12,10 @@ import { deleteAuthTestUsers, type TestUser, useAuthTestMail, verifiedUser } fro
 import { createTestOrg, deleteTestOrgs, insertMember, insertRoom, insertStay, type TestOrg } from "../../../tests/helpers/orgs";
 import { lookupInvite } from "./functions";
 import { createCaretakerInvite, createTenantInvite } from "./invites";
-import { redeemInvite } from "./redeem";
+import { refusedCodes } from "@/lib/moves";
+import { roomDetail } from "../rooms/detail";
+import { endStay } from "../stays/stays";
+import { joinRefusal, redeemInvite } from "./redeem";
 
 beforeAll(useAuthTestMail);
 afterAll(async () => {
@@ -163,6 +166,28 @@ describe("redeemInvite() with a tenant code", () => {
     const code = await tenantCode(org);
     const [kosRow] = await db().select({ name: kos.name }).from(kos).where(eq(kos.id, org.kosId));
     expect(await refusal(redeem(who, code.code))).toMatchObject({ code: "already-member", params: { kos: kosRow!.name, role: "caretaker" } });
+  });
+});
+
+describe("the warning before a last day is changed", () => {
+  it.each([1, 2])("agrees with what a code does in a room for %i", async (maxOccupants) => {
+    const org = await createTestOrg("code-warning");
+    const { owner } = await actorsOf(org);
+    const { roomId } = await insertRoom(db(), { orgId: org.orgId, kosId: org.kosId, maxOccupants });
+    const leaver = await insertMember(org.orgId, "tenant", "leaver");
+    const stay = await insertStay(db(), { orgId: org.orgId, roomId, memberIds: [leaver.memberId], startsOn: "2026-01-01", endsOn: addDays(today(), 5) });
+    const { code } = await createTenantInvite(owner, roomId, { moveInOn: addDays(today(), 8) });
+    const newcomer = await verifiedUser("code-warning");
+    const card = { kind: "tenant" as const, kosName: "", roomName: "", ownerName: "" };
+
+    for (const [days, works] of [[7, true], [8, maxOccupants === 2], [30, maxOccupants === 2]] as const) {
+      const lastDay = addDays(today(), days);
+      const room = await roomDetail(owner, roomId);
+      const warned = refusedCodes(room.openCodes, { occupants: room.occupants, maxOccupants: room.type.maxOccupants }, stay.occupancyIds[0]!, lastDay);
+      await endStay(owner, stay.occupancyIds[0]!, { lastDay });
+      expect((await joinRefusal(code, newcomer.userId, card))?.code ?? null, `${days} days`).toBe(works ? null : "room-full");
+      expect(warned.map((c) => c.code)).toEqual(works ? [] : [code]);
+    }
   });
 });
 

@@ -3,9 +3,10 @@ import { and, eq } from "drizzle-orm";
 import { formatDay, formatDayMonth, rupiah } from "../../src/i18n/format";
 import { addDays, todayIn } from "../../src/lib/dates";
 import { getAdminDb } from "../../src/server/db/admin-client";
-import { caretakerAssignment, memberProfile, notification, occupancy, room } from "../../src/server/db/schema/huni";
+import { caretakerAssignment, memberProfile, notification, occupancy, room, roomType } from "../../src/server/db/schema/huni";
 import { deleteTestOrgs, insertMember, insertRoom, insertStay } from "../helpers/orgs";
-import { demoOrgOf } from "./demo-db";
+import { demoOrgOf, setDemoLastDay } from "./demo-db";
+import { checkFit, type Problems } from "./fit";
 import { confirmedUser, ownIp } from "./flows";
 import { caretakerCode, joinOrg } from "./join-org";
 import { joinedTenant, setStay } from "./tenant-stay";
@@ -138,7 +139,10 @@ test("an owner's updates name the kos, and the button counts To do and what's ne
   const button = page.locator("header").getByRole("link", { name: /^Inbox, \d+ to do and \d+ new$/ });
   const counts = async () => (await button.getAttribute("aria-label"))!.match(/\d+/g)!.map(Number) as [number, number];
   await expect(button).toBeVisible();
-  const [todo, unread] = await counts();
+  const [todo, fresh] = await counts();
+  // Budi's notice waits in To do, so its update being unread adds nothing here. Updates still shows it as new.
+  await db.update(notification).set({ readAt: null }).where(and(eq(notification.orgId, orgId), eq(notification.kind, "moveOut.sent")));
+  const unread = fresh + 1;
 
   // Wulan moves in today. With Pak Joko there it's on the caretaker's list, not here.
   await expect(section(page, "To do")).not.toContainText("Wulan");
@@ -146,7 +150,7 @@ test("an owner's updates name the kos, and the button counts To do and what's ne
   await page.reload();
   await expect(section(page, "To do").getByRole("link", { name: /^Check in Wulan, 1B/ })).toContainText("Kos Anggrek. Moving in today");
   await expect(button).toBeVisible();
-  expect(await counts()).toEqual([todo + 1, unread]);
+  expect(await counts()).toEqual([todo + 1, fresh]);
 
   await button.click();
   await expect(page).toHaveURL(/\/owner\/inbox$/);
@@ -207,4 +211,55 @@ test("an owner changes a last day: later, refused when someone's booked by then,
   await change(addDays(today(), -1));
   await title(page, "Room 2D");
   await expect(section(page, "Living here")).toHaveCount(0);
+});
+
+test("changing a last day warns before saving when an open invite code would stop working, and still saves", async ({ page, context }) => {
+  test.slow();
+  const db = getAdminDb();
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: /^As an owner/ }).click();
+  await expect(page).toHaveURL(/\/owner$/, SLOW);
+  const orgId = demoOrgOf((await context.cookies()).find((c) => c.name === "huni_demo")!.value);
+  await setDemoLastDay(orgId, "Budi Santoso", addDays(today(), 5));
+  const [budi] = await db
+    .select({ roomId: occupancy.roomId })
+    .from(occupancy)
+    .innerJoin(memberProfile, eq(memberProfile.memberId, occupancy.memberId))
+    .where(and(eq(memberProfile.displayName, "Budi Santoso"), eq(occupancy.orgId, orgId)));
+  const moveIn = addDays(today(), 8);
+  const roomPath = `/owner/rooms/${budi!.roomId}`;
+  await page.goto(`${roomPath}/invite`);
+  await page.getByLabel("Move-in date").fill(moveIn);
+  await page.getByRole("button", { name: "Make invite code" }).click();
+  await expect(page).toHaveURL(/\/owner\/invites\//, SLOW);
+
+  await page.goto(roomPath);
+  await section(page, "Manage").getByRole("link", { name: /^Change last day/ }).click();
+  await title(page, "Change last day");
+  const warning = page.getByRole("status").filter({ hasText: "invite code" });
+  await expect(warning).toHaveCount(0);
+  await page.getByLabel("Last day").fill(addDays(moveIn, -1));
+  await expect(warning).toHaveCount(0);
+  await page.getByLabel("Last day").fill(moveIn);
+  await expect(warning).toHaveText(`The open invite code with move-in date ${day(moveIn)} won't work, because Budi still lives here then. Cancel that code and make a new one.`);
+  await fits(page);
+  await page.getByRole("button", { name: "Change last day" }).click();
+  await title(page, "Room 2D");
+  await expect(section(page, "Manage").getByRole("link", { name: /^Change last day/ })).toContainText(`Budi, ${day(moveIn)}`);
+
+  // Saved like that, the page opens with the warning. It fits with longer text too.
+  const problems: Problems = {};
+  const href = (await section(page, "Manage").getByRole("link", { name: /^Change last day/ }).getAttribute("href"))!;
+  await page.goto(href);
+  await expect(warning).toBeVisible();
+  await checkFit(page, href, problems);
+  expect(problems).toEqual({});
+  await page.goto(roomPath);
+
+  // Room for a second person: the code still works, so there's nothing to say.
+  await db.update(roomType).set({ maxOccupants: 2 }).where(and(eq(roomType.orgId, orgId), eq(roomType.name, "Standard")));
+  await section(page, "Manage").getByRole("link", { name: /^Change last day/ }).click();
+  await title(page, "Change last day");
+  await page.getByLabel("Last day").fill(addDays(moveIn, 5));
+  await expect(warning).toHaveCount(0);
 });

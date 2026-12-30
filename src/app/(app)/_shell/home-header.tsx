@@ -13,11 +13,11 @@ import { inboxCount } from "@/server/todo/inbox-count";
 
 async function CountedInbox({ role }: { role: Role }) {
   const actor = await requireRole(role);
-  const [t, { todo, unread }] = await Promise.all([getTranslations("shell"), inboxCount(actor)]);
+  const [t, { todo, fresh }] = await Promise.all([getTranslations("shell"), inboxCount(actor)]);
   // Someone who has moved out has nothing left to do. Otherwise Updates opens only when it's all there is.
-  const updates = actor.tenantState === "former" || (todo === 0 && unread > 0);
+  const updates = actor.tenantState === "former" || (todo === 0 && fresh > 0);
   const href = `${ROLE_HOME[role]}/inbox`;
-  return <IconLink href={updates ? `${href}?tab=updates` : href} label={t("inboxCount", { todo, unread })} icon={Inbox} badge={todo + unread} />;
+  return <IconLink href={updates ? `${href}?tab=updates` : href} label={t("inboxCount", { todo, unread: fresh })} icon={Inbox} badge={todo + fresh} />;
 }
 
 /** The Inbox button with its count: To do and unread Updates (`inboxCount()`). It works before the count is in, so Home never waits for it. */

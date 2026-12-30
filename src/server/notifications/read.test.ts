@@ -57,7 +57,7 @@ describe("updatesOf on Neon", () => {
       { ...row, kind: "not.a.kind" },
     ]);
     expect((await updatesOf(tenant)).map((u) => u.unread).sort()).toEqual([false, true]);
-    expect(await inboxCount(tenant)).toEqual({ todo: 0, unread: 1 });
+    expect(await inboxCount(tenant)).toEqual({ todo: 0, unread: 1, fresh: 1 });
   });
 
   it("marks only your own read, and never someone else's or another org's", async () => {
@@ -178,8 +178,8 @@ describe("what an Update opens, on Neon", () => {
     expect(former.tenantState).toBe("former");
     expect(await opened(former)).toEqual({ "room.freed": null, "stay.ended": { screen: "home" } });
     await open(former, { screen: "home" });
-    expect(await inboxCount(former)).toEqual({ todo: 0, unread: 2 });
+    expect(await inboxCount(former)).toEqual({ todo: 0, unread: 2, fresh: 2 });
     await markUpdatesRead(former, (await updatesOf(former)).map((u) => u.id));
-    expect(await inboxCount(former)).toEqual({ todo: 0, unread: 0 });
+    expect(await inboxCount(former)).toEqual({ todo: 0, unread: 0, fresh: 0 });
   });
 });

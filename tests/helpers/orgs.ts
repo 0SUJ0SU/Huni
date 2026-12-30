@@ -52,6 +52,9 @@ export function testInviteCode(): string {
 
 const created = { orgIds: [] as string[], userIds: [] as string[] };
 
+/** For an org made through the screens, so deleteTestOrgs() takes it too. */
+export const alsoDeleteOrg = (orgId: string) => void created.orgIds.push(orgId);
+
 /** A room type in a kos. Every room needs one. */
 export async function insertRoomType(
   db: Db,

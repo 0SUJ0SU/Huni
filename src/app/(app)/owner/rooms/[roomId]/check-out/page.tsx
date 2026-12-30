@@ -6,7 +6,7 @@ import { requireRole } from "@/server/auth/require-role";
 import { NotAllowed, NotFound } from "@/server/errors";
 import { type RoomDetail, roomDetail } from "@/server/rooms/detail";
 import { CheckOutForm } from "../../../stays/check-out-form";
-import { checkOutable } from "../../../stays/who";
+import { checkOutable, codesOf } from "../../../stays/who";
 import { roomPath } from "../../paths";
 
 /**
@@ -40,6 +40,7 @@ export default async function CheckOutPage({ params }: { params: Promise<{ roomI
         leavers={leavers.map((o) => ({ occupancyId: o.occupancyId, tenancyId: o.tenancyId, name: firstName(o.name), fullName: o.name, startsOn: o.startsOn }))}
         people={room.occupants.map((o) => ({ occupancyId: o.occupancyId, tenancyId: o.tenancyId, name: firstName(o.name), endsOn: o.endsOn }))}
         waitingPeople={waitingPeople}
+        codes={codesOf(room)}
       />
     </>
   );

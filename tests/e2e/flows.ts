@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { firstLink, latestMailTo } from "../../src/server/email/mail-log";
+import { noteDemos } from "./demo-cleanup";
 
 /** Shared steps for the e2e specs, with the mail log standing in for the inbox. */
 export const PASSWORD = "correct horse battery";
@@ -18,9 +19,9 @@ export async function mailLink(to: string, since: Date, subject: RegExp): Promis
   return link!;
 }
 
-export async function signUp(page: Page, email: string) {
+export async function signUp(page: Page, email: string, name = "Sari Wulandari") {
   await page.goto("/sign-up");
-  await page.getByLabel("Your name").fill("Sari Wulandari");
+  await page.getByLabel("Your name").fill(name);
   await page.getByLabel("Email").fill(`  ${email.toUpperCase()} `);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create an account" }).click();
@@ -37,8 +38,9 @@ export async function confirmedUser(page: Page, label: string): Promise<string> 
   return email;
 }
 
-/** Better Auth rate-limits sign-up and sign-in per IP. Call this in beforeEach so each test gets its own. */
+/** Better Auth rate-limits sign-up and sign-in per IP. Call this in beforeEach so each test gets its own. It also notes the demos opened, to delete after the run. */
 export async function ownIp(page: Page) {
+  noteDemos(page);
   const octet = () => Math.floor(Math.random() * 254) + 1;
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${octet()}.${octet()}.${octet()}` });
 }

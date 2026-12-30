@@ -12,6 +12,7 @@ import { refusalMessage } from "@/i18n/refusal";
 import { type IsoDate, isIsoDate } from "@/lib/dates";
 import { freedOn } from "@/lib/moves";
 import { checkOutAction, type StayFormState } from "./actions";
+import { CodeWarning, type RoomCodes } from "./code-warning";
 
 export type Leaver = {
   occupancyId: string;
@@ -38,6 +39,7 @@ export function CheckOutForm({
   leavers,
   people,
   waitingPeople,
+  codes,
   savedLastDay,
 }: {
   roomId: string;
@@ -46,6 +48,7 @@ export function CheckOutForm({
   leavers: Leaver[];
   people: InStay[];
   waitingPeople: number;
+  codes: RoomCodes;
   savedLastDay?: IsoDate;
 }) {
   const t = useTranslations("owner.checkOut");
@@ -94,6 +97,7 @@ export function CheckOutForm({
       />
       {/* Nobody hears about a date that was refused. */}
       {refusal?.code !== "last-day-booked" && <Note kind="info">{note}</Note>}
+      <CodeWarning room={codes} leaver={leaver.occupancyId} name={leaver.name} lastDay={lastDay} />
       {message !== undefined && !aboutDate && (
         <p role="alert" className="-mt-3 px-1 text-secondary font-medium text-danger-text">
           {message}

@@ -117,6 +117,11 @@ export type NoticeDetail = {
   mates: { name: string; endsOn: IsoDate | null }[];
   /** People on the room's waitlist, who hear when the stay ends. */
   waitingPeople: number;
+  occupancyId: string;
+  /** To warn when another last day would stop an open invite code from working. */
+  openCodes: { id: string; moveInOn: IsoDate }[];
+  maxOccupants: number;
+  occupants: { occupancyId: string; tenancyId: string; startsOn: IsoDate; endsOn: IsoDate | null }[];
 };
 
 /** One move-out notice, for the owner confirming or cancelling it (OwnerMoveOutNotice). */
@@ -135,10 +140,22 @@ export async function noticeDetail(actor: Actor, noticeId: string, now: Date = n
         ), '[]'::json) as "mates",
         (select count(distinct x.member_id)::int
            from move_request w, lateral (values (w.member_id), (w.with_member_id)) x(member_id)
-          where w.to_room_id = r.id and w.status = 'waiting' and x.member_id is not null) as "waitingPeople"
+          where w.to_room_id = r.id and w.status = 'waiting' and x.member_id is not null) as "waitingPeople",
+        o.id as "occupancyId", rt.max_occupants as "maxOccupants",
+        coalesce((
+          select json_agg(json_build_object('id', i.id, 'moveInOn', i.move_in_on) order by i.created_at)
+            from invite_code i
+           where i.room_id = r.id and i.used_at is null and i.revoked_at is null and i.expires_at > ${at}::timestamptz
+        ), '[]'::json) as "openCodes",
+        coalesce((
+          select json_agg(json_build_object('occupancyId', ro.id, 'tenancyId', ro.tenancy_id, 'startsOn', ro.starts_on, 'endsOn', ro.ends_on))
+            from occupancy ro
+           where ro.room_id = r.id and (ro.ends_on is null or ro.ends_on >= (${at}::timestamptz at time zone k.timezone::text)::date)
+        ), '[]'::json) as "occupants"
       from move_out_notice n
       join occupancy o on o.id = n.occupancy_id
       join room r on r.id = o.room_id
+      join room_type rt on rt.id = r.room_type_id
       join kos k on k.id = r.kos_id
       join member_profile p on p.member_id = n.member_id
       where n.id = ${noticeId}`);

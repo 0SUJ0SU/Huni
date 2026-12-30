@@ -88,7 +88,7 @@ jobs:
           # The two Playwright jobs use one pattern and its opposite, so a test is always
           # in exactly one of them, new files included. The split keeps their times close.
           - id: e2e-1
-            name: Playwright, owner and tenant screens
+            name: Playwright, owner, tenant and caretaker screens
             filter: --grep
           - id: e2e-2
             name: Playwright, everything else
@@ -163,7 +163,7 @@ jobs:
         env:
           DATABASE_URL_ADMIN: ${{ steps.neon.outputs.db_url }}
           APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
-        run: pnpm test:e2e ${{ matrix.filter }} '(owner|tenant)-[a-z]+\.spec\.ts'
+        run: pnpm test:e2e ${{ matrix.filter }} '(owner|tenant|caretaker)(-[a-z]+)?\.spec\.ts'
 
       # CI reports to the log only; the traces of failed tests are in test-results/.
       - name: Upload Playwright traces

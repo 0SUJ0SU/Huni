@@ -23,7 +23,7 @@ import { invitePath, newTenantInvitePath } from "../../invites/paths";
 import { CancelMoveIn } from "../../stays/cancel-move-in";
 import { CancelNotice } from "../../stays/notice-forms";
 import { checkOutPath, lastDayPath, moveRequestPath, moveTenantPath, noticePath } from "../../stays/paths";
-import { checkOutable, movable, withLastDay } from "../../stays/who";
+import { checkOutable, codesOf, movable, withLastDay } from "../../stays/who";
 import { tenantPath } from "../../tenants/paths";
 import { editRoomPath, ROOMS_PATH } from "../paths";
 
@@ -140,7 +140,7 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ roo
                     }
                     href={noticePath(o.notice.id)}
                   />
-                  {o.notice.confirmedAt && <CancelNotice noticeId={o.notice.id} name={firstName(o.name)} roomName={room.name} shared={shared} />}
+                  {o.notice.confirmedAt && <CancelNotice noticeId={o.notice.id} name={firstName(o.name)} roomName={room.name} shared={shared} occupancyId={o.occupancyId} codes={codesOf(room)} />}
                 </Fragment>
               ) : o.move ? (
                 <ListRow

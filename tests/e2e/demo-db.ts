@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { getAdminDb } from "../../src/server/db/admin-client";
 import { member, organization, user } from "../../src/server/db/schema/auth";
-import { memberProfile, notification, room, tenancy, tenancyRent } from "../../src/server/db/schema/huni";
+import { memberProfile, notification, occupancy, room, tenancy, tenancyRent } from "../../src/server/db/schema/huni";
 
 /**
  * Database and cookie steps the demo e2e tests can't do through the UI. The
@@ -56,4 +56,18 @@ export async function deleteDemoOrg(orgId: string): Promise<() => Promise<void>>
   return async () => {
     if (ids.length) await db.delete(user).where(and(inArray(user.id, ids), eq(user.isDemo, true)));
   };
+}
+
+/** Gives someone living alone in a demo a last day, as a check-out would. */
+export async function setDemoLastDay(orgId: string, name: string, endsOn: string): Promise<void> {
+  const db = getAdminDb();
+  const [row] = await db
+    .select({ id: occupancy.id, tenancyId: occupancy.tenancyId })
+    .from(occupancy)
+    .innerJoin(memberProfile, eq(memberProfile.memberId, occupancy.memberId))
+    .where(and(eq(occupancy.orgId, orgId), eq(memberProfile.displayName, name)));
+  await db.transaction(async (tx) => {
+    await tx.update(occupancy).set({ endsOn }).where(eq(occupancy.id, row!.id));
+    await tx.update(tenancy).set({ endsOn }).where(eq(tenancy.id, row!.tenancyId));
+  });
 }

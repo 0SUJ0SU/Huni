@@ -14,6 +14,7 @@ import { refusalMessage } from "@/i18n/refusal";
 import { type IsoDate, isIsoDate } from "@/lib/dates";
 import { freedOn } from "@/lib/moves";
 import { cancelNoticeAction, confirmNoticeAction, type StayFormState } from "./actions";
+import { CodeWarning, type RoomCodes } from "./code-warning";
 
 /**
  * Confirm last day (OwnerMoveOutNotice), or Change last day once confirmed.
@@ -30,6 +31,8 @@ export function ConfirmNotice({
   confirmed,
   mates,
   waitingPeople,
+  occupancyId,
+  codes,
 }: {
   noticeId: string;
   roomId: string;
@@ -41,6 +44,8 @@ export function ConfirmNotice({
   confirmed: boolean;
   mates: { name: string; endsOn: IsoDate | null }[];
   waitingPeople: number;
+  occupancyId: string;
+  codes: RoomCodes;
 }) {
   const t = useTranslations("owner.notices");
   const tRefusal = useTranslations("refusal");
@@ -72,6 +77,7 @@ export function ConfirmNotice({
         error={aboutDate ? message : undefined}
       />
       {!confirmed && <Note kind="info">{note}</Note>}
+      <CodeWarning room={codes} leaver={occupancyId} name={name} lastDay={lastDay} />
       {message !== undefined && !aboutDate && (
         <p role="alert" className="-mt-3 px-1 text-secondary font-medium text-danger-text">
           {message}
@@ -89,7 +95,21 @@ export function ConfirmNotice({
  * sheet: the tenant stays on with no last day. A refusal (a move into the room
  * depends on it) shows on the row.
  */
-export function CancelNotice({ noticeId, name, roomName, shared }: { noticeId: string; name: string; roomName: string; shared: boolean }) {
+export function CancelNotice({
+  noticeId,
+  name,
+  roomName,
+  shared,
+  occupancyId,
+  codes,
+}: {
+  noticeId: string;
+  name: string;
+  roomName: string;
+  shared: boolean;
+  occupancyId: string;
+  codes: RoomCodes;
+}) {
   const t = useTranslations("owner.notices");
   const tRefusal = useTranslations("refusal");
   const locale = parseLocale(useLocale());
@@ -115,6 +135,7 @@ export function CancelNotice({ noticeId, name, roomName, shared }: { noticeId: s
           </h2>
           <p className="text-body text-ink-2">{t("cancelText", { name, room: roomName })}</p>
         </div>
+        <CodeWarning room={codes} leaver={occupancyId} name={name} lastDay={null} />
         <form action={action} className="flex flex-col gap-2">
           <Button type="submit" block pending={pending}>
             {t("cancelYes")}

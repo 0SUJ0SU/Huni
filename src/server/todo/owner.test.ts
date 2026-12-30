@@ -5,7 +5,7 @@ import { actorsOf } from "../../../tests/helpers/actors";
 import { createTestOrg, deleteTestOrgs, insertMember, insertRoom, insertStay } from "../../../tests/helpers/orgs";
 import { checksDue } from "../checks/due";
 import { getAdminDb } from "../db/admin-client";
-import { caretakerAssignment, conditionCheck, moveOutNotice, moveRequest, occupancy, room } from "../db/schema/huni";
+import { caretakerAssignment, conditionCheck, moveOutNotice, moveRequest, notification, occupancy, room } from "../db/schema/huni";
 import { NotAllowed } from "../errors";
 import { inboxCount } from "./inbox-count";
 import { firstDaySteps, ownerTodo } from "./owner";
@@ -85,15 +85,32 @@ describe("ownerTodo without a caretaker", () => {
     const checks = async () => (await ownerTodo(owner, [org.kosId])).checks.map((c) => [c.kind, c.overdue]);
 
     expect(await checks()).toEqual([["move_in", true]]);
-    expect(await inboxCount(owner)).toEqual({ todo: 1, unread: 0 });
+    expect(await inboxCount(owner)).toEqual({ todo: 1, unread: 0, fresh: 0 });
     // The caretaker has both, and a tenant has no To do yet.
-    expect(await inboxCount(caretaker)).toEqual({ todo: 2, unread: 0 });
-    expect(await inboxCount(tenant)).toEqual({ todo: 0, unread: 0 });
+    expect(await inboxCount(caretaker)).toEqual({ todo: 2, unread: 0, fresh: 0 });
+    expect(await inboxCount(tenant)).toEqual({ todo: 0, unread: 0, fresh: 0 });
 
     await db().delete(caretakerAssignment).where(eq(caretakerAssignment.kosId, org.kosId));
     expect(await checks()).toEqual([["move_in", true], ["move_out", false]]);
-    expect(await inboxCount(owner)).toEqual({ todo: 2, unread: 0 });
-    expect(await inboxCount({ ...caretaker, caretakerKosIds: [] })).toEqual({ todo: 0, unread: 0 });
+    expect(await inboxCount(owner)).toEqual({ todo: 2, unread: 0, fresh: 0 });
+    expect(await inboxCount({ ...caretaker, caretakerKosIds: [] })).toEqual({ todo: 0, unread: 0, fresh: 0 });
+  });
+});
+
+describe("inboxCount() with a notice waiting", () => {
+  it("counts it once while To do lists it, then its update counts again", async () => {
+    const org = await createTestOrg("todo-once");
+    const { owner } = await actorsOf(org);
+    const lastDay = addDays(today(), 30);
+    const [notice] = await db().insert(moveOutNotice).values({ orgId: org.orgId, memberId: org.tenantMemberId, occupancyId: org.occupancyId, lastDay }).returning();
+    const row = { orgId: org.orgId, memberId: org.ownerMemberId, kosId: org.kosId };
+    await db().insert(notification).values([
+      { ...row, kind: "moveOut.sent", params: { noticeId: notice!.id, memberId: org.tenantMemberId, lastDay } },
+      { ...row, kind: "tenant.joined", params: { memberId: org.tenantMemberId, roomId: org.roomId } },
+    ]);
+    expect(await inboxCount(owner)).toEqual({ todo: 1, unread: 2, fresh: 1 });
+    await db().update(moveOutNotice).set({ status: "withdrawn" }).where(eq(moveOutNotice.id, notice!.id));
+    expect(await inboxCount(owner)).toEqual({ todo: 0, unread: 2, fresh: 2 });
   });
 });
 

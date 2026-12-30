@@ -143,7 +143,7 @@ Events carry no user, no email addresses and no names. Org ids are hashed.
 
 ## 8. GitHub Actions
 
-CI (`.github/workflows/ci.yml`) runs typecheck, lint and the migration check first. Then three jobs run at once, each on its own fresh Neon branch: the unit and database tests, Playwright for the owner and tenant screens, and the rest of Playwright. Add these repository secrets:
+CI (`.github/workflows/ci.yml`) runs typecheck, lint and the migration check first. Then three jobs run at once, each on its own fresh Neon branch: the unit and database tests, Playwright for the owner, tenant and caretaker screens, and the rest of Playwright. Add these repository secrets:
 
 - `NEON_API_KEY`: a Neon API key (Account settings → API keys)
 - `NEON_PROJECT_ID`: the project's ID (project settings)
@@ -162,7 +162,7 @@ pnpm dev             # http://localhost:3000
 | `pnpm typecheck` | TypeScript |
 | `pnpm lint` | ESLint, including the database-access guards |
 | `pnpm test` | Vitest, against the `dev` branch (never `main`) |
-| `pnpm test:e2e` | Playwright |
+| `pnpm test:e2e` | Playwright, on the production build (`pnpm build` first). A local run deletes the demos it made when it ends, only on `dev`. It asks Neon which branch the database is on, so it needs `NEON_API_KEY` and `NEON_PROJECT_ID` in `.env.local`. Without them the demos stay and expire |
 | `pnpm db:generate` | Generate a migration after a schema change (commit `drizzle/`) |
 | `pnpm auth:generate` | Regenerate the Better Auth schema after changing `src/server/auth/schema-options.ts` |
 | `pnpm email:send-test <address>` | Send one real email through Gmail |

@@ -987,6 +987,9 @@
       "emptyTitle": "No one is waiting",
       "emptyText": "Tenants who ask to move to a room show up here."
     },
+    "codeWarning": {
+      "text": "The open invite code with move-in date {day} won't work, because {name} still lives here then. Cancel that code and make a new one."
+    },
     "notices": {
       "title": "Move-out notice",
       "room": "Room {room}",

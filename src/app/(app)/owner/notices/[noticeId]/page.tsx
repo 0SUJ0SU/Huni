@@ -41,6 +41,7 @@ export default async function NoticePage({ params }: { params: Promise<{ noticeI
   const dayOf = (at: string) => formatDay(todayIn(notice.timeZone, new Date(at)), locale);
   const confirmed = notice.status === "confirmed";
   const open = notice.status === "sent" || (confirmed && notice.lastDay >= notice.today);
+  const codes = { openCodes: notice.openCodes, maxOccupants: notice.maxOccupants, occupants: notice.occupants };
   const mates = notice.mates.map((m) => ({ name: firstName(m.name), endsOn: m.endsOn }));
 
   return (
@@ -64,11 +65,13 @@ export default async function NoticePage({ params }: { params: Promise<{ noticeI
           confirmed={confirmed}
           mates={mates}
           waitingPeople={notice.waitingPeople}
+          occupancyId={notice.occupancyId}
+          codes={codes}
         />
       )}
       {open && confirmed && (
         <Card>
-          <CancelNotice noticeId={notice.id} name={name} roomName={notice.roomName} shared={false} />
+          <CancelNotice noticeId={notice.id} name={name} roomName={notice.roomName} shared={false} occupancyId={notice.occupancyId} codes={codes} />
         </Card>
       )}
       {!open && (

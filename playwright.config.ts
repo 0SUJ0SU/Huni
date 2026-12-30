@@ -4,6 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 // Some demo tests sign cookies and change the database, as Vitest does; CI sets the env itself.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
+// Names the list of demos this run makes. Workers inherit it.
+process.env.E2E_RUN ??= String(process.pid);
+
 const port = Number(process.env.PORT ?? 3000);
 const baseURL = `http://localhost:${port}`;
 /** A second server with the live demo cap at 0, for the cap error row (tests/e2e/demo.spec.ts uses the same port). */
@@ -11,6 +14,8 @@ const capPort = port + 1;
 
 export default defineConfig({
   testDir: "tests/e2e",
+  globalSetup: "./tests/setup/e2e.ts",
+  globalTeardown: "./tests/e2e/demo-cleanup.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

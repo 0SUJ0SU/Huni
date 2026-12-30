@@ -11,7 +11,7 @@ import { requireRole } from "@/server/auth/require-role";
 import { NotAllowed, NotFound } from "@/server/errors";
 import { type RoomDetail, roomDetail } from "@/server/rooms/detail";
 import { CheckOutForm } from "../../../stays/check-out-form";
-import { withLastDay } from "../../../stays/who";
+import { codesOf, withLastDay } from "../../../stays/who";
 import { roomPath } from "../../paths";
 
 /**
@@ -47,6 +47,7 @@ export default async function LastDayPage({ params, searchParams }: { params: Pr
         leavers={[{ occupancyId: leaver.occupancyId, tenancyId: leaver.tenancyId, name: firstName(leaver.name), fullName: leaver.name, startsOn: leaver.startsOn }]}
         people={room.occupants.map((o) => ({ occupancyId: o.occupancyId, tenancyId: o.tenancyId, name: firstName(o.name), endsOn: o.endsOn }))}
         waitingPeople={waitingPeople}
+        codes={codesOf(room)}
         savedLastDay={leaver.endsOn}
       />
     </>

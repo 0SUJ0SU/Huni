@@ -97,6 +97,15 @@ const shown = (actor: Actor, now: Date) => sql`
 /** How many of them are unread, as a scalar subquery for a count on another statement. */
 export const unreadSql = (actor: Actor, now: Date) => sql`(select count(*)::int from notification n where n.read_at is null and ${shown(actor, now)})`;
 
+/** Of those, the ones about a notice still waiting to be confirmed in these kos, which is ownerTodo()'s rule. */
+export const unreadNoticesSql = (actor: Actor, kosIds: readonly string[], now: Date) => sql`(
+  select count(*)::int from notification n
+    join move_out_notice w on w.id = n.params->>'noticeId'
+    join occupancy wo on wo.id = w.occupancy_id
+    join room wr on wr.id = wo.room_id
+   where n.kind = 'moveOut.sent' and w.status = 'sent' and wr.kos_id = any(${sql.param([...kosIds])}::text[])
+     and n.read_at is null and ${shown(actor, now)})`;
+
 /**
  * The signed-in member's own Updates, newest first, in one statement. Rows
  * keep ids only, so names come from the member, room and notice as they are
