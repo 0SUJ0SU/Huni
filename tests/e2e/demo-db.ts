@@ -58,16 +58,30 @@ export async function deleteDemoOrg(orgId: string): Promise<() => Promise<void>>
   };
 }
 
-/** Gives someone living alone in a demo a last day, as a check-out would. */
-export async function setDemoLastDay(orgId: string, name: string, endsOn: string): Promise<void> {
-  const db = getAdminDb();
-  const [row] = await db
+/** The stay of someone living alone in a demo. */
+async function demoStay(orgId: string, name: string) {
+  const [row] = await getAdminDb()
     .select({ id: occupancy.id, tenancyId: occupancy.tenancyId })
     .from(occupancy)
     .innerJoin(memberProfile, eq(memberProfile.memberId, occupancy.memberId))
     .where(and(eq(occupancy.orgId, orgId), eq(memberProfile.displayName, name)));
-  await db.transaction(async (tx) => {
-    await tx.update(occupancy).set({ endsOn }).where(eq(occupancy.id, row!.id));
-    await tx.update(tenancy).set({ endsOn }).where(eq(tenancy.id, row!.tenancyId));
+  return row!;
+}
+
+/** Gives someone living alone in a demo a last day, as a check-out would. */
+export async function setDemoLastDay(orgId: string, name: string, endsOn: string): Promise<void> {
+  const stay = await demoStay(orgId, name);
+  await getAdminDb().transaction(async (tx) => {
+    await tx.update(occupancy).set({ endsOn }).where(eq(occupancy.id, stay.id));
+    await tx.update(tenancy).set({ endsOn }).where(eq(tenancy.id, stay.tenancyId));
+  });
+}
+
+/** Moves the first day of someone living alone in a demo. */
+export async function setDemoFirstDay(orgId: string, name: string, startsOn: string): Promise<void> {
+  const stay = await demoStay(orgId, name);
+  await getAdminDb().transaction(async (tx) => {
+    await tx.update(tenancy).set({ startsOn }).where(eq(tenancy.id, stay.tenancyId));
+    await tx.update(occupancy).set({ startsOn }).where(eq(occupancy.id, stay.id));
   });
 }

@@ -13,8 +13,8 @@ import { requestOrigin } from "@/server/request-origin";
 import { invitePath } from "../../paths";
 import { AutoPrint } from "./auto-print";
 
-/** A6 paper with no margin, and the page's own padding dropped, so the card fills the sheet. */
-const PRINT_CSS = "@page { size: A6; margin: 0 } @media print { main { padding: 0 !important } }";
+/** A6 paper with no margin, and the page's own padding dropped, so the card fills the sheet. In millimetres, since CSS has no name for A6 and browsers skip the rule. */
+const PRINT_CSS = "@page { size: 105mm 148mm; margin: 0 } @media print { main { padding: 0 !important } }";
 
 /**
  * The printed invite (InvitePrint), A6 and light only, since it's paper: the

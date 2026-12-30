@@ -71,6 +71,16 @@ test("a tenant code made for an empty room, made again with the old one stopped,
 
   await page.goBack();
   await expect(page.getByText(second, { exact: true })).toBeVisible();
+
+  // Prints on one A6 page, 105 by 148 mm in points.
+  const invite = page.url();
+  await page.goto(`${invite}/print`);
+  await expect(page.getByText(second, { exact: true })).toBeVisible();
+  const pages = (await page.pdf({ preferCSSPageSize: true })).toString("latin1").match(/\/MediaBox\s*\[[^\]]*\]/g)!.map((box) => box.match(/[\d.]+/g)!.map(Number));
+  expect(pages).toHaveLength(1);
+  expect(Math.abs(pages[0]![2]! - 297.6)).toBeLessThan(2);
+  expect(Math.abs(pages[0]![3]! - 419.5)).toBeLessThan(2);
+  await page.goto(invite);
   await page.getByRole("button", { name: "Cancel code" }).click();
   await page.getByRole("dialog", { name: "Cancel this code?" }).getByRole("button", { name: "Cancel code" }).click();
   await title(page, "Room 9B");
